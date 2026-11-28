@@ -429,7 +429,7 @@ nav.tabs a[data-v="food"]{color:#9A6B00}nav.tabs a[data-v="food"][aria-current="
 .mealpick button{padding:10px 4px;border-radius:10px;border:2px solid var(--line);background:var(--surface)}
 .mealpick button[aria-pressed="true"]{border-color:var(--mcol);background:color-mix(in srgb,var(--mcol) 18%,var(--surface))}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
-#fdQuick{display:grid;gap:4px}.ftot{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#E0A100 14%,var(--surface));font-size:.95rem}.ftot b{font-family:var(--display);font-size:1.15rem}#fdQuick:empty{display:none}.fsaved select{font-weight:600}
+#fdQuick{display:grid;gap:4px}.fcombo{display:grid;grid-template-columns:1fr auto;gap:6px}.fcombo button{padding:8px 14px}.fslist{max-height:340px;overflow:auto;margin-top:0}.fsrow{display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px solid var(--line)}.fsrow>button:first-child{border-bottom:0}.fsrow .linkbtn{padding:0 12px;font-size:.85rem}.ftot{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#E0A100 14%,var(--surface));font-size:.95rem}.ftot b{font-family:var(--display);font-size:1.15rem}#fdQuick:empty{display:none}.fsaved select{font-weight:600}
 .fchip{border-radius:999px;padding:7px 12px;background:var(--sunk);font-weight:500;font-size:.85rem}.fchip small{color:var(--muted);margin-left:4px}
 .fsug{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:grid;margin-top:-4px}
 .fsug button{text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-weight:500}
@@ -1809,15 +1809,34 @@ function renderFoodMeals(){
   $("fdMeals").innerHTML=h;
 }
 const foodsSorted=()=>Object.entries(st.foods).filter(([,f])=>f&&f.name).sort((a,b)=>(b[1].uses||0)-(a[1].uses||0)||(b[1].last||0)-(a[1].last||0));
+const hiddenF=()=>new Set(((st.settings||{}).hiddenFoods)||[]);
+const visRecipes=()=>{const h=hiddenF();return RECIPES.filter(r=>!h.has("r:"+r.key))};
+const visLabels=()=>{const h=hiddenF();return LABEL_FOODS.filter(L=>!h.has("l:"+L.key))};
+function savedEntries(){
+  const out=[];for(const r of visRecipes())out.push({id:"r:"+r.key,grp:"Recipes",name:r.name,sub:`${fmtK(r.whole.k*r.parts[0][1])} cal a serving`});
+  for(const L of visLabels().slice().sort((a,b)=>a.name.localeCompare(b.name)))out.push({id:"l:"+L.key,grp:"Your foods",name:L.name,sub:`${L.serv} · ${fmtK(L.k)} cal`});
+  for(const [k,f] of Object.entries(st.foods).filter(([,f])=>f&&f.name).sort((a,b)=>a[1].name.localeCompare(b[1].name)))out.push({id:"s:"+k,grp:"Saved foods",name:f.name,sub:`${f.serv?f.serv+" · ":""}${fmtK(f.kcal)} cal`});
+  return out}
 function renderFoodQuick(){
-  const all=foodsSorted();const box=$("fdQuick");
-  if(document.activeElement&&document.activeElement.id==="fSaved")return;
-  const opt=([k,f])=>`<option value="${esc(k)}">${esc(f.name)}${f.serv?" · "+esc(f.serv):""} · ${fmtK(f.kcal)} cal</option>`;
-  const top=all.slice(0,8);const az=all.slice().sort((a,b)=>a[1].name.localeCompare(b[1].name));
-  const lab=`<optgroup label="Your foods">${LABEL_FOODS.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(L=>`<option value="l:${L.key}">${esc(L.name)} · ${esc(L.serv)} · ${fmtK(L.k)} cal</option>`).join("")}</optgroup>`;
-  const rec=`<optgroup label="Recipes">${RECIPES.map(r=>`<option value="r:${r.key}">${esc(r.name)} · ${fmtK(r.whole.k*r.parts[0][1])} cal a serving</option>`).join("")}</optgroup>`;
-  box.innerHTML=`<label class="fsaved">Your saved foods<select id="fSaved"><option value="">Choose a recipe or food${all.length?` or one of ${all.length} saved food${all.length===1?"":"s"}`:""}…</option>${rec}${lab}${all.length>8?`<optgroup label="Most used">${top.map(opt).join("")}</optgroup><optgroup label="All, A to Z">${az.map(opt).join("")}</optgroup>`:all.length?`<optgroup label="Saved foods">${az.map(opt).join("")}</optgroup>`:""}</select></label><p class="muted fhint">Or type in the Food box below to find it faster.</p>`;
+  const box=$("fdQuick");const Lo=$("fSavedL");if((document.activeElement&&document.activeElement.id==="fSavedQ")||(Lo&&!Lo.hidden)){renderSavedList();return}
+  const n=savedEntries().length;
+  box.innerHTML=`<label class="fsaved" for="fSavedQ">Your saved foods</label><div class="fcombo"><input id="fSavedQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="${n?"Tap to see all, or type to find":"No saved foods yet"}" aria-label="Your saved foods"><button class="ghost" id="fSavedT" type="button" aria-label="Show all saved foods">▾</button></div><div id="fSavedL" class="fsug fslist" hidden></div>`;
 }
+function renderSavedList(){const L=$("fSavedL");if(!L)return;const q=($("fSavedQ").value||"").trim().toLowerCase();const w=q.split(/\s+/).filter(Boolean);
+  const items=savedEntries().filter(e=>w.every(x=>e.name.toLowerCase().includes(x)));let h="",g="";
+  for(const e of items){if(e.grp!==g){g=e.grp;h+=`<div class="fsrc">${g}</div>`}
+    h+=`<div class="fsrow"><button data-spick="${esc(e.id)}"><span>${esc(e.name)}</span><small>${esc(e.sub)}</small></button><button class="linkbtn danger" data-sdel="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${st.confirm==="sd:"+e.id?"Tap again":"Delete"}</button></div>`}
+  if(!items.length)h=`<div class="fsrc">${q?`Nothing saved matches "${esc(q)}". Try the Food box below to search the food database.`:"No saved foods yet."}</div>`;
+  L.innerHTML=h;L.hidden=false}
+function pickSaved(id){const k=id.slice(2);const box=$("fSavedL");
+  if(id.startsWith("l:")){const Lf=LABEL_FOODS.find(x=>x.key===k);if(Lf)pickRef(labelRef(Lf),"your package label")}
+  else if(id.startsWith("r:")){const r=RECIPES.find(x=>x.key===k);if(r)pickRef(recipeRef(r),"your recipe")}
+  else fillFood(k);
+  $("fSavedQ").value="";$("fSavedQ").blur();if(box)box.hidden=true;$(id.startsWith("r:")?"fGrams":"fQty").focus()}
+async function deleteSaved(id){if(!canEdit())return;if(st.confirm!=="sd:"+id){st.confirm="sd:"+id;renderSavedList();return}st.confirm=null;
+  let name="";if(id.startsWith("s:")){const k=id.slice(2);name=st.foods[k]&&st.foods[k].name;delete st.foods[k];persistFood(k)}
+  else{const e=savedEntries().find(x=>x.id===id);name=e&&e.name;st.settings.hiddenFoods=[...hiddenF(),id];guard(saveSettings,null)}
+  renderSavedList();renderFoodList();toast(`${name||"Food"} deleted from your saved foods`)}
 let CNF=null,cnfLoad=null;st.offRes=null;st.offQ="";st.fsel=null;
 function loadCNF(){if(CNF||cnfLoad)return cnfLoad;cnfLoad=fetch("cnf.json").then(r=>r.ok?r.json():null).then(d=>{CNF=d&&Array.isArray(d.f)?d.f.map(r=>({n:r[0],l:r[0].toLowerCase(),k:r[1],c:r[2],f:r[3],p:r[4],m:r[5]||[]})):[];if(document.activeElement===$("fName"))renderSug()}).catch(()=>{CNF=[]});return cnfLoad}
 const ONLINE=!!window.__TL_PWA;
@@ -1830,7 +1849,7 @@ function renderSug(){
   if(!q){box.hidden=true;box.innerHTML="";return}
   if(!CNF)loadCNF();
   const m=foodsSorted().filter(([,f])=>f.name.toLowerCase().includes(q)&&f.name.toLowerCase()!==q).sort((a,b)=>(b[1].name.toLowerCase().startsWith(q))-(a[1].name.toLowerCase().startsWith(q))).slice(0,4);
-  const rm=RECIPES.filter(r=>r.name.toLowerCase().includes(q));const lm=LABEL_FOODS.filter(L=>q.split(/\s+/).every(w=>L.name.toLowerCase().includes(w)));
+  const rm=visRecipes().filter(r=>r.name.toLowerCase().includes(q));const lm=visLabels().filter(L=>q.split(/\s+/).every(w=>L.name.toLowerCase().includes(w)));
   let h=(rm.length?`<div class="fsrc">Recipes</div>`+rm.map(r=>`<button data-rec="${r.key}"><span>${esc(r.name)}</span><small>${fmtK(r.whole.k*r.parts[0][1])} cal a serving</small></button>`).join(""):"")+(lm.length?`<div class="fsrc">Your foods</div>`+lm.map(L=>`<button data-lab="${L.key}"><span>${esc(L.name)} <small>${esc(L.serv)}</small></span><small>${fmtK(L.k)} cal</small></button>`).join(""):"")+(m.length?`<div class="fsrc">Your saved foods</div>`:"")+m.map(([k,f])=>`<button data-fk="${esc(k)}"><span>${esc(f.name)}${f.serv?` <small>${esc(f.serv)}</small>`:""}</span><small>${fmtK(f.kcal)} cal</small></button>`).join("");
   if(q.length>=2){const c=cnfSearch(q);if(c.length)h+=`<div class="fsrc">Canadian Nutrient File</div>`+c.map(i=>`<button data-cnf="${i}"><span>${esc(CNF[i].n)}</span><small>${fmtK(CNF[i].k)} cal / 100 g</small></button>`).join("");
     else if(!CNF)h+=`<div class="fsrc">Loading the food database…</div>`}
@@ -1921,12 +1940,13 @@ function renderFoodTarget(){
     <p class="muted" style="margin:0;font-size:.82rem;line-height:1.5">Your body burns about ${fmtK(T.b)} calories a day at rest. With your activity level (${esc(T.act[1].split(" (")[0].toLowerCase())}) that comes to about ${fmtK(T.tdee)} a day, which keeps your weight steady. ${g[2]<0?`To lose weight, the target takes off ${-g[2]} calories a day. About 3,500 calories equals 1 lb of fat, so that's roughly ${({"-1000":"2 lb","-500":"1 lb","-250":"½ lb"})[g[2]]} a week.${g[2]===-1000?" 2 lb a week is the most that's generally advised; going faster tends to cost muscle, so keep protein high and keep lifting.":""}${T.kcal<((st.profile||{}).sex==="female"?1200:1500)?` <b>Your target is below ${(st.profile||{}).sex==="female"?"1,200":"1,500"} calories a day, the usual minimum without medical supervision, so a slower goal would be safer.</b>`:""}`:g[2]>0?`To build muscle, the target adds a small surplus of ${g[2]} calories a day, which supports muscle growth while keeping fat gain low.`:"Your target is the same as what you burn."} Your activity level already counts your workouts, so workout calories aren't added on top.</p>
     <p class="muted" style="margin:0;font-size:.82rem;line-height:1.5">Protein: ${T.pLo}–${T.pHi} g a day (1.4–2.0 g per kg of body weight), the range the International Society of Sports Nutrition recommends for people who train. These are estimates; if your weight doesn't move the way you expect over 2–3 weeks, adjust by 100–200 calories.</p>`;
 }
-function renderFoodList(){
+function renderFoodList(){const hid=hiddenF().size;
   const q=$("fdSearch").value.trim().toLowerCase();const all=Object.entries(st.foods).filter(([,f])=>f&&f.name).sort((a,b)=>a[1].name.localeCompare(b[1].name));
   const list=all.filter(([,f])=>!q||f.name.toLowerCase().includes(q));
   $("fdFoods").innerHTML=!all.length?`<div class="empty">Foods you add are saved here, so next time you can pick them instead of typing everything again.</div>`:!list.length?`<p class="muted">No saved food matches "${esc(q)}".</p>`:
     `<p class="muted" style="margin:0 0 4px;font-size:.8rem">${all.length} saved food${all.length===1?"":"s"}. To change one, tap Use, edit the numbers and add it again: My foods keeps the latest values.</p>`+
     list.map(([k,f])=>`<div class="frow" data-fk2="${esc(k)}"><div><b>${esc(f.name)}</b><small>${f.serv?esc(f.serv)+" · ":""}${fmtK(f.kcal)} cal${macroTxt(f)?" · "+esc(macroTxt(f)):""}${f.uses?` · used ${f.uses} time${f.uses===1?"":"s"}`:""}</small></div><div class="fbtns"><button class="sm" data-fuse="1">Use</button><button class="ghost sm" data-fdel="1">${st.confirm==="fd:"+k?"Tap again":"Delete"}</button></div></div>`).join("");
+  if(hid)$("fdFoods").insertAdjacentHTML("beforeend",`<p class="muted" style="margin:8px 0 0;font-size:.82rem">${hid} recipe${hid===1?"":"s"} or label food${hid===1?"":"s"} deleted. <button class="linkbtn" data-frestore="1">Bring ${hid===1?"it":"them"} back</button></p>`);
 }
 function setFDay(d){if(!/^\d{4}-\d{2}-\d{2}$/.test(d||""))return;if(st.fedit&&st.fedit.date!==d){st.fedit=null;clearFoodForm();setStatus("fStatus","")}st.fday=d;st.confirm=null;renderFood()}
 $("fdPrev").onclick=()=>setFDay(addDays(st.fday,-1));$("fdNext").onclick=()=>setFDay(addDays(st.fday,1));
@@ -1951,13 +1971,18 @@ for(const id of ["fK","fC","fF","fP","fQty","fServ"])$(id).addEventListener("key
 $("fC").addEventListener("input",kHint);$("fF").addEventListener("input",kHint);$("fP").addEventListener("input",kHint);$("fK").addEventListener("input",kHint);
 function kHint(){const c=nn($("fC").value),f=nn($("fF").value),p=nn($("fP").value);$("fK").placeholder=!$("fK").value&&(c||f||p)?String(Math.round(c*4+f*9+p*4)):"0"}
 $("fdSearch").addEventListener("input",renderFoodList);
-$("fdQuick").addEventListener("change",ev=>{if(ev.target.id!=="fSaved")return;const k=ev.target.value;if(!k)return;
-  if(k.startsWith("l:")){const L=LABEL_FOODS.find(x=>"l:"+x.key===k);if(L)pickRef(labelRef(L),"your package label");ev.target.blur();renderFoodQuick();$("fQty").focus();return}
-  if(k.startsWith("r:")){const r=RECIPES.find(x=>"r:"+x.key===k);if(r)pickRef(recipeRef(r),"your recipe");ev.target.blur();renderFoodQuick();$("fPort").focus();return}
-  fillFood(k);ev.target.blur();renderFoodQuick();$("fQty").focus()});
+$("fdQuick").addEventListener("focusin",ev=>{if(ev.target.id==="fSavedQ")renderSavedList()});
+$("fdQuick").addEventListener("input",ev=>{if(ev.target.id==="fSavedQ"){st.confirm=null;renderSavedList()}});
+$("fdQuick").addEventListener("keydown",ev=>{if(ev.target.id!=="fSavedQ")return;if(ev.key==="Escape"){$("fSavedL").hidden=true;ev.target.blur()}if(ev.key==="Enter"){ev.preventDefault();const f=$("fSavedL").querySelector("[data-spick]");if(f)pickSaved(f.dataset.spick)}});
+$("fdQuick").addEventListener("click",ev=>{
+  if(ev.target.closest("#fSavedT")){const L=$("fSavedL");if(!L.hidden){L.hidden=true;return}$("fSavedQ").focus();renderSavedList();return}
+  const pk=ev.target.closest("[data-spick]");if(pk){pickSaved(pk.dataset.spick);return}
+  const dl=ev.target.closest("[data-sdel]");if(dl){deleteSaved(dl.dataset.sdel);return}});
+document.addEventListener("click",ev=>{const L=$("fSavedL");if(L&&!L.hidden&&ev.target.isConnected&&!ev.target.closest("#fdQuick"))L.hidden=true});
 $("fGoal").onchange=async()=>{st.settings.foodGoal=$("fGoal").value;renderFood();await guard(saveSettings,null)};
 $("v-food").addEventListener("click",ev=>{
   const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go);window.scrollTo({top:0});return}
+  if(ev.target.closest("[data-frestore]")){st.settings.hiddenFoods=[];renderFood();guard(saveSettings,null);toast("Deleted recipes and label foods are back");return}
   const pm=ev.target.closest("[data-pm]");if(pm){st.fmeal=pm.dataset.pm;renderFood();return}
   const fm=ev.target.closest("[data-fmeal]");if(fm){st.fmeal=fm.dataset.fmeal;renderFood();$("fdForm").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("fName").focus({preventScroll:true}),350);return}
   const fk=ev.target.closest("[data-fk]");if(fk){fillFood(fk.dataset.fk);$("fQty").focus();return}
@@ -2062,7 +2087,7 @@ async function connect(){
   db.collection("days").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.days))if(pendD[k]>0)m[k]=st.days[k];st.days=m;ready.days=true;scheduleRender()},()=>{});
   db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender()},()=>{});
   db.collection("foods").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.foods))if(pendFd[k]>0)m[k]=st.foods[k];for(const k of Object.keys(pendFd))if(pendFd[k]>0&&!st.foods[k])delete m[k];st.foods=m;scheduleRender()},()=>{});
-  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{}}}ready.settings=true;scheduleRender()},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[]}}ready.settings=true;scheduleRender()},()=>{});
 }
 init();connect();loadEx();
 })();
