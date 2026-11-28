@@ -429,7 +429,8 @@ nav.tabs a[data-v="food"]{color:#9A6B00}nav.tabs a[data-v="food"][aria-current="
 .mealpick button{padding:10px 4px;border-radius:10px;border:2px solid var(--line);background:var(--surface)}
 .mealpick button[aria-pressed="true"]{border-color:var(--mcol);background:color-mix(in srgb,var(--mcol) 18%,var(--surface))}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
-#fdQuick{display:grid;gap:4px}.fcombo{display:grid;grid-template-columns:1fr auto;gap:6px}.fcombo button{padding:8px 14px}.fslist{margin-top:0}.fsrow{display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px solid var(--line)}.fsrow>button:first-child{border-bottom:0}.fsrow .linkbtn{padding:0 12px;font-size:.85rem}.ftot{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#E0A100 14%,var(--surface));font-size:.95rem}.ftot b{font-family:var(--display);font-size:1.15rem}#fdQuick:empty{display:none}.fsaved select{font-weight:600}
+#fdQuick{display:grid;gap:4px}.fcombo{display:grid;grid-template-columns:1fr auto;gap:6px}.fcombo button{padding:8px 14px}.fslist{margin-top:0}.fsgrp{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-radius:0;border-bottom:1px solid var(--line);background:color-mix(in srgb,#E0A100 12%,var(--surface));font-weight:700;padding:12px}.fsgrp small{color:var(--muted);font-weight:600}.fssub{font-size:.66rem;padding:4px 12px}
+.fsrow{display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px solid var(--line)}.fsrow>button:first-child{border-bottom:0}.fsrow .linkbtn{padding:0 12px;font-size:.85rem}.ftot{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#E0A100 14%,var(--surface));font-size:.95rem}.ftot b{font-family:var(--display);font-size:1.15rem}#fdQuick:empty{display:none}.fsaved select{font-weight:600}
 .fchip{border-radius:999px;padding:7px 12px;background:var(--sunk);font-weight:500;font-size:.85rem}.fchip small{color:var(--muted);margin-left:4px}
 .fsug{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:grid;margin-top:-4px}
 .fsug button{text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-weight:500}
@@ -1825,6 +1826,16 @@ const foodsSorted=()=>Object.entries(st.foods).filter(([,f])=>f&&f.name).sort((a
 const hiddenF=()=>new Set(((st.settings||{}).hiddenFoods)||[]);
 const visRecipes=()=>{const h=hiddenF();return RECIPES.filter(r=>!h.has("r:"+r.key))};
 const visLabels=()=>{const h=hiddenF();return LABEL_FOODS.filter(L=>!h.has("l:"+L.key))};
+let CHAINS=null,chainLoad=null;st.chainOpen={};
+const CHAIN_NAMES={t:"Tim Hortons",m:"McDonald's"};
+function loadChains(){if(CHAINS||chainLoad)return chainLoad;chainLoad=fetch("chains.json").then(r=>r.ok?r.json():null).then(d=>{CHAINS=d&&Array.isArray(d.f)?d.f.map(r=>({key:r[0],ch:r[1],cat:r[2],name:r[3],serv:r[4],g:r[5],k:r[6],c:r[7],f:r[8],p:r[9],l:(CHAIN_NAMES[r[1]]+" "+r[3]).toLowerCase()})):[];const L=$("fSavedL");if(L&&!L.hidden)renderSavedList();if(document.activeElement===$("fName"))renderSug()}).catch(()=>{CHAINS=[]});return chainLoad}
+const visChains=()=>{const h=hiddenF();return (CHAINS||[]).filter(x=>!h.has("c:"+x.key))};
+const chainSub=x=>`${x.serv}${x.g&&!/g$/.test(x.serv)?` (${x.g} g)`:""} · ${fmtK(x.k)} cal${x.c==null?" · calories only":""}`;
+function pickChain(x){st.fsel=x.g?{name:x.name,builtin:true,per:{k:x.k/x.g*100,c:(x.c||0)/x.g*100,f:(x.f||0)/x.g*100,p:(x.p||0)/x.g*100},m:[[x.serv,x.g]]}:{name:x.name,builtin:true,per:{k:0,c:0,f:0,p:0},m:[]};
+  const nm=`${CHAIN_NAMES[x.ch]} ${x.name}`.slice(0,80);$("fName").value=nm;st.fsel.name=nm;$("fSug").hidden=true;$("fRecWL").hidden=true;
+  $("fServ").value=/^\d+(\.\d+)?g$/.test(x.serv)?"1 serving":x.serv;$("fSg").value=x.g||"";$("fK").value=r2(x.k);$("fC").value=x.c!=null?r2(x.c):"";$("fF").value=x.f!=null?r2(x.f):"";$("fP").value=x.p!=null?r2(x.p):"";
+  paintUnits("s");$("fUnit").value="s";$("fQty").value=1;
+  setStatus("fStatus",x.ch==="m"?"From the McDonald's guide you sent (Saudi Arabia menu). It lists calories only, so carbs, fat and protein are blank; add them if you know them.":"From the Tim Hortons Canada nutrition guide (July 2026).");fTotPaint();setTimeout(()=>{$("fQty").focus()},30)}
 function savedEntries(){
   const out=[];for(const r of visRecipes())out.push({id:"r:"+r.key,grp:"Recipes",name:r.name,sub:`${fmtK(r.whole.k*r.parts[0][1])} cal a serving`});
   for(const L of visLabels().slice().sort((a,b)=>a.name.localeCompare(b.name)))out.push({id:"l:"+L.key,grp:"Your foods",name:L.name,sub:`${L.serv} · ${fmtK(L.k)} cal`});
@@ -1836,19 +1847,26 @@ function renderFoodQuick(){
   box.innerHTML=`<label class="fsaved" for="fSavedQ">Your saved foods</label><div class="fcombo"><input id="fSavedQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="${n?"Tap to see all, or type to find":"No saved foods yet"}" aria-label="Your saved foods"><button class="ghost" id="fSavedT" type="button" aria-label="Show all saved foods">▾</button></div><div id="fSavedL" class="fsug fslist" hidden></div>`;
 }
 function renderSavedList(){const L=$("fSavedL");if(!L)return;const q=($("fSavedQ").value||"").trim().toLowerCase();const w=q.split(/\s+/).filter(Boolean);
+  if(!CHAINS)loadChains();
+  const row=e=>`<div class="fsrow"><button data-spick="${esc(e.id)}"><span>${esc(e.name)}</span><small>${esc(e.sub)}</small></button><button class="linkbtn danger" data-sdel="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${st.confirm==="sd:"+e.id?"Tap again":"Delete"}</button></div>`;
   const items=savedEntries().filter(e=>w.every(x=>e.name.toLowerCase().includes(x)));let h="",g="";
-  for(const e of items){if(e.grp!==g){g=e.grp;h+=`<div class="fsrc">${g}</div>`}
-    h+=`<div class="fsrow"><button data-spick="${esc(e.id)}"><span>${esc(e.name)}</span><small>${esc(e.sub)}</small></button><button class="linkbtn danger" data-sdel="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${st.confirm==="sd:"+e.id?"Tap again":"Delete"}</button></div>`}
-  if(!items.length)h=`<div class="fsrc">${q?`Nothing saved matches "${esc(q)}". Try the Food box below to search the food database.`:"No saved foods yet."}</div>`;
+  for(const e of items){if(e.grp!==g){g=e.grp;h+=`<div class="fsrc">${g}</div>`}h+=row(e)}
+  let n=items.length;
+  for(const ch of ["t","m"]){const all=visChains().filter(x=>x.ch===ch);if(!all.length)continue;
+    if(w.length){const m=all.filter(x=>w.every(t=>x.l.includes(t)));if(!m.length)continue;n+=m.length;h+=`<div class="fsrc">${CHAIN_NAMES[ch]} · ${m.length} match${m.length===1?"":"es"}</div>`+m.slice(0,60).map(x=>row({id:"c:"+x.key,name:x.name,sub:chainSub(x)})).join("")+(m.length>60?`<div class="fsrc">Type more to narrow the list</div>`:"")}
+    else{const open=!!st.chainOpen[ch];n+=all.length;h+=`<button class="fsgrp" data-cgrp="${ch}" aria-expanded="${open}"><span>${CHAIN_NAMES[ch]}</span><small>${all.length} items ${open?"▾":"▸"}</small></button>`;
+      if(open){let c="";for(const x of all){if(x.cat!==c){c=x.cat;h+=`<div class="fsrc fssub">${esc(c)}</div>`}h+=row({id:"c:"+x.key,name:x.name,sub:chainSub(x)})}}}}
+  if(!n)h=`<div class="fsrc">${q?`Nothing saved matches "${esc(q)}". Try the Food box below to search the food database.`:CHAINS?"No saved foods yet.":"Loading…"}</div>`;
   L.innerHTML=h;L.hidden=false}
 function pickSaved(id){const k=id.slice(2);const box=$("fSavedL");
   if(id.startsWith("l:")){const Lf=LABEL_FOODS.find(x=>x.key===k);if(Lf)pickRef(labelRef(Lf),"your package label")}
   else if(id.startsWith("r:")){const r=RECIPES.find(x=>x.key===k);if(r)pickRef(recipeRef(r),"your recipe")}
+  else if(id.startsWith("c:")){const x=(CHAINS||[]).find(y=>y.key===k);if(x)pickChain(x)}
   else fillFood(k);
   $("fSavedQ").value="";$("fSavedQ").blur();if(box)box.hidden=true;$("fQty").focus()}
 async function deleteSaved(id){if(!canEdit())return;if(st.confirm!=="sd:"+id){st.confirm="sd:"+id;renderSavedList();return}st.confirm=null;
   let name="";if(id.startsWith("s:")){const k=id.slice(2);name=st.foods[k]&&st.foods[k].name;delete st.foods[k];persistFood(k)}
-  else{const e=savedEntries().find(x=>x.id===id);name=e&&e.name;st.settings.hiddenFoods=[...hiddenF(),id];guard(saveSettings,null)}
+  else{const e=savedEntries().find(x=>x.id===id);const cx=id.startsWith("c:")&&(CHAINS||[]).find(y=>"c:"+y.key===id);name=(e&&e.name)||(cx&&cx.name);st.settings.hiddenFoods=[...hiddenF(),id];guard(saveSettings,null)}
   renderSavedList();renderFoodList();toast(`${name||"Food"} deleted from your saved foods`)}
 let CNF=null,cnfLoad=null;st.offRes=null;st.offQ="";st.fsel=null;
 function loadCNF(){if(CNF||cnfLoad)return cnfLoad;cnfLoad=fetch("cnf.json").then(r=>r.ok?r.json():null).then(d=>{CNF=d&&Array.isArray(d.f)?d.f.map(r=>({n:r[0],l:r[0].toLowerCase(),k:r[1],c:r[2],f:r[3],p:r[4],m:r[5]||[]})):[];if(document.activeElement===$("fName"))renderSug()}).catch(()=>{CNF=[]});return cnfLoad}
@@ -1864,6 +1882,8 @@ function renderSug(){
   const m=foodsSorted().filter(([,f])=>f.name.toLowerCase().includes(q)&&f.name.toLowerCase()!==q).sort((a,b)=>(b[1].name.toLowerCase().startsWith(q))-(a[1].name.toLowerCase().startsWith(q))).slice(0,4);
   const rm=visRecipes().filter(r=>r.name.toLowerCase().includes(q));const lm=visLabels().filter(L=>q.split(/\s+/).every(w=>L.name.toLowerCase().includes(w)));
   let h=(rm.length?`<div class="fsrc">Recipes</div>`+rm.map(r=>`<button data-rec="${r.key}"><span>${esc(r.name)}</span><small>${fmtK(r.whole.k*r.parts[0][1])} cal a serving</small></button>`).join(""):"")+(lm.length?`<div class="fsrc">Your foods</div>`+lm.map(L=>`<button data-lab="${L.key}"><span>${esc(L.name)} <small>${esc(L.serv)}</small></span><small>${fmtK(L.k)} cal</small></button>`).join(""):"")+(m.length?`<div class="fsrc">Your saved foods</div>`:"")+m.map(([k,f])=>`<button data-fk="${esc(k)}"><span>${esc(f.name)}${f.serv?` <small>${esc(f.serv)}</small>`:""}</span><small>${fmtK(f.kcal)} cal</small></button>`).join("");
+  if(!CHAINS)loadChains();
+  if(q.length>=2&&CHAINS){const ws=q.split(/\s+/).filter(Boolean);for(const ch of ["t","m"]){const cm=visChains().filter(x=>x.ch===ch&&ws.every(t=>x.l.includes(t))).slice(0,5);if(cm.length)h+=`<div class="fsrc">${CHAIN_NAMES[ch]}</div>`+cm.map(x=>`<button data-chn="${esc(x.key)}"><span>${esc(x.name)}</span><small>${esc(chainSub(x))}</small></button>`).join("")}}
   if(q.length>=2){const c=cnfSearch(q);if(c.length)h+=`<div class="fsrc">Canadian Nutrient File</div>`+c.map(i=>`<button data-cnf="${i}"><span>${esc(CNF[i].n)}</span><small>${fmtK(CNF[i].k)} cal / 100 g</small></button>`).join("");
     else if(!CNF)h+=`<div class="fsrc">Loading the food database…</div>`}
   if(ONLINE&&q.length>=3){
@@ -2003,11 +2023,12 @@ for(const id of ["fK","fC","fF","fP","fQty","fServ","fSg"])$(id).addEventListene
 $("fC").addEventListener("input",kHint);$("fF").addEventListener("input",kHint);$("fP").addEventListener("input",kHint);$("fK").addEventListener("input",kHint);
 function kHint(){const c=nn($("fC").value),f=nn($("fF").value),p=nn($("fP").value);$("fK").placeholder=!$("fK").value&&(c||f||p)?String(Math.round(c*4+f*9+p*4)):"0"}
 $("fdSearch").addEventListener("input",renderFoodList);
-$("fdQuick").addEventListener("focusin",ev=>{if(ev.target.id==="fSavedQ")renderSavedList()});
+$("fdQuick").addEventListener("focusin",ev=>{if(ev.target.id==="fSavedQ"){loadChains();renderSavedList()}});
 $("fdQuick").addEventListener("input",ev=>{if(ev.target.id==="fSavedQ"){st.confirm=null;renderSavedList()}});
 $("fdQuick").addEventListener("keydown",ev=>{if(ev.target.id!=="fSavedQ")return;if(ev.key==="Escape"){$("fSavedL").hidden=true;ev.target.blur()}if(ev.key==="Enter"){ev.preventDefault();const f=$("fSavedL").querySelector("[data-spick]");if(f)pickSaved(f.dataset.spick)}});
 $("fdQuick").addEventListener("click",ev=>{
   if(ev.target.closest("#fSavedT")){const L=$("fSavedL");if(!L.hidden){L.hidden=true;return}$("fSavedQ").blur();renderSavedList();return}
+  const cg=ev.target.closest("[data-cgrp]");if(cg){st.chainOpen[cg.dataset.cgrp]=!st.chainOpen[cg.dataset.cgrp];renderSavedList();return}
   const pk=ev.target.closest("[data-spick]");if(pk){pickSaved(pk.dataset.spick);return}
   const dl=ev.target.closest("[data-sdel]");if(dl){deleteSaved(dl.dataset.sdel);return}});
 document.addEventListener("click",ev=>{const L=$("fSavedL");if(L&&!L.hidden&&ev.target.isConnected&&!ev.target.closest("#fdQuick"))L.hidden=true});
@@ -2020,6 +2041,7 @@ $("v-food").addEventListener("click",ev=>{
   const fk=ev.target.closest("[data-fk]");if(fk){fillFood(fk.dataset.fk);$("fQty").focus();return}
   const lb=ev.target.closest("[data-lab]");if(lb){const L=LABEL_FOODS.find(x=>x.key===lb.dataset.lab);if(L){pickRef(labelRef(L),"your package label");$("fQty").focus()}return}
   const rc=ev.target.closest("[data-rec]");if(rc){const r=RECIPES.find(x=>x.key===rc.dataset.rec);if(r)pickRef(recipeRef(r),"your recipe");return}
+  const chn=ev.target.closest("[data-chn]");if(chn){const x=(CHAINS||[]).find(y=>y.key===chn.dataset.chn);if(x)pickChain(x);return}
   const cn=ev.target.closest("[data-cnf]");if(cn){const r=CNF[Number(cn.dataset.cnf)];if(r)pickRef({name:r.n,per:{k:r.k,c:r.c,f:r.f,p:r.p},m:r.m},"the Canadian Nutrient File");return}
   const of=ev.target.closest("[data-off]");if(of){const r=st.offRes&&st.offRes[Number(of.dataset.off)];if(r)pickRef(r,"Open Food Facts");return}
   if(ev.target.closest("[data-offsearch]")){offSearch();return}
