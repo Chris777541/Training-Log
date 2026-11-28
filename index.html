@@ -1757,7 +1757,13 @@ const LABEL_FOODS=[
   {key:"l-ace-sourdough",name:"ACE Bakery Classic Sourdough",serv:"2 slices",g:114,k:270,c:54,f:2,p:9},
   {key:"l-fibre-cereal",name:"Fibre 1 cereal",serv:"1 cup",g:62,k:140,c:53,f:1,p:4},
   {key:"l-quaker-granola",name:"Quaker Harvest Crunch granola",serv:"1 cup",g:102,k:430,c:75,f:12,p:10},
-  {key:"l-knorr-sidekicks",name:"Knorr Sidekicks pasta, dry mix",serv:"1/4 pouch",g:34,k:120,c:25,f:0.5,p:4}];
+  {key:"l-knorr-sidekicks",name:"Knorr Sidekicks pasta, dry mix",serv:"1/4 pouch",g:34,k:120,c:25,f:0.5,p:4},
+  {key:"l-giuseppe-pizza",name:"Dr. Oetker Giuseppe pizza (meat)",serv:"1/4 pizza",g:185,k:440,c:59,f:14,p:18},
+  {key:"l-walmart-beef-burger",name:"Walmart beef burger patty",serv:"1 burger",g:113,k:260,c:3,f:21,p:16},
+  {key:"l-el-monterey-taquitos",name:"El Monterey taquitos",serv:"3 taquitos",g:85,k:230,c:26,f:11,p:8},
+  {key:"l-erie-breaded-chicken",name:"Erie Meats breaded chicken",serv:"2 pieces",g:100,k:250,c:20,f:13,p:16},
+  {key:"l-erie-chicken-fries",name:"Erie Meats chicken fries",serv:"4 pieces",g:60,k:140,c:10,f:8,p:7},
+  {key:"l-pizza-snacks",name:"Pizza snacks, pepperoni & bacon",serv:"2 pizza snacks",g:190,k:530,c:60,f:27,p:12}];
 const labelRef=L=>({name:L.name,builtin:true,per:{k:L.k/L.g*100,c:L.c/L.g*100,f:L.f/L.g*100,p:L.p/L.g*100},m:[[L.serv,L.g]]});
 const recipeW=r=>{const w=Number(((st.settings||{}).recipeWt||{})[r.key]);return w>0?w:r.grams};
 const recipeRef=r=>{const W=recipeW(r);return{name:r.name,recipe:r,W,per:{k:r.whole.k/W*100,c:r.whole.c/W*100,f:r.whole.f/W*100,p:r.whole.p/W*100},m:r.parts.map(([d,fr])=>[d,Math.round(fr*W)])}};
