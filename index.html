@@ -429,7 +429,7 @@ nav.tabs a[data-v="food"]{color:#9A6B00}nav.tabs a[data-v="food"][aria-current="
 .mealpick button{padding:10px 4px;border-radius:10px;border:2px solid var(--line);background:var(--surface)}
 .mealpick button[aria-pressed="true"]{border-color:var(--mcol);background:color-mix(in srgb,var(--mcol) 18%,var(--surface))}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
-#fdQuick{display:grid;gap:4px}.fcombo{display:grid;grid-template-columns:1fr auto;gap:6px}.fcombo button{padding:8px 14px}.fslist{max-height:340px;overflow:auto;margin-top:0}.fsrow{display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px solid var(--line)}.fsrow>button:first-child{border-bottom:0}.fsrow .linkbtn{padding:0 12px;font-size:.85rem}.ftot{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#E0A100 14%,var(--surface));font-size:.95rem}.ftot b{font-family:var(--display);font-size:1.15rem}#fdQuick:empty{display:none}.fsaved select{font-weight:600}
+#fdQuick{display:grid;gap:4px}.fcombo{display:grid;grid-template-columns:1fr auto;gap:6px}.fcombo button{padding:8px 14px}.fslist{margin-top:0}.fsrow{display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px solid var(--line)}.fsrow>button:first-child{border-bottom:0}.fsrow .linkbtn{padding:0 12px;font-size:.85rem}.ftot{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#E0A100 14%,var(--surface));font-size:.95rem}.ftot b{font-family:var(--display);font-size:1.15rem}#fdQuick:empty{display:none}.fsaved select{font-weight:600}
 .fchip{border-radius:999px;padding:7px 12px;background:var(--sunk);font-weight:500;font-size:.85rem}.fchip small{color:var(--muted);margin-left:4px}
 .fsug{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:grid;margin-top:-4px}
 .fsug button{text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-weight:500}
@@ -2007,7 +2007,7 @@ $("fdQuick").addEventListener("focusin",ev=>{if(ev.target.id==="fSavedQ")renderS
 $("fdQuick").addEventListener("input",ev=>{if(ev.target.id==="fSavedQ"){st.confirm=null;renderSavedList()}});
 $("fdQuick").addEventListener("keydown",ev=>{if(ev.target.id!=="fSavedQ")return;if(ev.key==="Escape"){$("fSavedL").hidden=true;ev.target.blur()}if(ev.key==="Enter"){ev.preventDefault();const f=$("fSavedL").querySelector("[data-spick]");if(f)pickSaved(f.dataset.spick)}});
 $("fdQuick").addEventListener("click",ev=>{
-  if(ev.target.closest("#fSavedT")){const L=$("fSavedL");if(!L.hidden){L.hidden=true;return}$("fSavedQ").focus();renderSavedList();return}
+  if(ev.target.closest("#fSavedT")){const L=$("fSavedL");if(!L.hidden){L.hidden=true;return}$("fSavedQ").blur();renderSavedList();return}
   const pk=ev.target.closest("[data-spick]");if(pk){pickSaved(pk.dataset.spick);return}
   const dl=ev.target.closest("[data-sdel]");if(dl){deleteSaved(dl.dataset.sdel);return}});
 document.addEventListener("click",ev=>{const L=$("fSavedL");if(L&&!L.hidden&&ev.target.isConnected&&!ev.target.closest("#fdQuick"))L.hidden=true});
