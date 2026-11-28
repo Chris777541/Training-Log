@@ -1734,9 +1734,9 @@ const MEALS=[["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["s
 const GOALS=[["lose2","Lose about 2 lb (0.9 kg) a week",-1000],["lose1","Lose about 1 lb (0.45 kg) a week",-500],["lose05","Lose about ½ lb (0.23 kg) a week",-250],["maintain","Stay at my current weight",0],["gain","Build muscle with a slow gain",250]];
 /* Built-in recipes: "whole" = the entire dish; each portion is a fraction of it. Nutrition from the Canadian Nutrient File 2015 (Health Canada). */
 const RECIPES=[{key:"r-chicken-casserole",name:"Chicken Casserole (Mary E. Coultes)",yield:"6 servings",
-  whole:{k:2262,c:194.8,f:96.1,p:148.4},
+  whole:{k:2021,c:183.6,f:74.8,p:148.8},
   parts:[["1 serving (1/6 of the casserole)",1/6],["1 small serving (1/8)",1/8],["1 large serving (1/4)",1/4],["Half the casserole",1/2],["The whole casserole",1]],
-  note:"2 cups cooked chicken, 1 medium onion, 1 cup celery, 3/4 cup grated cheddar, 1 1/2 cups elbow macaroni (dry), 1 tin mushrooms, 1 tin cream of mushroom soup, 1 1/2 cups 2% milk, 1/2 cup French fried onions on top."}];
+  note:"2 cups cooked chicken, 1 medium onion, 1 cup celery, 3/4 cup grated cheddar, 1 1/2 cups elbow macaroni (dry), 1 tin mushrooms, 1 tin cream of mushroom soup, 1 1/2 cups skim (0%) milk. No French fried onions."}];
 const recipeRef=r=>({name:r.name,recipe:r,per:{k:r.whole.k,c:r.whole.c,f:r.whole.f,p:r.whole.p},m:r.parts.map(([d,fr])=>[d,fr*100])});
 st.food={};st.foods={};st.fday=null;st.fmeal=null;
 const pendF={},chainF={},pendFd={},chainFd={};
