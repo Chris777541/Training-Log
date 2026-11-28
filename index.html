@@ -1763,7 +1763,7 @@ const LABEL_FOODS=[
   {key:"l-el-monterey-taquitos",name:"El Monterey taquitos",serv:"3 taquitos",g:85,k:230,c:26,f:11,p:8},
   {key:"l-erie-breaded-chicken",name:"Erie Meats breaded chicken",serv:"2 pieces",g:100,k:250,c:20,f:13,p:16},
   {key:"l-erie-chicken-fries",name:"Erie Meats chicken fries",serv:"4 pieces",g:60,k:140,c:10,f:8,p:7},
-  {key:"l-pizza-snacks",name:"Pizza snacks, pepperoni & bacon",serv:"2 pizza snacks",g:190,k:530,c:60,f:27,p:12},
+  {key:"l-pizza-snacks",name:"Pizza Pops, pepperoni & bacon",serv:"2 Pizza Pops",g:190,k:530,c:60,f:27,p:12},
   {key:"l-pc-bm-chicken-breast",name:"PC Blue Menu chicken breast",serv:"1 chicken breast",g:136,k:110,c:0,f:2,p:23}];
 const labelRef=L=>({name:L.name,builtin:true,per:{k:L.k/L.g*100,c:L.c/L.g*100,f:L.f/L.g*100,p:L.p/L.g*100},m:[[L.serv,L.g]]});
 const recipeW=r=>{const w=Number(((st.settings||{}).recipeWt||{})[r.key]);return w>0?w:r.grams};
