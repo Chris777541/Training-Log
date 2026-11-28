@@ -429,7 +429,7 @@ nav.tabs a[data-v="food"]{color:#9A6B00}nav.tabs a[data-v="food"][aria-current="
 .mealpick button{padding:10px 4px;border-radius:10px;border:2px solid var(--line);background:var(--surface)}
 .mealpick button[aria-pressed="true"]{border-color:var(--mcol);background:color-mix(in srgb,var(--mcol) 18%,var(--surface))}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
-#fdQuick{display:grid;gap:4px}#fdQuick:empty{display:none}.fsaved select{font-weight:600}
+#fdQuick{display:grid;gap:4px}.ftot{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#E0A100 14%,var(--surface));font-size:.95rem}.ftot b{font-family:var(--display);font-size:1.15rem}#fdQuick:empty{display:none}.fsaved select{font-weight:600}
 .fchip{border-radius:999px;padding:7px 12px;background:var(--sunk);font-weight:500;font-size:.85rem}.fchip small{color:var(--muted);margin-left:4px}
 .fsug{border:1px solid var(--line);border-radius:10px;overflow:hidden;display:grid;margin-top:-4px}
 .fsug button{text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-weight:500}
@@ -584,6 +584,7 @@ button.sm{padding:6px 10px;font-size:.85rem}
         <label>Fat (g)<input id="fF" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
         <label>Protein (g)<input id="fP" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
       </div>
+      <p class="ftot" id="fTot" hidden></p>
       <p class="muted fhint" id="fHint">Start typing to search your foods and the Canadian Nutrient File (about 5,700 foods from Health Canada)<span class="pwaonly">, or search packaged and brand-name foods online with Open Food Facts</span>. Or enter the numbers for one serving, as they appear on the label. Leave Calories blank and it's worked out from carbs, fat and protein (4, 9 and 4 calories per gram).</p>
       <label class="toggle"><input type="checkbox" id="fSave" checked><span>Save to My foods, so it's quick to add next time</span></label>
       <div class="row"><button class="primary" id="fAdd">Add to breakfast</button><button class="ghost" id="fClear">Clear</button><button class="ghost" id="fDelEd" hidden style="color:var(--over)">Remove</button><span class="status" id="fStatus"></span></div>
@@ -1731,6 +1732,12 @@ $("pfSave").onclick=async()=>{
 /* ---------- FOOD ---------- */
 const MEALS=[["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snack","Snacks"]];
 const GOALS=[["lose2","Lose about 2 lb (0.9 kg) a week",-1000],["lose1","Lose about 1 lb (0.45 kg) a week",-500],["lose05","Lose about ½ lb (0.23 kg) a week",-250],["maintain","Stay at my current weight",0],["gain","Build muscle with a slow gain",250]];
+/* Built-in recipes: "whole" = the entire dish; each portion is a fraction of it. Nutrition from the Canadian Nutrient File 2015 (Health Canada). */
+const RECIPES=[{key:"r-chicken-casserole",name:"Chicken Casserole (Mary E. Coultes)",yield:"6 servings",
+  whole:{k:2262,c:194.8,f:96.1,p:148.4},
+  parts:[["1 serving (1/6 of the casserole)",1/6],["1 small serving (1/8)",1/8],["1 large serving (1/4)",1/4],["Half the casserole",1/2],["The whole casserole",1]],
+  note:"2 cups cooked chicken, 1 medium onion, 1 cup celery, 3/4 cup grated cheddar, 1 1/2 cups elbow macaroni (dry), 1 tin mushrooms, 1 tin cream of mushroom soup, 1 1/2 cups 2% milk, 1/2 cup French fried onions on top."}];
+const recipeRef=r=>({name:r.name,recipe:r,per:{k:r.whole.k,c:r.whole.c,f:r.whole.f,p:r.whole.p},m:r.parts.map(([d,fr])=>[d,fr*100])});
 st.food={};st.foods={};st.fday=null;st.fmeal=null;
 const pendF={},chainF={},pendFd={},chainFd={};
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -1794,11 +1801,11 @@ function renderFoodMeals(){
 const foodsSorted=()=>Object.entries(st.foods).filter(([,f])=>f&&f.name).sort((a,b)=>(b[1].uses||0)-(a[1].uses||0)||(b[1].last||0)-(a[1].last||0));
 function renderFoodQuick(){
   const all=foodsSorted();const box=$("fdQuick");
-  if(!all.length){box.innerHTML="";return}
   if(document.activeElement&&document.activeElement.id==="fSaved")return;
   const opt=([k,f])=>`<option value="${esc(k)}">${esc(f.name)}${f.serv?" · "+esc(f.serv):""} · ${fmtK(f.kcal)} cal</option>`;
   const top=all.slice(0,8);const az=all.slice().sort((a,b)=>a[1].name.localeCompare(b[1].name));
-  box.innerHTML=`<label class="fsaved">Your saved foods<select id="fSaved"><option value="">Choose from ${all.length} saved food${all.length===1?"":"s"}…</option>${all.length>8?`<optgroup label="Most used">${top.map(opt).join("")}</optgroup><optgroup label="All, A to Z">${az.map(opt).join("")}</optgroup>`:az.map(opt).join("")}</select></label><p class="muted fhint">Or type in the Food box below to find it faster.</p>`;
+  const rec=`<optgroup label="Recipes">${RECIPES.map(r=>`<option value="r:${r.key}">${esc(r.name)} · ${fmtK(r.whole.k*r.parts[0][1])} cal a serving</option>`).join("")}</optgroup>`;
+  box.innerHTML=`<label class="fsaved">Your saved foods<select id="fSaved"><option value="">Choose a recipe${all.length?` or one of ${all.length} saved food${all.length===1?"":"s"}`:""}…</option>${rec}${all.length>8?`<optgroup label="Most used">${top.map(opt).join("")}</optgroup><optgroup label="All, A to Z">${az.map(opt).join("")}</optgroup>`:all.length?`<optgroup label="Saved foods">${az.map(opt).join("")}</optgroup>`:""}</select></label><p class="muted fhint">Or type in the Food box below to find it faster.</p>`;
 }
 let CNF=null,cnfLoad=null;st.offRes=null;st.offQ="";st.fsel=null;
 function loadCNF(){if(CNF||cnfLoad)return cnfLoad;cnfLoad=fetch("cnf.json").then(r=>r.ok?r.json():null).then(d=>{CNF=d&&Array.isArray(d.f)?d.f.map(r=>({n:r[0],l:r[0].toLowerCase(),k:r[1],c:r[2],f:r[3],p:r[4],m:r[5]||[]})):[];if(document.activeElement===$("fName"))renderSug()}).catch(()=>{CNF=[]});return cnfLoad}
@@ -1812,7 +1819,8 @@ function renderSug(){
   if(!q){box.hidden=true;box.innerHTML="";return}
   if(!CNF)loadCNF();
   const m=foodsSorted().filter(([,f])=>f.name.toLowerCase().includes(q)&&f.name.toLowerCase()!==q).sort((a,b)=>(b[1].name.toLowerCase().startsWith(q))-(a[1].name.toLowerCase().startsWith(q))).slice(0,4);
-  let h=(m.length?`<div class="fsrc">Your saved foods</div>`:"")+m.map(([k,f])=>`<button data-fk="${esc(k)}"><span>${esc(f.name)}${f.serv?` <small>${esc(f.serv)}</small>`:""}</span><small>${fmtK(f.kcal)} cal</small></button>`).join("");
+  const rm=RECIPES.filter(r=>r.name.toLowerCase().includes(q));
+  let h=(rm.length?`<div class="fsrc">Recipes</div>`+rm.map(r=>`<button data-rec="${r.key}"><span>${esc(r.name)}</span><small>${fmtK(r.whole.k*r.parts[0][1])} cal a serving</small></button>`).join(""):"")+(m.length?`<div class="fsrc">Your saved foods</div>`:"")+m.map(([k,f])=>`<button data-fk="${esc(k)}"><span>${esc(f.name)}${f.serv?` <small>${esc(f.serv)}</small>`:""}</span><small>${fmtK(f.kcal)} cal</small></button>`).join("");
   if(q.length>=2){const c=cnfSearch(q);if(c.length)h+=`<div class="fsrc">Canadian Nutrient File</div>`+c.map(i=>`<button data-cnf="${i}"><span>${esc(CNF[i].n)}</span><small>${fmtK(CNF[i].k)} cal / 100 g</small></button>`).join("");
     else if(!CNF)h+=`<div class="fsrc">Loading the food database…</div>`}
   if(ONLINE&&q.length>=3){
@@ -1829,19 +1837,23 @@ async function offSearch(){const q=$("fName").value.trim().toLowerCase();if(!q||
   catch(_){toast("Couldn't reach Open Food Facts. Check your connection and try again.",true)}
   finally{st.offBusy=false;renderSug()}}
 function pickRef(ref,label){st.fsel=ref;$("fName").value=ref.name.slice(0,80);$("fSug").hidden=true;
-  const opts=ref.m.map(([d,g],i)=>`<option value="${i}">${esc(tidyM(d))}${/^[\d.]+\s?g$/.test(d.trim())?"":` · ${g} g`}</option>`).join("")+`<option value="100">100 g</option><option value="g">Other amount (grams)</option>`;
+  const opts=ref.recipe?ref.m.map(([d],i)=>`<option value="${i}">${esc(d)}</option>`).join(""):ref.m.map(([d,g],i)=>`<option value="${i}">${esc(tidyM(d))}${/^[\d.]+\s?g$/.test(d.trim())?"":` · ${g} g`}</option>`).join("")+`<option value="100">100 g</option><option value="g">Other amount (grams)</option>`;
   $("fPort").innerHTML=opts;$("fPort").value=ref.m.length?"0":"100";$("fGrams").value="";$("fPortRow").hidden=false;$("fQty").value=1;applyPort();
-  setStatus("fStatus",`From ${label}. Choose the portion, then tap Add.`)}
+  setStatus("fStatus",ref.recipe?`Recipe makes ${ref.recipe.yield} (about ${fmtK(ref.recipe.whole.k)} calories for the whole dish). Choose the portion and how many servings; the numbers adjust for you.`:`From ${label}. Choose the portion, then tap Add.`);fTotPaint()}
+function fTotPaint(){const q=nn($("fQty").value)||1;const c=nn($("fC").value),f=nn($("fF").value),p=nn($("fP").value);let k=nn($("fK").value)||Math.round(c*4+f*9+p*4);
+  const el=$("fTot");if(!k){el.hidden=true;return}el.hidden=false;
+  el.innerHTML=`You'll log <b>${fmtK(k*q)} calories</b>${c||f||p?` · carbs ${g1(c*q)} g · fat ${g1(f*q)} g · protein ${g1(p*q)} g`:""}${q!==1?` <span class="muted">(${g1(q)} × ${$("fServ").value?esc($("fServ").value):"serving"})</span>`:""}`}
 function applyPort(){const r=st.fsel;if(!r)return;const v=$("fPort").value;$("fGramsL").hidden=v!=="g";
   let g,desc;if(v==="g"){g=nn($("fGrams").value);desc=g?g+" g":""}else if(v==="100"){g=100;desc="100 g"}else{const m=r.m[Number(v)];g=m[1];desc=tidyM(m[0])}
   $("fServ").value=desc.slice(0,40);const x=g/100;
+  if(r.recipe)$("fServ").value=desc.replace(/^1 serving \((.*)\)$/,"$1").slice(0,40);
   $("fK").value=g?Math.round(r.per.k*x):"";$("fC").value=g?r2(Math.round(r.per.c*x*10)/10):"";$("fF").value=g?r2(Math.round(r.per.f*x*10)/10):"";$("fP").value=g?r2(Math.round(r.per.p*x*10)/10):""}
 function fillFood(k){const f=st.foods[k];if(!f)return;st.fsel=null;$("fPortRow").hidden=true;
   $("fName").value=f.name;$("fServ").value=f.serv||"";$("fQty").value=1;
   $("fK").value=f.kcal?r2(f.kcal):"";$("fC").value=f.c?r2(f.c):"";$("fF").value=f.f?r2(f.f):"";$("fP").value=f.p?r2(f.p):"";
   $("fSug").hidden=true;setStatus("fStatus","Filled in from My foods. Change the servings if you need to.");
-}
-function clearFoodForm(){st.fsel=null;$("fPortRow").hidden=true;for(const id of ["fName","fServ","fK","fC","fF","fP"])$(id).value="";$("fQty").value=1;$("fSug").hidden=true}
+;fTotPaint()}
+function clearFoodForm(){st.fsel=null;$("fPortRow").hidden=true;for(const id of ["fName","fServ","fK","fC","fF","fP"])$(id).value="";$("fQty").value=1;$("fSug").hidden=true;fTotPaint()}
 function addFood(){
   if(!canEdit())return;const name=$("fName").value.trim().replace(/\s+/g," ");
   if(!name){setStatus("fStatus","Type what you ate.",true);$("fName").focus();return}
@@ -1856,7 +1868,7 @@ function addFood(){
   const d=st.fday;const day=st.food[d]||(st.food[d]={items:[]});if(!Array.isArray(day.items))day.items=[];
   day.items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),meal:st.fmeal,name,serv,qty:r2(qty),kcal:r2(k),c:r2(c),f:r2(f),p:r2(p),t:Date.now()});
   persistFoodDay(d);
-  if($("fSave").checked){const key=fKey(name);const prev=st.foods[key];st.foods[key]={name,serv,kcal:r2(k),c:r2(c),f:r2(f),p:r2(p),uses:((prev&&prev.uses)||0)+1,last:Date.now()};persistFood(key)}
+  if($("fSave").checked&&!(st.fsel&&st.fsel.recipe)){const key=fKey(name);const prev=st.foods[key];st.foods[key]={name,serv,kcal:r2(k),c:r2(c),f:r2(f),p:r2(p),uses:((prev&&prev.uses)||0)+1,last:Date.now()};persistFood(key)}
   clearFoodForm();renderFood();toast(`${name} added to ${mealName(st.fmeal).toLowerCase()}`);
 }
 function renderFoodTotals(){
@@ -1911,25 +1923,29 @@ $("fdToday").onclick=()=>setFDay(today());$("fdInput").onchange=()=>setFDay($("f
 $("fAdd").onclick=addFood;$("fClear").onclick=()=>{const was=!!st.fedit;st.fedit=null;st.confirm=null;if(was)st.fmeal=defMeal();clearFoodForm();setStatus("fStatus","");renderFood()};
 function startEdit(id){const it=fdItems(st.fday).find(i=>i.id===id);if(!it||!canEdit())return;st.fedit={date:st.fday,id};st.confirm=null;st.fmeal=it.meal;clearFoodForm();
   $("fName").value=it.name;$("fServ").value=it.serv||"";$("fQty").value=Number(it.qty)||1;$("fK").value=it.kcal?r2(it.kcal):"";$("fC").value=it.c?r2(it.c):"";$("fF").value=it.f?r2(it.f):"";$("fP").value=it.p?r2(it.p):"";
-  renderFood();setStatus("fStatus",`Editing ${it.name}. Change anything, including the meal, then tap Save changes.`);$("fdForm").scrollIntoView({behavior:"smooth",block:"start"})}
+  renderFood();setStatus("fStatus",`Editing ${it.name}. Change anything, including the meal, then tap Save changes.`);$("fdForm").scrollIntoView({behavior:"smooth",block:"start"});fTotPaint()}
 function removeItem(date,id){const day=st.food[date];const it=day&&day.items.find(i=>i.id===id);if(!it)return;day.items=day.items.filter(i=>i.id!==id);persistFoodDay(date);
   if(st.fedit&&st.fedit.id===id){st.fedit=null;st.fmeal=defMeal();clearFoodForm();setStatus("fStatus","")}st.confirm=null;renderFood();toast(`${it.name} removed`)}
 $("fDelEd").onclick=()=>{if(!st.fedit||!canEdit())return;if(st.confirm!=="f:"+st.fedit.id){st.confirm="f:"+st.fedit.id;renderFood();return}removeItem(st.fedit.date,st.fedit.id)};
 $("fName").addEventListener("input",()=>{if(st.fsel){st.fsel=null;$("fPortRow").hidden=true}renderSug()});
 $("fName").addEventListener("focus",()=>{loadCNF()});
-$("fPort").onchange=applyPort;$("fGrams").addEventListener("input",applyPort);
+$("fPort").onchange=()=>{applyPort();fTotPaint()};$("fGrams").addEventListener("input",()=>{applyPort();fTotPaint()});
+for(const id of ["fQty","fK","fC","fF","fP","fServ"])$(id).addEventListener("input",fTotPaint);
 $("fName").addEventListener("keydown",ev=>{if(ev.key==="Escape")$("fSug").hidden=true});
 for(const id of ["fK","fC","fF","fP","fQty","fServ"])$(id).addEventListener("keydown",ev=>{if(ev.key==="Enter")addFood()});
 $("fC").addEventListener("input",kHint);$("fF").addEventListener("input",kHint);$("fP").addEventListener("input",kHint);$("fK").addEventListener("input",kHint);
 function kHint(){const c=nn($("fC").value),f=nn($("fF").value),p=nn($("fP").value);$("fK").placeholder=!$("fK").value&&(c||f||p)?String(Math.round(c*4+f*9+p*4)):"0"}
 $("fdSearch").addEventListener("input",renderFoodList);
-$("fdQuick").addEventListener("change",ev=>{if(ev.target.id!=="fSaved")return;const k=ev.target.value;if(!k)return;fillFood(k);ev.target.blur();renderFoodQuick();$("fQty").focus()});
+$("fdQuick").addEventListener("change",ev=>{if(ev.target.id!=="fSaved")return;const k=ev.target.value;if(!k)return;
+  if(k.startsWith("r:")){const r=RECIPES.find(x=>"r:"+x.key===k);if(r)pickRef(recipeRef(r),"your recipe");ev.target.blur();renderFoodQuick();$("fPort").focus();return}
+  fillFood(k);ev.target.blur();renderFoodQuick();$("fQty").focus()});
 $("fGoal").onchange=async()=>{st.settings.foodGoal=$("fGoal").value;renderFood();await guard(saveSettings,null)};
 $("v-food").addEventListener("click",ev=>{
   const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go);window.scrollTo({top:0});return}
   const pm=ev.target.closest("[data-pm]");if(pm){st.fmeal=pm.dataset.pm;renderFood();return}
   const fm=ev.target.closest("[data-fmeal]");if(fm){st.fmeal=fm.dataset.fmeal;renderFood();$("fdForm").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("fName").focus({preventScroll:true}),350);return}
   const fk=ev.target.closest("[data-fk]");if(fk){fillFood(fk.dataset.fk);$("fQty").focus();return}
+  const rc=ev.target.closest("[data-rec]");if(rc){const r=RECIPES.find(x=>x.key===rc.dataset.rec);if(r)pickRef(recipeRef(r),"your recipe");return}
   const cn=ev.target.closest("[data-cnf]");if(cn){const r=CNF[Number(cn.dataset.cnf)];if(r)pickRef({name:r.n,per:{k:r.k,c:r.c,f:r.f,p:r.p},m:r.m},"the Canadian Nutrient File");return}
   const of=ev.target.closest("[data-off]");if(of){const r=st.offRes&&st.offRes[Number(of.dataset.off)];if(r)pickRef(r,"Open Food Facts");return}
   if(ev.target.closest("[data-offsearch]")){offSearch();return}
