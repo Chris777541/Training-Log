@@ -570,13 +570,14 @@ button.sm{padding:6px 10px;font-size:.85rem}
       <div id="fdQuick"></div>
       <label>Food<input id="fName" autocomplete="off" maxlength="80" placeholder="Start typing, e.g. Greek yogurt"></label>
       <div id="fSug" class="fsug" hidden></div>
-      <div class="grid2">
-        <label>Serving size<input id="fServ" maxlength="40" placeholder="e.g. 1 cup or 175 g"></label>
-        <label>Servings eaten<input id="fQty" type="number" inputmode="decimal" step="0.25" min="0.25" value="1"></label>
-      </div>
       <div class="grid2" id="fPortRow" hidden>
         <label>Portion<select id="fPort"></select></label>
         <label id="fGramsL" hidden>Grams<input id="fGrams" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 150"></label>
+        <label id="fRecWL" hidden style="grid-column:1/-1">Whole casserole weighs (grams, without the dish)<input id="fRecW" type="number" inputmode="decimal" min="100" step="1"><small class="muted" style="font-weight:400">Weigh it once after baking for the most accurate numbers. Until then it uses an estimate.</small></label>
+      </div>
+      <div class="grid2">
+        <label>Serving size<input id="fServ" maxlength="40" placeholder="e.g. 1 cup or 175 g"></label>
+        <label>Servings eaten<input id="fQty" type="number" inputmode="decimal" step="0.25" min="0.25" value="1"></label>
       </div>
       <div class="macro4">
         <label>Calories<input id="fK" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
@@ -1733,11 +1734,12 @@ $("pfSave").onclick=async()=>{
 const MEALS=[["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snack","Snacks"]];
 const GOALS=[["lose2","Lose about 2 lb (0.9 kg) a week",-1000],["lose1","Lose about 1 lb (0.45 kg) a week",-500],["lose05","Lose about ½ lb (0.23 kg) a week",-250],["maintain","Stay at my current weight",0],["gain","Build muscle with a slow gain",250]];
 /* Built-in recipes: "whole" = the entire dish; each portion is a fraction of it. Nutrition from the Canadian Nutrient File 2015 (Health Canada). */
-const RECIPES=[{key:"r-chicken-casserole",name:"Chicken Casserole (Mary E. Coultes)",yield:"6 servings",
+const RECIPES=[{key:"r-chicken-casserole",name:"Chicken Casserole (Mary E. Coultes)",yield:"6 servings",grams:1550,
   whole:{k:2021,c:183.6,f:74.8,p:148.8},
   parts:[["1 serving (1/6 of the casserole)",1/6],["1 small serving (1/8)",1/8],["1 large serving (1/4)",1/4],["Half the casserole",1/2],["The whole casserole",1]],
   note:"2 cups cooked chicken, 1 medium onion, 1 cup celery, 3/4 cup grated cheddar, 1 1/2 cups elbow macaroni (dry), 1 tin mushrooms, 1 tin cream of mushroom soup, 1 1/2 cups skim (0%) milk. No French fried onions."}];
-const recipeRef=r=>({name:r.name,recipe:r,per:{k:r.whole.k,c:r.whole.c,f:r.whole.f,p:r.whole.p},m:r.parts.map(([d,fr])=>[d,fr*100])});
+const recipeW=r=>{const w=Number(((st.settings||{}).recipeWt||{})[r.key]);return w>0?w:r.grams};
+const recipeRef=r=>{const W=recipeW(r);return{name:r.name,recipe:r,W,per:{k:r.whole.k/W*100,c:r.whole.c/W*100,f:r.whole.f/W*100,p:r.whole.p/W*100},m:r.parts.map(([d,fr])=>[d,Math.round(fr*W)])}};
 st.food={};st.foods={};st.fday=null;st.fmeal=null;
 const pendF={},chainF={},pendFd={},chainFd={};
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -1837,9 +1839,9 @@ async function offSearch(){const q=$("fName").value.trim().toLowerCase();if(!q||
   catch(_){toast("Couldn't reach Open Food Facts. Check your connection and try again.",true)}
   finally{st.offBusy=false;renderSug()}}
 function pickRef(ref,label){st.fsel=ref;$("fName").value=ref.name.slice(0,80);$("fSug").hidden=true;
-  const opts=ref.recipe?ref.m.map(([d],i)=>`<option value="${i}">${esc(d)}</option>`).join(""):ref.m.map(([d,g],i)=>`<option value="${i}">${esc(tidyM(d))}${/^[\d.]+\s?g$/.test(d.trim())?"":` · ${g} g`}</option>`).join("")+`<option value="100">100 g</option><option value="g">Other amount (grams)</option>`;
-  $("fPort").innerHTML=opts;$("fPort").value=ref.m.length?"0":"100";$("fGrams").value="";$("fPortRow").hidden=false;$("fQty").value=1;applyPort();
-  setStatus("fStatus",ref.recipe?`Recipe makes ${ref.recipe.yield} (about ${fmtK(ref.recipe.whole.k)} calories for the whole dish). Choose the portion and how many servings; the numbers adjust for you.`:`From ${label}. Choose the portion, then tap Add.`);fTotPaint()}
+  const opts=ref.recipe?`<option value="g">By weight (grams)</option>`+ref.m.map(([d,g],i)=>`<option value="${i}">${esc(d)} · about ${g} g</option>`).join(""):ref.m.map(([d,g],i)=>`<option value="${i}">${esc(tidyM(d))}${/^[\d.]+\s?g$/.test(d.trim())?"":` · ${g} g`}</option>`).join("")+`<option value="100">100 g</option><option value="g">Other amount (grams)</option>`;
+  $("fPort").innerHTML=opts;$("fPort").value=ref.recipe?"g":ref.m.length?"0":"100";$("fRecWL").hidden=!ref.recipe;if(ref.recipe)$("fRecW").value=ref.W;$("fGrams").value="";$("fPortRow").hidden=false;$("fQty").value=1;applyPort();
+  if(ref.recipe)setTimeout(()=>$("fGrams").focus(),50);setStatus("fStatus",ref.recipe?`Weigh your plate (or bowl, then subtract the empty bowl) and enter the grams; the numbers adjust as you type. Whole casserole: about ${fmtK(ref.recipe.whole.k)} calories in ${fmtK(ref.W)} g.`:`From ${label}. Choose the portion, then tap Add.`);fTotPaint()}
 function fTotPaint(){const q=nn($("fQty").value)||1;const c=nn($("fC").value),f=nn($("fF").value),p=nn($("fP").value);let k=nn($("fK").value)||Math.round(c*4+f*9+p*4);
   const el=$("fTot");if(!k){el.hidden=true;return}el.hidden=false;
   el.innerHTML=`You'll log <b>${fmtK(k*q)} calories</b>${c||f||p?` · carbs ${g1(c*q)} g · fat ${g1(f*q)} g · protein ${g1(p*q)} g`:""}${q!==1?` <span class="muted">(${g1(q)} × ${$("fServ").value?esc($("fServ").value):"serving"})</span>`:""}`}
@@ -1853,7 +1855,7 @@ function fillFood(k){const f=st.foods[k];if(!f)return;st.fsel=null;$("fPortRow")
   $("fK").value=f.kcal?r2(f.kcal):"";$("fC").value=f.c?r2(f.c):"";$("fF").value=f.f?r2(f.f):"";$("fP").value=f.p?r2(f.p):"";
   $("fSug").hidden=true;setStatus("fStatus","Filled in from My foods. Change the servings if you need to.");
 ;fTotPaint()}
-function clearFoodForm(){st.fsel=null;$("fPortRow").hidden=true;for(const id of ["fName","fServ","fK","fC","fF","fP"])$(id).value="";$("fQty").value=1;$("fSug").hidden=true;fTotPaint()}
+function clearFoodForm(){st.fsel=null;$("fPortRow").hidden=true;$("fRecWL").hidden=true;for(const id of ["fName","fServ","fK","fC","fF","fP"])$(id).value="";$("fQty").value=1;$("fSug").hidden=true;fTotPaint()}
 function addFood(){
   if(!canEdit())return;const name=$("fName").value.trim().replace(/\s+/g," ");
   if(!name){setStatus("fStatus","Type what you ate.",true);$("fName").focus();return}
@@ -1929,7 +1931,11 @@ function removeItem(date,id){const day=st.food[date];const it=day&&day.items.fin
 $("fDelEd").onclick=()=>{if(!st.fedit||!canEdit())return;if(st.confirm!=="f:"+st.fedit.id){st.confirm="f:"+st.fedit.id;renderFood();return}removeItem(st.fedit.date,st.fedit.id)};
 $("fName").addEventListener("input",()=>{if(st.fsel){st.fsel=null;$("fPortRow").hidden=true}renderSug()});
 $("fName").addEventListener("focus",()=>{loadCNF()});
-$("fPort").onchange=()=>{applyPort();fTotPaint()};$("fGrams").addEventListener("input",()=>{applyPort();fTotPaint()});
+$("fPort").onchange=()=>{applyPort();fTotPaint()};
+$("fRecW").addEventListener("change",async()=>{const r=st.fsel&&st.fsel.recipe;const w=nn($("fRecW").value);if(!r)return;if(w<100){$("fRecW").value=recipeW(r);return}
+  st.settings.recipeWt=Object.assign({},st.settings.recipeWt,{[r.key]:Math.round(w)});const keep=$("fPort").value,g=$("fGrams").value,q=$("fQty").value;
+  const ref=recipeRef(r);st.fsel=ref;$("fPort").innerHTML=`<option value="g">By weight (grams)</option>`+ref.m.map(([d,gg],i)=>`<option value="${i}">${esc(d)} · about ${gg} g</option>`).join("");$("fPort").value=keep;$("fGrams").value=g;$("fQty").value=q;applyPort();fTotPaint();
+  setStatus("fStatus",`Saved: the whole casserole weighs ${fmtK(w)} g. Numbers updated.`);renderFoodQuick();await guard(saveSettings,null)});$("fGrams").addEventListener("input",()=>{applyPort();fTotPaint()});
 for(const id of ["fQty","fK","fC","fF","fP","fServ"])$(id).addEventListener("input",fTotPaint);
 $("fName").addEventListener("keydown",ev=>{if(ev.key==="Escape")$("fSug").hidden=true});
 for(const id of ["fK","fC","fF","fP","fQty","fServ"])$(id).addEventListener("keydown",ev=>{if(ev.key==="Enter")addFood()});
@@ -2045,7 +2051,7 @@ async function connect(){
   db.collection("days").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.days))if(pendD[k]>0)m[k]=st.days[k];st.days=m;ready.days=true;scheduleRender()},()=>{});
   db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender()},()=>{});
   db.collection("foods").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.foods))if(pendFd[k]>0)m[k]=st.foods[k];for(const k of Object.keys(pendFd))if(pendFd[k]>0&&!st.foods[k])delete m[k];st.foods=m;scheduleRender()},()=>{});
-  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain"}}ready.settings=true;scheduleRender()},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{}}}ready.settings=true;scheduleRender()},()=>{});
 }
 init();connect();loadEx();
 })();
