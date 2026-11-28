@@ -1744,7 +1744,10 @@ const LABEL_FOODS=[
   {key:"l-marble-cheese",name:"Marble cheese (PC Simple Check)",serv:"3 cm cube",g:30,k:100,c:0,f:8,p:7},
   {key:"l-pillers-black-forest-ham",name:"Piller's Black Forest Ham, smoked",serv:"3 slices",g:55,k:50,c:1,f:1.5,p:8},
   {key:"l-pc-hummus",name:"PC Hummus",serv:"2 tbsp",g:30,k:80,c:5,f:6,p:3},
-  {key:"l-pork-snack-stick",name:"Smoked pork snack stick",serv:"1 stick",g:28,k:140,c:1,f:12,p:7}];
+  {key:"l-pork-snack-stick",name:"Smoked pork snack stick",serv:"1 stick",g:28,k:140,c:1,f:12,p:7},
+  {key:"l-uf-protein-milk",name:"Ultrafiltered protein milk",serv:"1 cup (250 mL)",g:258,k:170,c:7,f:5,p:20},
+  {key:"l-cottage-cheese-1",name:"Cottage cheese, 1%",serv:"1/2 cup",g:125,k:100,c:8,f:1,p:14},
+  {key:"l-oikos-greek-0",name:"Oikos Greek yogurt, plain 0%",serv:"1/2 cup",g:115,k:70,c:4,f:0,p:13}];
 const labelRef=L=>({name:L.name,builtin:true,per:{k:L.k/L.g*100,c:L.c/L.g*100,f:L.f/L.g*100,p:L.p/L.g*100},m:[[L.serv,L.g]]});
 const recipeW=r=>{const w=Number(((st.settings||{}).recipeWt||{})[r.key]);return w>0?w:r.grams};
 const recipeRef=r=>{const W=recipeW(r);return{name:r.name,recipe:r,W,per:{k:r.whole.k/W*100,c:r.whole.c/W*100,f:r.whole.f/W*100,p:r.whole.p/W*100},m:r.parts.map(([d,fr])=>[d,Math.round(fr*W)])}};
