@@ -1754,8 +1754,8 @@ const LABEL_FOODS=[
   {key:"l-basse-pumpkin-seeds",name:"Bassé organic roasted pumpkin seeds",serv:"1/3 cup",g:50,k:280,c:5,f:25,p:15},
   {key:"l-kraft-peanut-butter",name:"Kraft Peanut Butter",serv:"1 tbsp",g:15,k:90,c:4,f:8,p:3},
   {key:"l-ace-sourdough",name:"ACE Bakery Classic Sourdough",serv:"2 slices",g:114,k:270,c:54,f:2,p:9},
-  {key:"l-fibre-cereal",name:"High-fibre bran cereal",serv:"1 cup",g:62,k:140,c:53,f:1,p:4},
-  {key:"l-quaker-granola",name:"Quaker granola (oats, honey and almonds)",serv:"1 cup",g:102,k:430,c:75,f:12,p:10},
+  {key:"l-fibre-cereal",name:"Fibre 1 cereal",serv:"1 cup",g:62,k:140,c:53,f:1,p:4},
+  {key:"l-quaker-granola",name:"Quaker Harvest Crunch granola",serv:"1 cup",g:102,k:430,c:75,f:12,p:10},
   {key:"l-knorr-sidekicks",name:"Knorr Sidekicks pasta, dry mix",serv:"1/4 pouch",g:34,k:120,c:25,f:0.5,p:4}];
 const labelRef=L=>({name:L.name,builtin:true,per:{k:L.k/L.g*100,c:L.c/L.g*100,f:L.f/L.g*100,p:L.p/L.g*100},m:[[L.serv,L.g]]});
 const recipeW=r=>{const w=Number(((st.settings||{}).recipeWt||{})[r.key]);return w>0?w:r.grams};
