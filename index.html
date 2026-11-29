@@ -475,6 +475,8 @@ button.sm{padding:6px 10px;font-size:.85rem}
 .fitem>div{min-width:0}.fitem b{display:block;font-weight:600;overflow-wrap:anywhere}.fitem small{color:var(--muted);font-size:.78rem}
 .fqty{display:flex;align-items:center;gap:4px;font-size:.8rem;color:var(--muted)}.fqty input{width:64px;padding:6px}
 .famt{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+#fdForm.recipe .funitl,#fdForm.recipe .fservrow,#fdForm.recipe .fnumhint,#fdForm.recipe .macro4,#fdForm.recipe #fHint{display:none}
+#fdForm.recipe .famt{grid-template-columns:1fr}
 .fikcal{font-family:var(--display);font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
 .fchart svg{width:100%;height:auto;display:block}
 .fact{display:flex;gap:16px;margin-top:3px}.fact .linkbtn{font-size:.85rem;padding:2px 0}.linkbtn.danger{color:var(--over)}
@@ -573,15 +575,15 @@ button.sm{padding:6px 10px;font-size:.85rem}
       <label>Food<input id="fName" autocomplete="off" maxlength="80" placeholder="Start typing, e.g. Greek yogurt"></label>
       <div id="fSug" class="fsug" hidden></div>
       <div class="famt">
-        <label>Amount eaten<input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="1"></label>
-        <label>Unit<select id="fUnit"></select></label>
+        <label><span id="fQtyL">Amount eaten</span><input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="1"></label>
+        <label class="funitl">Unit<select id="fUnit"></select></label>
       </div>
-      <div class="grid2">
+      <div class="grid2 fservrow">
         <label>Serving size<input id="fServ" maxlength="40" placeholder="e.g. 1 cup or 1 bar"></label>
         <label>1 serving weighs (g)<input id="fSg" type="number" inputmode="decimal" min="0" step="any" placeholder="from the label"></label>
       </div>
       <label id="fRecWL" hidden>Whole dish weighs (grams, without the pan)<input id="fRecW" type="number" inputmode="decimal" min="100" step="1"><small class="muted" style="font-weight:400">Weigh it once after baking for the most accurate numbers. Until then it uses an estimate.</small></label>
-      <p class="muted fhint" style="margin-bottom:-4px"><b>Numbers for 1 serving</b> (as on the label)</p>
+      <p class="muted fhint fnumhint" style="margin-bottom:-4px"><b>Numbers for 1 serving</b> (as on the label)</p>
       <div class="macro4">
         <label>Calories<input id="fK" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
         <label>Carbs (g)<input id="fC" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
@@ -1842,7 +1844,7 @@ const CHAIN_NAMES={t:"Tim Hortons",m:"McDonald's"};
 function loadChains(){if(CHAINS||chainLoad)return chainLoad;chainLoad=fetch("chains.json").then(r=>r.ok?r.json():null).then(d=>{CHAINS=d&&Array.isArray(d.f)?d.f.map(r=>({key:r[0],ch:r[1],cat:r[2],name:r[3],serv:r[4],g:r[5],k:r[6],c:r[7],f:r[8],p:r[9],l:(CHAIN_NAMES[r[1]]+" "+r[3]).toLowerCase()})):[];const L=$("fSavedL");if(L&&!L.hidden)renderSavedList();if(document.activeElement===$("fName"))renderSug()}).catch(()=>{CHAINS=[]});return chainLoad}
 const visChains=()=>{const h=hiddenF();return (CHAINS||[]).filter(x=>!h.has("c:"+x.key))};
 const chainSub=x=>`${x.serv}${x.g&&!/g$/.test(x.serv)?` (${x.g} g)`:""} · ${fmtK(x.k)} cal${x.c==null?" · calories only":""}`;
-function pickChain(x){st.fsel=x.g?{name:x.name,builtin:true,per:{k:x.k/x.g*100,c:(x.c||0)/x.g*100,f:(x.f||0)/x.g*100,p:(x.p||0)/x.g*100},m:[[x.serv,x.g]]}:{name:x.name,builtin:true,per:{k:0,c:0,f:0,p:0},m:[]};
+function pickChain(x){recipeMode(false);st.fsel=x.g?{name:x.name,builtin:true,per:{k:x.k/x.g*100,c:(x.c||0)/x.g*100,f:(x.f||0)/x.g*100,p:(x.p||0)/x.g*100},m:[[x.serv,x.g]]}:{name:x.name,builtin:true,per:{k:0,c:0,f:0,p:0},m:[]};
   const nm=`${CHAIN_NAMES[x.ch]} ${x.name}`.slice(0,80);$("fName").value=nm;st.fsel.name=nm;$("fSug").hidden=true;$("fRecWL").hidden=true;
   $("fServ").value=/^\d+(\.\d+)?g$/.test(x.serv)?"1 serving":x.serv;$("fSg").value=x.g||"";$("fK").value=r2(x.k);$("fC").value=x.c!=null?r2(x.c):"";$("fF").value=x.f!=null?r2(x.f):"";$("fP").value=x.p!=null?r2(x.p):"";
   paintUnits("s");$("fUnit").value="s";$("fQty").value=1;
@@ -1912,7 +1914,7 @@ async function offSearch(){const q=$("fName").value.trim().toLowerCase();if(!q||
   finally{st.offBusy=false;renderSug()}}
 /* Amount + unit. The form's numbers are for 1 serving (fServ, weighing fSg grams); each unit says how many servings one of it is. */
 const OZ=28.3495;
-function fUnits(extra){const sg=nn($("fSg").value);const serv=$("fServ").value.trim();const u=[{v:"s",label:serv?`serving (${serv})`:"serving",short:serv||"serving",f:1}];
+function fUnits(extra){const sg=nn($("fSg").value);if(st.fsel&&st.fsel.recipe&&sg)return [{v:"g",label:"grams (g)",short:"g",f:1/sg}];const serv=$("fServ").value.trim();const u=[{v:"s",label:serv?`serving (${serv})`:"serving",short:serv||"serving",f:1}];
   if(sg){u.push({v:"g",label:"grams (g)",short:"g",f:1/sg},{v:"oz",label:"ounces (oz)",short:"oz",f:OZ/sg})}
   const r=st.fsel;if(r&&sg)r.m.forEach(([d,g],i)=>{const lab=tidyM(d);if(lab.toLowerCase()===serv.toLowerCase()||/^[\d.]+\s?g$/.test(lab)||Math.abs(g-sg)<0.5)return;u.push({v:"m"+i,label:`${lab} (${Math.round(g)} g)`,short:lab,f:g/sg})});
   if(extra&&!u.some(x=>x.v===extra.v))u.push(extra);return u}
@@ -1922,9 +1924,10 @@ const curUnit=()=>(st.funits||[]).find(x=>x.v===$("fUnit").value)||{v:"s",short:
 function setServing(serv,sg,per){ // per = values per 100 g
   $("fServ").value=String(serv).slice(0,40);$("fSg").value=sg?r2(Math.round(sg*10)/10):"";const x=(sg||100)/100;
   $("fK").value=Math.round(per.k*x);$("fC").value=r2(Math.round(per.c*x*10)/10);$("fF").value=r2(Math.round(per.f*x*10)/10);$("fP").value=r2(Math.round(per.p*x*10)/10)}
-function pickRef(ref,label){st.fsel=ref;$("fName").value=ref.name.slice(0,80);$("fSug").hidden=true;$("fRecWL").hidden=!ref.recipe;
+function recipeMode(on){$("fdForm").classList.toggle("recipe",!!on);$("fQtyL").textContent=on?"Grams eaten":"Amount eaten";$("fQty").placeholder=on?"e.g. 250":""}
+function pickRef(ref,label){recipeMode(ref.recipe);st.fsel=ref;$("fName").value=ref.name.slice(0,80);$("fSug").hidden=true;$("fRecWL").hidden=!ref.recipe;
   let unit="s",amt=1;
-  if(ref.recipe){const [d,g]=ref.m[0];setServing(d.replace(/^1 serving \((.*)\)$/,"$1"),g,ref.per);$("fRecW").value=ref.W;unit="g";amt=""}
+  if(ref.recipe){setServing("100 g",100,ref.per);$("fRecW").value=ref.W;unit="g";amt=""}
   else if(ref.builtin){const [d,g]=ref.m[0];setServing(d,g,ref.per)}
   else{setServing("100 g",100,ref.per);if(ref.m.length){unit="m0"}else{unit="g";amt=100}}
   paintUnits(unit);$("fUnit").value=unit;$("fQty").value=amt;
@@ -1935,11 +1938,11 @@ function fTotPaint(){const a=nn($("fQty").value);const u=curUnit();const q=a*u.f
   if(!a){el.innerHTML=`Enter the amount you ate to see the totals.`;return}
   el.innerHTML=`You'll log <b>${fmtK(k*q)} calories</b>${c||f||p?` · carbs ${g1(c*q)} g · fat ${g1(f*q)} g · protein ${g1(p*q)} g`:""} <span class="muted">(${esc(amtTxt(a,u.v,u.short))})</span>`}
 function amtTxt(a,v,short){a=g1(a);return v==="g"?`${a} g`:v==="oz"?`${a} oz`:`${a} × ${short}`}
-function fillFood(k){const f=st.foods[k];if(!f)return;st.fsel=null;$("fRecWL").hidden=true;
+function fillFood(k){const f=st.foods[k];if(!f)return;st.fsel=null;recipeMode(false);$("fRecWL").hidden=true;
   $("fName").value=f.name;$("fServ").value=f.serv||"";$("fSg").value=f.sg||"";$("fQty").value=1;
   $("fK").value=f.kcal?r2(f.kcal):"";$("fC").value=f.c?r2(f.c):"";$("fF").value=f.f?r2(f.f):"";$("fP").value=f.p?r2(f.p):"";
   paintUnits("s");$("fSug").hidden=true;setStatus("fStatus",f.sg?"Filled in from My foods. Enter how much you ate in any unit.":"Filled in from My foods. Add what 1 serving weighs to log it in grams or ounces too.");fTotPaint()}
-function clearFoodForm(){st.fsel=null;$("fRecWL").hidden=true;for(const id of ["fName","fServ","fSg","fK","fC","fF","fP"])$(id).value="";$("fQty").value=1;paintUnits("s");$("fSug").hidden=true;fTotPaint()}
+function clearFoodForm(){st.fsel=null;recipeMode(false);$("fRecWL").hidden=true;for(const id of ["fName","fServ","fSg","fK","fC","fF","fP"])$(id).value="";$("fQty").value=1;paintUnits("s");$("fSug").hidden=true;fTotPaint()}
 function addFood(){
   if(!canEdit())return;const name=$("fName").value.trim().replace(/\s+/g," ");
   if(!name){setStatus("fStatus","Type what you ate.",true);$("fName").focus();return}
@@ -2017,7 +2020,7 @@ function startEdit(id){const it=fdItems(st.fday).find(i=>i.id===id);if(!it||!can
 function removeItem(date,id){const day=st.food[date];const it=day&&day.items.find(i=>i.id===id);if(!it)return;day.items=day.items.filter(i=>i.id!==id);persistFoodDay(date);
   if(st.fedit&&st.fedit.id===id){st.fedit=null;st.fmeal=defMeal();clearFoodForm();setStatus("fStatus","")}st.confirm=null;renderFood();toast(`${it.name} removed`)}
 $("fDelEd").onclick=()=>{if(!st.fedit||!canEdit())return;if(st.confirm!=="f:"+st.fedit.id){st.confirm="f:"+st.fedit.id;renderFood();return}removeItem(st.fedit.date,st.fedit.id)};
-$("fName").addEventListener("input",()=>{if(st.fsel){st.fsel=null;$("fRecWL").hidden=true;paintUnits()}renderSug()});
+$("fName").addEventListener("input",()=>{if(st.fsel){st.fsel=null;recipeMode(false);$("fRecWL").hidden=true;paintUnits()}renderSug()});
 $("fName").addEventListener("focus",()=>{loadCNF()});
 $("fUnit").onchange=()=>{const was=st.fprevU||"s";const a=nn($("fQty").value);const o=(st.funits||[]).find(x=>x.v===was),n=curUnit();
   if(a&&o&&n&&o.v!==n.v){const v=a*o.f/n.f;$("fQty").value=n.v==="g"?Math.round(v):r2(Math.round(v*100)/100)}st.fprevU=n.v;fTotPaint()};
@@ -2026,7 +2029,7 @@ paintUnits("s");st.fprevU="s";
 for(const id of ["fSg","fServ"])$(id).addEventListener("input",()=>{paintUnits();fTotPaint()});
 $("fRecW").addEventListener("change",async()=>{const r=st.fsel&&st.fsel.recipe;const w=nn($("fRecW").value);if(!r)return;if(w<100){$("fRecW").value=recipeW(r);return}
   st.settings.recipeWt=Object.assign({},st.settings.recipeWt,{[r.key]:Math.round(w)});const keepU=$("fUnit").value,a=$("fQty").value;
-  const ref=recipeRef(r);st.fsel=ref;const [d,g]=ref.m[0];setServing(d.replace(/^1 serving \((.*)\)$/,"$1"),g,ref.per);paintUnits(keepU);$("fQty").value=a;fTotPaint();
+  const ref=recipeRef(r);st.fsel=ref;setServing("100 g",100,ref.per);paintUnits(keepU);$("fQty").value=a;fTotPaint();
   setStatus("fStatus",`Saved: the whole dish weighs ${fmtK(w)} g. Numbers updated.`);renderFoodQuick();await guard(saveSettings,null)});
 for(const id of ["fQty","fK","fC","fF","fP","fServ"])$(id).addEventListener("input",fTotPaint);
 $("fName").addEventListener("keydown",ev=>{if(ev.key==="Escape")$("fSug").hidden=true});
