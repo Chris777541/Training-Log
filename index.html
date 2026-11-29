@@ -423,6 +423,10 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .coachcard b{display:block;font-size:1.05rem;font-weight:800;color:#fff}.coachcard p{margin:4px 0 0;font-size:.88rem;line-height:1.5;color:#fff;opacity:.95;font-weight:500}.coachcard p b{display:inline;font-size:inherit}
 .coachcard .ci{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);font-weight:900;font-size:1.1rem}
 .c-pain{background:linear-gradient(150deg,#B91C1C,#7F1D1D)}.c-warn{background:linear-gradient(150deg,#C2410C,#7C2D12)}.c-tip{background:linear-gradient(150deg,#1D4ED8,#1E3A8A)}.c-good{background:linear-gradient(150deg,#047857,#064E3B)}
+.fcsub{font-family:"Barlow Condensed",sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.9rem;color:var(--muted);margin-top:4px}
+.fctips{border-radius:14px;background:linear-gradient(150deg,#065F46,#064E3B);color:#fff;padding:12px 14px}
+.fctips summary{font-weight:800;font-size:1.05rem;cursor:pointer;min-height:32px;display:flex;align-items:center}
+.fctips[open] summary{margin-bottom:8px}.fctip{padding:8px 0;border-top:1px solid rgba(255,255,255,.18)}.fctip b{font-weight:800}.fctip p{margin:3px 0 0;font-size:.88rem;line-height:1.5;opacity:.95}
 .daynote textarea{resize:vertical;font-size:16px}
 .fdbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fdbtns button{padding:11px 8px;font-weight:800}
 .fdbtns button[data-fdone="1"][aria-pressed="true"]{background:#16A34A;color:#fff;border-color:#16A34A}
@@ -691,6 +695,10 @@ button.ghost{font-weight:800}
     </div>
     <div class="panel"><div><div class="eyebrow">Meals</div><h2 id="fdMealsH">Today's food</h2></div><div id="fdMeals"></div></div>
     <div class="panel"><div><div class="eyebrow">Totals</div><h2>Day, week and month</h2></div><div class="lowslot"></div><div id="fdTotals" style="display:grid;gap:14px"></div></div>
+    <div class="panel" id="fcPanel"><div><div class="eyebrow">Food coach</div><h2 id="fcH">How you're eating</h2></div>
+      <div id="fcDay" class="coachlist"></div><div id="fcWeek" class="coachlist"></div>
+      <details class="fctips"><summary>Healthy eating guide</summary><div id="fcTips"></div></details>
+      <p class="muted" style="margin:0;font-size:.76rem;line-height:1.5">Based on your food log and published guidance: Canada's Food Guide (Health Canada, 2019); Dietary Reference Intakes for macronutrient ranges and fibre (Institute of Medicine); International Society of Sports Nutrition protein position stand (2017); Helms et al. on dieting for lifters (2014). General guidance only, not medical or dietitian advice.</p></div>
     <div class="panel"><div><div class="eyebrow">Your target</div><h2>How much you should eat</h2></div>
       <div id="fdTarget"></div>
       <p class="muted" style="margin:0;font-size:.82rem">To change your goal or set your own daily calories, go to <a href="#profile" data-go="profile">Profile → Goals</a>.</p></div>
@@ -2041,7 +2049,7 @@ function renderFood(){
   $("fdForm").classList.toggle("editing",!!st.fedit);$("fFormH").textContent=st.fedit?"Edit food":"What did you eat?";
   $("fAdd").textContent=st.fedit?"Save changes":"Add to "+mealName(st.fmeal).toLowerCase().replace(/s$/,"");$("fClear").textContent=st.fedit?"Cancel":"Clear";$("fDelEd").hidden=!st.fedit;
   $("fDelEd").textContent=st.fedit&&st.confirm==="f:"+st.fedit.id?"Tap again to remove":"Remove";
-  renderFoodSum();renderFoodMeals();renderFoodQuick();renderFoodTotals();renderFoodTarget();renderFoodList();if(typeof renderBalance==="function")renderBalance();if(typeof renderInOut==="function")renderInOut();
+  renderFoodSum();renderFoodMeals();renderFoodQuick();renderFoodTotals();renderFoodCoach();renderFoodTarget();renderFoodList();if(typeof renderBalance==="function")renderBalance();if(typeof renderInOut==="function")renderInOut();
 }
 function renderFoodSum(){
   const T=fdTarget(),x=fdTot(st.fday);let h="";
@@ -2234,6 +2242,55 @@ function renderFoodTotals(){
   if(wk.length||mo.length)h+=`<p class="muted" style="margin:0;font-size:.78rem">Per day is the average over the days you logged food.${lowOn()?` Days at or below ${lowKcal().toLocaleString()} calories are hidden.`:""}${T?" vs target compares that average with your daily target.":""}</p>`;
   $("fdTotals").innerHTML=h;
 }
+/* ---- Food coach: reviews the chosen day and the last 7 days of food against the person's target and published ranges. */
+const cardH=c=>`<div class="coachcard c-${c.lvl}"><span class="ci" aria-hidden="true">${{pain:"⚠",warn:"!",tip:"➜",good:"✓"}[c.lvl]}</span><div><b>${esc(c.title)}</b><p>${c.body}</p></div></div>`;
+function proteinPicks(){const m={};const from=addDays(today(),-45);
+  for(const[d,D] of Object.entries(st.food)){if(d<from||!D||!Array.isArray(D.items))continue;for(const i of D.items){const q=Number(i.qty)||1;const k=(+i.kcal||0)*q,pr=(+i.p||0)*q;if(k<40||pr<8)continue;const r=pr/k;if(r<0.075)continue;const key=i.name;if(!m[key]||m[key].r<r)m[key]={name:i.name,r,p:pr,k}}}
+  return Object.values(m).sort((a,b)=>b.r-a.r).slice(0,4)}
+function dayReview(d){const out=[];const x=fdTot(d);const T=fdTarget();const p=st.profile||{};if(!x.n)return out;
+  const now=new Date();const done=d<today()||now.getHours()>=20;const items=fdItems(d);
+  if(T){const diff=x.kcal-T.kcal;
+    if(!done){const left=T.kcal-x.kcal;if(left<0)out.push({lvl:"warn",title:"Already past your target",body:`You've had ${fmtK(x.kcal)} calories so far, ${fmtK(-left)} over your ${fmtK(T.kcal)} target. If you're still hungry, choose vegetables, fruit, plain Greek yogurt or lean protein: lots of food for few calories.`})}
+    else if(diff>250)out.push({lvl:"warn",title:"Over your calories",body:`${fmtK(x.kcal)} calories, ${fmtK(diff)} over your ${fmtK(T.kcal)} target. One day won't undo your progress; just get back on plan tomorrow rather than cutting hard to make up for it.`});
+    else if(diff< -500&&x.kcal>lowKcal())out.push({lvl:"tip",title:"Well under your target",body:`${fmtK(x.kcal)} calories is ${fmtK(-diff)} under your target. If that's everything you ate, big gaps make hunger, low energy and muscle loss more likely. If something's missing, add it so your numbers stay accurate.`});
+    else if(diff>=-500)out.push({lvl:"good",title:"Calories on target",body:`${fmtK(x.kcal)} of ${fmtK(T.kcal)} calories. Nicely done.`})}
+  if(x.kcal>300){const pc=x.p*4/x.kcal*100,fc=x.f*9/x.kcal*100,cc=x.c*4/x.kcal*100;const split=`Protein ${Math.round(pc)}% · carbs ${Math.round(cc)}% · fat ${Math.round(fc)}% of calories.`;
+    if(fc>35)out.push({lvl:"tip",title:"Fat is on the high side",body:`${split} The recommended range for fat is 20–35%. Fat has 9 calories a gram, more than double protein or carbs, so cutting back (cream, cheese, fried food, rich sauces, pastries) frees up calories fastest. Choose lean meats, 0% dairy, and measure oils.`});
+    else if(cc>65)out.push({lvl:"tip",title:"Carbs are on the high side",body:`${split} The recommended range for carbs is 45–65%. Swap some refined carbs (white bread, crackers, sweets, sugary drinks) for protein and vegetables, and pick whole grains when you have bread, rice or pasta.`});
+    if(T&&done&&x.p<T.pLo)out.push({lvl:"warn",title:"Protein came up short",body:`${Math.round(x.p)} g of protein; your target is ${T.pLo}–${T.pHi} g. Protein keeps you full and protects muscle while you lose weight.`})}
+  if(p.wKg){const per=Math.round(p.wKg*0.3);const low=MEALS.slice(0,3).filter(([k])=>{const its=items.filter(i=>i.meal===k);if(!its.length)return false;return its.reduce((a,i)=>a+(+i.p||0)*(Number(i.qty)||1),0)<Math.min(per,25)}).map(m=>m[1].toLowerCase());
+    if(low.length)out.push({lvl:"tip",title:"Spread protein across meals",body:`Your ${low.join(" and ")} had less than ${Math.min(per,25)} g of protein. Research suggests 20–40 g of protein at each meal, every 3–4 hours, builds muscle better than saving most of it for dinner. Add eggs, Greek yogurt, a protein shake, cottage cheese, or leftover chicken.`})}
+  const sn=items.filter(i=>i.meal==="snack").reduce((a,i)=>a+itemK(i),0);if(done&&x.kcal>800&&sn/x.kcal>0.35)out.push({lvl:"tip",title:"Snacks are a big share",body:`${Math.round(sn/x.kcal*100)}% of today's calories came from snacks. Snacks are easy to overeat because they don't fill you up the way meals do. Plan them (fruit, yogurt, veggies and hummus, a protein bar) rather than grazing.`});
+  return out}
+function weekReview(n){const out=[];const T=fdTarget();const t=today();const days=[];for(let i=1;i<=(n||7);i++){const d=addDays(t,-i);if(fdCounts(d))days.push(d)}
+  const logged=[];for(let i=1;i<=(n||7);i++)if(fdTot(addDays(t,-i)).n)logged.push(1);
+  if(logged.length<4){out.push({lvl:"tip",title:"Log more days",body:`You logged food on ${logged.length} of the last ${n||7} days. People who track consistently lose more weight; even a rough entry is better than a blank day.`});if(days.length<2)return out}
+  const tots=days.map(fdTot);const avg=tots.reduce((a,x)=>a+x.kcal,0)/tots.length;const avgP=tots.reduce((a,x)=>a+x.p,0)/tots.length;
+  if(T){const diff=avg-T.kcal;if(diff>150)out.push({lvl:"warn",title:"Averaging over your target",body:`Your ${days.length}-day average is ${fmtK(avg)} calories, ${fmtK(diff)} a day over your ${fmtK(T.kcal)} target. That's about ${(diff*7/3500).toFixed(1)} lb a week less loss than planned.`});
+    else if(diff< -150&&diff>-500)out.push({lvl:"good",title:"Under target this week",body:`Averaging ${fmtK(avg)} calories a day, a little under your target. Keep protein up so the extra loss comes from fat.`});
+    else if(diff>=-150)out.push({lvl:"good",title:"Weekly calories on track",body:`Averaging ${fmtK(avg)} calories a day against a target of ${fmtK(T.kcal)}. Consistency like this is what moves the scale.`});
+    const wkend=days.filter(d=>[0,5,6].includes(parse(d).getDay())),wkday=days.filter(d=>![0,5,6].includes(parse(d).getDay()));
+    if(wkend.length&&wkday.length){const a=wkend.reduce((s,d)=>s+fdTot(d).kcal,0)/wkend.length,b=wkday.reduce((s,d)=>s+fdTot(d).kcal,0)/wkday.length;if(a-b>400)out.push({lvl:"tip",title:"Weekends run higher",body:`Fri–Sun average ${fmtK(a)} calories vs ${fmtK(b)} on weekdays. A weekend surplus can cancel much of the week's deficit; plan one treat meal rather than the whole weekend.`})}
+    if(avgP<T.pLo){const picks=proteinPicks();out.push({lvl:"warn",title:"Protein low this week",body:`Averaging ${Math.round(avgP)} g a day; aim for ${T.pLo}–${T.pHi} g.${picks.length?` Your best protein-for-the-calories foods lately: ${picks.map(x=>`${esc(x.name)} (${Math.round(x.p)} g for ${fmtK(x.k)} cal)`).join(", ")}.`:""}`})}}
+  // top calorie sources
+  const by={};let all=0;for(const d of days)for(const i of fdItems(d)){const k=itemK(i);all+=k;const key=i.name;(by[key]=by[key]||{k:0,p:0,n:0});by[key].k+=k;by[key].p+=(+i.p||0)*(Number(i.qty)||1);by[key].n++}
+  const top=Object.entries(by).sort((a,b)=>b[1].k-a[1].k).slice(0,3).filter(([,v])=>all&&v.k/all>=0.08);
+  const poor=top.filter(([,v])=>v.p*4/v.k<0.12);
+  if(top.length)out.push({lvl:poor.length?"tip":"good",title:"Where your calories come from",body:`Top sources this week: ${top.map(([n,v])=>`${esc(n)} ${Math.round(v.k/all*100)}%`).join(", ")}.${poor.length?` ${poor.map(([n])=>esc(n)).join(" and ")} ${poor.length>1?"give":"gives"} lots of calories with little protein; a smaller portion or less often is the easiest saving.`:" Good, these also bring protein."}`});
+  return out}
+const FOOD_TIPS=[["Fill half your plate with vegetables and fruit","Canada's Food Guide recommends half the plate as vegetables and fruit, a quarter protein foods and a quarter whole grains. Vegetables are high in volume and fibre and low in calories, so they fill you up while you eat less."],
+  ["Get protein at every meal","Aim for 20–40 g of protein per meal (about 1.4–2.0 g per kg of body weight a day). Good sources: chicken, fish, eggs, Greek yogurt, cottage cheese, lean beef, beans and lentils, tofu, protein powder."],
+  ["Choose whole grains","Whole-grain bread, oats, brown rice and whole-wheat pasta have more fibre than white versions. Adults need about 25 g (women) to 38 g (men) of fibre a day; most people get about half that."],
+  ["Make water your drink","Pop, juice, specialty coffees and alcohol add calories without filling you up. Water, sparkling water, black coffee, tea and milk are better everyday choices."],
+  ["Limit highly processed foods","Chips, sweets, pastries, processed meats and fast food are easy to overeat and often high in sodium, sugar and saturated fat. On labels, 5% Daily Value or less is a little; 15% or more is a lot."],
+  ["Plan and cook more often","Cooking at home and planning meals and snacks ahead makes portions easier to control. Batch-cook protein (like your chicken casserole) for quick, measured meals."],
+  ["Don't cut too hard","Losing about 0.5–1% of your body weight a week protects muscle. Very low intakes increase hunger and fatigue and make the weight harder to keep off."],
+  ["Eat mindfully","Eat slowly, without screens, and stop when comfortably full. Fullness signals take about 20 minutes to arrive."]];
+function renderFoodCoach(){const d=st.fday||today();const dc=$("fcDay"),wc=$("fcWeek");if(!dc)return;
+  const dr=dayReview(d);const ord={pain:0,warn:1,tip:2,good:3};dr.sort((a,b)=>ord[a.lvl]-ord[b.lvl]);
+  dc.innerHTML=`<div class="fcsub">${d===today()?"Today":esc(longD(d))}</div>`+(dr.length?dr.map(cardH).join(""):`<div class="empty">Add food to ${d===today()?"today":"this day"} to see a review.</div>`);
+  const wr=weekReview(7);wr.sort((a,b)=>ord[a.lvl]-ord[b.lvl]);wc.innerHTML=`<div class="fcsub">Last 7 days</div>`+wr.map(cardH).join("");
+  const tp=$("fcTips");if(tp&&!tp.childElementCount)tp.innerHTML=FOOD_TIPS.map(([h,b])=>`<div class="fctip"><b>${esc(h)}</b><p>${esc(b)}</p></div>`).join("")}
 function renderFoodTarget(){
   renderGoals();const T=fdTarget();const p=st.profile||{};
   if(!T){$("fdTarget").innerHTML=`<div class="empty">${!p.wKg||!bmr(p)?"Add your age, sex and weight":"Choose your activity level"} on the <a href="#profile" data-go="profile">Profile</a> tab, and your daily target will appear here.</div>`;return}
@@ -2434,6 +2491,7 @@ function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];c
   // 7) waist
   const ws=bodyPts("waistCm");if(ws.length>=2&&w.length>=2){const dw=ws[ws.length-1][1]-ws[0][1],dW=w[w.length-1][1]-w[0][1];
     if(dw<0&&dW>=-0.5)add("good","Waist is shrinking",`Your waist is down ${Math.abs(dw/(waistU()==="cm"?1:2.54)).toFixed(1)} ${waistU()} even though the scale has barely moved, a sign you're losing fat while keeping or gaining muscle.`)}
+  for(const c of weekReview(7)){if(c.title==="Protein low this week"&&C.some(x=>x.title==="Protein is low"))continue;if(c.title==="Log more days"||c.lvl!=="good"||c.title==="Weekly calories on track")add(c.lvl,"Food: "+c.title,c.body)}
   const order={pain:0,warn:1,tip:2,good:3};C.sort((a,b)=>order[a.lvl]-order[b.lvl]);
   const icon={pain:"⚠",warn:"!",tip:"➜",good:"✓"};
   box.innerHTML=C.length?C.map(c=>`<div class="coachcard c-${c.lvl}"><span class="ci" aria-hidden="true">${icon[c.lvl]}</span><div><b>${esc(c.title)}</b><p>${c.body}</p></div></div>`).join(""):`<div class="empty">Log a few workouts, meals and weigh-ins, and personalised advice will appear here.</div>`}
