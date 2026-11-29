@@ -397,6 +397,21 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .timerbar.z2{background:linear-gradient(115deg,#FF9500,#FF6A2B)}
 .timerbar.z3{background:linear-gradient(115deg,#E5243B,#C2185B)}
 .timerbar.paused{background:linear-gradient(115deg,#5D6877,#454E5C)}
+.gslide{display:grid;gap:6px;padding:14px 12px 10px;border-radius:16px;background:var(--sunk)}
+.gsval{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;justify-content:center;text-align:center}
+.gsval b{font-family:var(--display);font-size:2.8rem;line-height:1;font-variant-numeric:tabular-nums}
+.gsval span{font-size:.85rem;color:var(--muted);font-weight:600}.gsval em{flex-basis:100%;font-style:normal;font-weight:700;font-size:1rem}
+#gSlider{-webkit-appearance:none;appearance:none;width:100%;height:64px;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;border-radius:0;margin:4px 0;touch-action:pan-y;cursor:pointer}
+#gSlider:focus{outline:none}#gSlider:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--accent),0 6px 16px rgba(0,0,0,.35)}
+#gSlider::-webkit-slider-runnable-track{height:22px;border-radius:999px;background:linear-gradient(90deg,#DC2626,#F59E0B 35%,#16A34A 62%,#2563EB);box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}
+#gSlider::-moz-range-track{height:22px;border-radius:999px;background:linear-gradient(90deg,#DC2626,#F59E0B 35%,#16A34A 62%,#2563EB)}
+#gSlider::-webkit-slider-thumb{-webkit-appearance:none;width:58px;height:58px;margin-top:-18px;border-radius:50%;border:5px solid #fff;background:#111827 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l-6 6 6 6M15 6l6 6-6 6' fill='none' stroke='%23FACC15' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/30px no-repeat;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#gSlider::-moz-range-thumb{width:48px;height:48px;border-radius:50%;border:5px solid #fff;background:#111827 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l-6 6 6 6M15 6l6 6-6 6' fill='none' stroke='%23FACC15' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/26px no-repeat;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.gsticks{position:relative;height:42px;margin:0 29px}
+.gsticks button{position:absolute;top:0;transform:translateX(-50%);padding:4px 6px;border-radius:8px;font-size:.72rem;font-weight:700;line-height:1.15;background:var(--surface);border:1px solid var(--line);white-space:nowrap;color:var(--fg)}
+.gsticks button[aria-pressed="true"]{background:#111827;color:#FACC15;border-color:#111827}
+.gsticks button::before{content:"";position:absolute;left:50%;top:-8px;width:2px;height:7px;background:var(--muted);transform:translateX(-50%)}
+.gsends{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);font-weight:600}
 .calexp{display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:var(--sunk);font-size:.82rem;line-height:1.45}
 .calexp b{display:block;font-size:.85rem}.calexp span{color:var(--muted)}
 .donebanner{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#22C55E,#0E9F6E);color:#fff;box-shadow:0 8px 20px rgba(14,159,110,.3)}
@@ -704,7 +719,12 @@ button.sm{padding:6px 10px;font-size:.85rem}
     <div class="panel" id="goalPanel">
       <div><div class="eyebrow">Goals</div><h2>Your daily calories</h2></div>
       <label>Weight goal<select id="fGoal"></select></label>
-      <label id="gKcalL" hidden>Calories you'll eat each day<input id="gKcal" type="number" inputmode="numeric" min="800" max="6000" step="10" placeholder="e.g. 2200"></label>
+      <div class="gslide" id="gSlideWrap" hidden>
+        <div class="gsval"><b id="gsKcal">—</b><span>calories a day</span><em id="gsLb"></em></div>
+        <input type="range" id="gSlider" min="1200" max="4000" step="10" aria-label="Daily calories. Slide left to eat less and lose faster, right to eat more.">
+        <div class="gsticks" id="gTicks"></div>
+        <div class="gsends"><span>◀ Eat less · lose faster</span><span>Eat more · gain ▶</span></div>
+      </div>
       <div id="goalOut" style="display:grid;gap:10px"></div>
       <div class="status" id="goalStatus"></div>
     </div>
@@ -1843,10 +1863,20 @@ function fdTarget(){const p=st.profile||{};const b=bmr(p);const act=ACTS.find(x=
   const g=GOALS.find(x=>x[0]===(st.settings.foodGoal||"maintain"))||GOALS.find(x=>x[0]==="maintain");
   return{b:Math.round(b),act,tdee:Math.round(tdee),goal:g,kcal:Math.round((tdee+g[2])/10)*10,pLo:Math.round(p.wKg*1.4),pHi:Math.round(p.wKg*2.0)}}
 const lbTxt=lb=>{const r=Math.round(lb*100)/100;return `${r} lb (${Math.round(r*0.4536*100)/100} kg)`};
+function goalBase(){const p=st.profile||{};const b=bmr(p);const act=ACTS.find(x=>x[0]===p.act);if(!b||!act)return null;return{tdee:b*act[2],floor:p.sex==="female"?1200:1500}}
+const r10=v=>Math.round(v/10)*10;
+function presetKcal(g,B){return Math.max(r10(B.tdee+g[2]),B.floor)}
+function paintSlider(){const w=$("gSlideWrap");const B=goalBase();if(!B){w.hidden=true;return}w.hidden=false;const sl=$("gSlider");
+  const min=Math.max(1000,r10(B.tdee-1300)),max=r10(B.tdee+800);sl.min=min;sl.max=max;
+  const T=fdTarget();if(!st.gDrag&&T)sl.value=T.kcal;const v=Number(sl.value);
+  $("gsKcal").textContent=v.toLocaleString();const diff=B.tdee-v,wk=diff*7/3500;
+  $("gsLb").textContent=Math.abs(diff)<10?"Keeps your weight steady":`${diff>0?"Lose":"Gain"} about ${Math.round(Math.abs(diff)/3500*100)/100} lb a day · ${Math.round(Math.abs(wk)*100)/100} lb a week`;
+  $("gsLb").style.color=diff>0?(wk>2?"var(--over)":"#16A34A"):Math.abs(diff)<10?"var(--fg)":"#2563EB";
+  const cur=st.settings.foodGoal||"maintain";const lab={lose2:"−2 lb/wk",lose1:"−1 lb/wk",lose05:"−½ lb/wk",maintain:"Stay",gain:"Gain"};
+  $("gTicks").innerHTML=GOALS.map(g=>{const k=presetKcal(g,B);const pc=(k-min)/(max-min)*100;return `<button type="button" data-gpre="${g[0]}" aria-pressed="${cur===g[0]}" style="left:${pc}%;top:${g[0]==="lose1"||g[0]==="maintain"?20:0}px">${lab[g[0]]}</button>`}).join("")}
 function renderGoals(){const sel=$("fGoal");if(!sel)return;
   if(!sel.options.length)sel.innerHTML=GOALS.map(g=>`<option value="${g[0]}">${esc(g[1])}</option>`).join("")+`<option value="custom">Set my own daily calories</option>`;
-  const gv=st.settings.foodGoal||"maintain";if(document.activeElement!==sel)sel.value=gv;const cus=gv==="custom";$("gKcalL").hidden=!cus;
-  const gk=$("gKcal");if(document.activeElement!==gk)gk.value=st.settings.customKcal||"";
+  const gv=st.settings.foodGoal||"maintain";if(document.activeElement!==sel)sel.value=gv;const cus=gv==="custom";paintSlider();
   const T=fdTarget();const out=$("goalOut");
   if(!T){out.innerHTML=`<p class="muted" style="margin:0;font-size:.85rem">${cus&&!(Number(st.settings.customKcal)>0)?"Type the calories you plan to eat each day.":"Fill in your age, sex, weight and activity above to see your target and how fast your weight will change."}</p>`;return}
   const diff=T.tdee-T.kcal;const day=diff/3500,wk=diff*7/3500;const lose=diff>0,flat=Math.abs(diff)<10;
@@ -2118,9 +2148,17 @@ $("fdQuick").addEventListener("click",ev=>{
   const dl=ev.target.closest("[data-sdel]");if(dl){deleteSaved(dl.dataset.sdel);return}});
 document.addEventListener("click",ev=>{const L=$("fSavedL");if(L&&!L.hidden&&ev.target.isConnected&&!ev.target.closest("#fdQuick"))L.hidden=true});
 $("fGoal").onchange=async()=>{st.settings.foodGoal=$("fGoal").value;if(st.settings.foodGoal==="custom"&&!(Number(st.settings.customKcal)>0)){const T0=fdTarget();}
-  renderGoals();renderFood();if(st.settings.foodGoal==="custom")$("gKcal").focus();await guard(saveSettings,null);setStatus("goalStatus","Goal saved.")};
-let gkT=null;$("gKcal").addEventListener("input",()=>{const v=Math.round(Number($("gKcal").value)||0);st.settings.customKcal=v>0?v:0;renderGoals();renderFood();
-  clearTimeout(gkT);gkT=setTimeout(async()=>{await guard(saveSettings,null);setStatus("goalStatus","Saved.")},700)});
+  if(st.settings.foodGoal==="custom"){const T=fdTarget();if(!(Number(st.settings.customKcal)>0)){const B=goalBase();if(B)st.settings.customKcal=r10(B.tdee-500)}}
+  renderGoals();renderFood();await guard(saveSettings,null);setStatus("goalStatus","Goal saved.")};
+let gkT=null;
+function sliderSet(v,save){const B=goalBase();if(!B)return;const pre=GOALS.find(g=>presetKcal(g,B)===v);
+  if(pre){st.settings.foodGoal=pre[0]}else{st.settings.foodGoal="custom";st.settings.customKcal=v}
+  renderGoals();renderFood();clearTimeout(gkT);if(save)gkT=setTimeout(async()=>{await guard(saveSettings,null);setStatus("goalStatus","Saved.")},600)}
+$("gSlider").addEventListener("input",()=>{st.gDrag=true;sliderSet(Number($("gSlider").value),true)});
+$("gSlider").addEventListener("change",()=>{st.gDrag=false;sliderSet(Number($("gSlider").value),true)});
+for(const e of ["pointerup","touchend","blur"])$("gSlider").addEventListener(e,()=>{st.gDrag=false});
+$("gTicks").addEventListener("click",ev=>{const b=ev.target.closest("[data-gpre]");if(!b)return;st.settings.foodGoal=b.dataset.gpre;st.gDrag=false;renderGoals();renderFood();clearTimeout(gkT);gkT=setTimeout(async()=>{await guard(saveSettings,null);setStatus("goalStatus","Goal saved.")},300)});
+
 $("v-food").addEventListener("click",ev=>{
   const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go);window.scrollTo({top:0});return}
   if(ev.target.closest("[data-frestore]")){st.settings.hiddenFoods=[];renderFood();guard(saveSettings,null);toast("Deleted recipes and label foods are back");return}
