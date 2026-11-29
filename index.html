@@ -22,7 +22,7 @@ img{max-width:100%}[hidden]{display:none!important}
 <script src="shim.js"></script>
 <title>Chris's Training Log</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
 /* Layout: one narrow report column, sticky tab bar, day cards like a coach's log sheet. Body-part colours borrow competition plate colours. */
 :root{
@@ -519,6 +519,43 @@ button.sm{padding:6px 10px;font-size:.85rem}
 .fbtns{display:flex;gap:4px}
 .fgoal{display:grid;gap:6px}
 @media (max-width:440px){.fbig b{font-size:2rem}.fbig{padding:14px 6px}.fbig span{font-size:.68rem}}
+
+/* ---- bold & rich pass ---- */
+:root{--bg:#ECEFFA;--surface:#FFFFFF;--sunk:#E3E7F6;--fg:#0A0F1E;--muted:#364254;--line:#C5CCE4;--accent:#2A4FE0;--good:#0F8A4C;--warn:#C81E1E;
+  --glow-a:rgba(123,47,247,.18);--glow-b:rgba(255,61,119,.15);--glow-c:rgba(0,179,126,.15)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#080C18;--surface:#121931;--sunk:#1C2544;--fg:#F5F7FF;--muted:#BAC5DC;--line:#2C3863;--accent:#7EA2FF;--good:#4FDB97;--warn:#FF7B7B;
+  --glow-a:rgba(123,47,247,.32);--glow-b:rgba(255,61,119,.24);--glow-c:rgba(0,179,126,.2)}}
+:root[data-theme="dark"]{--bg:#080C18;--surface:#121931;--sunk:#1C2544;--fg:#F5F7FF;--muted:#BAC5DC;--line:#2C3863;--accent:#7EA2FF;--good:#4FDB97;--warn:#FF7B7B;
+  --glow-a:rgba(123,47,247,.32);--glow-b:rgba(255,61,119,.24);--glow-c:rgba(0,179,126,.2)}
+body{font-weight:500}
+b,strong{font-weight:800}
+h2{font-size:1.65rem;font-weight:800;letter-spacing:.015em}
+h3{font-weight:700}
+.eyebrow{font-size:.76rem;font-weight:800;letter-spacing:.11em}
+.muted{font-weight:500}
+label{font-size:.82rem;font-weight:700;color:var(--fg)}
+select,input,textarea{border-width:2px;font-weight:600;border-color:color-mix(in srgb,var(--pc,#7B2FF7) 30%,var(--line))}
+select:focus,input:focus,textarea:focus{border-color:var(--pc,#7B2FF7)}
+nav.tabs a{font-weight:800;font-size:1.12rem}
+.panel{border:2px solid color-mix(in srgb,var(--pc,#7B2FF7) 28%,var(--line));border-radius:16px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--pc,#7B2FF7) 12%,var(--surface)) 0,var(--surface) 140px);
+  box-shadow:inset 0 6px 0 var(--pc,#7B2FF7),0 10px 26px color-mix(in srgb,var(--pc,#7B2FF7) 16%,transparent)}
+.stat{border-width:2px;border-color:color-mix(in srgb,var(--c) 50%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,var(--surface)),color-mix(in srgb,var(--c) 9%,var(--surface)))}
+.stat b{font-weight:800;font-size:1.8rem}
+.stat span{font-weight:700;color:color-mix(in srgb,var(--c) 45%,var(--fg))}
+button{font-weight:700;border-width:2px}
+button.ghost{font-weight:800}
+.chip{font-weight:700}
+.klist th{font-weight:800;color:var(--fg)}
+.klist td b{font-weight:800}
+.fsrc{font-weight:800;color:var(--fg);background:color-mix(in srgb,#E0A100 20%,var(--sunk))}
+.fitem b,.frow b{font-weight:800}
+.fmhead b{font-weight:800}
+.calexp{background:color-mix(in srgb,#E5243B 9%,var(--sunk))}
+.calexp span{color:var(--fg);opacity:.85}
+.gslide{background:linear-gradient(180deg,color-mix(in srgb,#C2185B 12%,var(--sunk)),var(--sunk))}
+.gsval b{font-weight:800}
+.tip{font-weight:600}
 </style>
 </head>
 <body>
