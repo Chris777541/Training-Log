@@ -1941,8 +1941,9 @@ const curUnit=()=>(st.funits||[]).find(x=>x.v===$("fUnit").value)||{v:"s",short:
 function setServing(serv,sg,per){ // per = values per 100 g
   $("fServ").value=String(serv).slice(0,40);$("fSg").value=sg?r2(Math.round(sg*10)/10):"";const x=(sg||100)/100;
   $("fK").value=Math.round(per.k*x);$("fC").value=r2(Math.round(per.c*x*10)/10);$("fF").value=r2(Math.round(per.f*x*10)/10);$("fP").value=r2(Math.round(per.p*x*10)/10)}
-function pickedMode(on){$("fdForm").classList.toggle("picked",!!on);$("fdForm").classList.remove("shownums");$("fQtyL").textContent=on?"How much you ate":"Amount eaten"}
-function recipeMode(on){pickedMode(on)}
+function pickedMode(){$("fdForm").classList.add("picked");$("fdForm").classList.remove("shownums");$("fQtyL").textContent="How much you ate";
+  $("fShowNum").textContent=st.fsel?"Show or change the label numbers":"New food? Tap here to enter its label numbers"}
+function recipeMode(){pickedMode()}
 function startPicked(unit,amt,msg){paintUnits(unit);$("fQty").value=amt;st.fprevU=$("fUnit").value;pickedMode(true);setStatus("fStatus",msg);fTotPaint();setTimeout(()=>{$("fQty").focus();$("fQty").select&&$("fQty").select()},30)}
 function pickRef(ref,label){st.fsel=ref;$("fName").value=ref.name.slice(0,80);$("fSug").hidden=true;
   let unit="s",amt=1;
@@ -1965,7 +1966,7 @@ function addFood(){
   if(!name){setStatus("fStatus","Type what you ate.",true);$("fName").focus();return}
   const c=nn($("fC").value),f=nn($("fF").value),p=nn($("fP").value);let k=nn($("fK").value);
   if(!k)k=Math.round(c*4+f*9+p*4);
-  if(!k){setStatus("fStatus","Enter the calories, or the carbs, fat and protein.",true);$("fK").focus();return}
+  if(!k){$("fdForm").classList.add("shownums");setStatus("fStatus","Enter the calories, or the carbs, fat and protein.",true);$("fK").focus();return}
   const a=nn($("fQty").value);if(!a){setStatus("fStatus","Enter how much you ate.",true);$("fQty").focus();return}
   const u=curUnit();const qty=a*u.f;const serv=$("fServ").value.trim().slice(0,40);const sg=nn($("fSg").value);
   const amt={aq:r2(a),au:u.v,as:u.short.slice(0,40),uf:u.f,sg:sg?r2(sg):0};
@@ -2042,7 +2043,7 @@ $("fName").addEventListener("focus",()=>{loadCNF()});
 $("fUnit").onchange=()=>{const was=st.fprevU||"s";const a=nn($("fQty").value);const o=(st.funits||[]).find(x=>x.v===was),n=curUnit();
   if(a&&o&&n&&o.v!==n.v){const v=a*o.f/n.f;$("fQty").value=n.v==="g"?Math.round(v):r2(Math.round(v*100)/100)}st.fprevU=n.v;fTotPaint()};
 $("fUnit").addEventListener("focus",()=>{st.fprevU=$("fUnit").value});
-paintUnits("s");st.fprevU="s";
+paintUnits("s");st.fprevU="s";pickedMode();
 for(const id of ["fSg","fServ"])$(id).addEventListener("input",()=>{paintUnits();fTotPaint()});
 $("fShowNum").onclick=()=>{$("fdForm").classList.toggle("shownums")};
 for(const id of ["fQty","fK","fC","fF","fP","fServ"])$(id).addEventListener("input",fTotPaint);
