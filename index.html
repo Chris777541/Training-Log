@@ -693,6 +693,15 @@ button.ghost{font-weight:800}
 
   <section class="view" id="v-progress" hidden>
     <div class="balance" id="balPanel"></div>
+    <div class="panel" id="ioPanel">
+      <div><div class="eyebrow">Calories in and out</div><h2>Burned vs eaten</h2></div>
+      <div class="seg" role="group" aria-label="Period"><button class="chip" data-io="day" aria-pressed="true">By day</button><button class="chip" data-io="week" aria-pressed="false">By week</button><button class="chip" data-io="month" aria-pressed="false">By month</button><button class="chip" data-io="year" aria-pressed="false">By year</button></div>
+      <div class="legend"><span><i style="background:#E8590C"></i>Burned (resting + activity + workouts)</span><span><i style="background:#16A34A"></i>Eaten (complete days only)</span></div>
+      <p class="muted" id="ioNote" style="margin:0;font-size:.8rem;font-weight:700"></p>
+      <div class="chart" id="cIO"></div>
+      <div class="stats" id="ioStats"></div>
+      <p class="muted" style="margin:0;font-size:.78rem">Burned counts every day from when you started using the app: resting calories plus your watch or steps, or your profile's activity estimate. Eaten only includes days where all your food was logged, so a half-logged day doesn't make the gap look bigger than it was.</p>
+    </div>
     <div class="panel" id="healthPanel">
       <div><div class="eyebrow">⌚ From Apple Health</div><h2>Health data</h2></div>
       <div class="seg" role="group" aria-label="Period"><button class="chip" data-dr="14" aria-pressed="true">2 weeks</button><button class="chip" data-dr="30" aria-pressed="false">30 days</button><button class="chip" data-dr="90" aria-pressed="false">90 days</button></div>
@@ -716,7 +725,7 @@ button.ghost{font-weight:800}
     </div>
     <div class="panel">
       <div class="spread"><div><div class="eyebrow">Finished workouts</div><h2>Calories burned</h2></div>
-        <div class="seg" role="group" aria-label="Chart view"><button class="chip" data-kv="day" aria-pressed="true">By day</button><button class="chip" data-kv="week" aria-pressed="false">By week</button><button class="chip" data-kv="workout" aria-pressed="false">By workout</button></div></div>
+        <div class="seg" role="group" aria-label="Chart view"><button class="chip" data-kv="day" aria-pressed="true">By day</button><button class="chip" data-kv="week" aria-pressed="false">By week</button><button class="chip" data-kv="month" aria-pressed="false">By month</button><button class="chip" data-kv="year" aria-pressed="false">By year</button><button class="chip" data-kv="workout" aria-pressed="false">By workout</button></div></div>
       <div class="stats" id="kStats"></div>
       <div class="chart" id="cKcal"></div>
       <div class="fateq" id="kFat"></div>
@@ -1496,7 +1505,7 @@ function renderProgress(){
   $("cardioTable").innerHTML=cs.length?`<table><thead><tr><th>Activity</th><th class="n">Sessions</th><th class="n">Minutes</th><th class="n">Km</th><th>Last done</th></tr></thead><tbody>${cs.map(c=>`<tr><td class="wrapcell">${esc(c.name)}</td><td class="n">${c.n}</td><td class="n">${c.min}</td><td class="n">${c.km?fmtW(c.km):"—"}</td><td>${short(c.last)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">No cardio logged yet.</div>`;
 }
 $("pEx").onchange=()=>{st.pickedEx=$("pEx").value;renderProgress()};
-$("v-progress").addEventListener("click",ev=>{const ka=ev.target.closest("[data-kall]");if(ka){st.kAll=!st.kAll;renderCharts();return}const dv=ev.target.closest("[data-dv]");if(dv){st.dView=dv.dataset.dv;renderDailyChart();return}const dr=ev.target.closest("[data-dr]");if(dr){st.dRange=Number(dr.dataset.dr);renderDailyChart();return}if(ev.target.closest("[data-dall]")){st.dAll=!st.dAll;renderDailyChart();return}const kv=ev.target.closest("[data-kv]");if(kv){st.kView=kv.dataset.kv;renderCharts();return}const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go);window.scrollTo({top:0})}});
+$("v-progress").addEventListener("click",ev=>{const ka=ev.target.closest("[data-kall]");if(ka){st.kAll=!st.kAll;renderCharts();return}const dv=ev.target.closest("[data-dv]");if(dv){st.dView=dv.dataset.dv;renderDailyChart();return}const dr=ev.target.closest("[data-dr]");if(dr){st.dRange=Number(dr.dataset.dr);renderDailyChart();return}if(ev.target.closest("[data-dall]")){st.dAll=!st.dAll;renderDailyChart();return}const kv=ev.target.closest("[data-kv]");if(kv){st.kView=kv.dataset.kv;renderCharts();return}const io=ev.target.closest("[data-io]");if(io){st.ioView=io.dataset.io;renderInOut();return}const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go);window.scrollTo({top:0})}});
 function niceStep(r){if(r<=0)return 5;const p=Math.pow(10,Math.floor(Math.log10(r)));const f=r/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
 function drawChart(s){
   const byDate=new Map(),oneRM=new Map();for(const e of s.entries){const w=conv(e.weight,e.unit);if(!byDate.has(e.date)||w>byDate.get(e.date))byDate.set(e.date,w);const r=e1rm(e);if(!oneRM.has(e.date)||r>oneRM.get(e.date))oneRM.set(e.date,r)}
@@ -1567,10 +1576,13 @@ function renderCharts(){
       $("kStats").innerHTML=tile(closed.includes(td)?T(kOf(td)):"0","Today")+tile(T(t14),"Last 14 days")+tile(cd.length?T(t14/cd.length):"—","Per workout day, last 14 days")+tile(fatShort(cd.reduce((a,d)=>a+nOf(d),0)),"Body fat equivalent, last 14 days")}
     else if(kv==="week"){const tw=wk.reduce((a,v)=>a+v,0);const aw=active.length?tw/active.length:0;
       $("kStats").innerHTML=tile(T(wk[wk.length-1]),"This week")+tile(aw?T(aw):"—","Per week, average (weeks you trained)")+tile(active.length?T(Math.max(...active)):"—","Best week, last 8 weeks")+tile(fatShort(netWeek),"Body fat equivalent, this week")}
+    else if(kv==="month"||kv==="year"){const P=periods(kv);const vals=P.map(([a,b])=>closed.filter(d=>d>=a&&d<=b).reduce((x,d)=>x+kOf(d),0));const nz=vals.filter(v=>v>0);
+      $("kStats").innerHTML=tile(T(vals[vals.length-1]),kv==="month"?"This month":"This year")+tile(nz.length?T(nz.reduce((a,v)=>a+v,0)/nz.length):"—",kv==="month"?"Per month, average (months you trained)":"Per year, average")+tile(nz.length?T(Math.max(...nz)):"—",kv==="month"?"Best month":"Best year")+tile(fatShort(closed.filter(d=>d>=P[P.length-1][0]).reduce((a,d)=>a+nOf(d),0)),kv==="month"?"Body fat equivalent, this month":"Body fat equivalent, this year")}
     else{const ds=closed.slice().sort();const last=ds[ds.length-1];
       $("kStats").innerHTML=tile(last?T(kOf(last)):"—",last?"Last workout, "+short(last):"Last workout")+tile(n?T(tot/n):"—","Per workout, average")+tile(n?T(Math.max(...ds.map(kOf))):"—","Most in one workout")+tile(T(tot),"All time, "+n+" workout"+(n===1?"":"s"))}
     if(kv==="day"){const dd=Array.from({length:14},(_,i)=>addDays(today(),i-13));vbars($("cKcal"),{labels:dd.map(d=>{const x=parse(d);return (x.getMonth()+1)+"/"+x.getDate()}),series:[{name:"Calories",values:dd.map(d=>closed.includes(d)?kOf(d):0),color:"var(--p-core)"}],fmt:v=>Math.round(v).toLocaleString(),emptyMsg:"No finished workouts in the last 14 days. Calories appear here after you tap Finish workout on the Log tab."})}
     else if(kv==="week")vbars($("cKcal"),{labels:labs,series:[{name:"Calories",values:wk,color:"var(--p-core)"}],fmt:v=>Math.round(v).toLocaleString(),emptyMsg:"Calories appear here after you finish a workout with Finish workout on the Log tab."});
+    else if(kv==="month"||kv==="year"){const P=periods(kv);vbars($("cKcal"),{labels:P.map(x=>x[2]),series:[{name:"Calories",values:P.map(([a,b])=>closed.filter(d=>d>=a&&d<=b).reduce((x,d)=>x+kOf(d),0)),color:"var(--p-core)"}],fmt:v=>Math.round(v).toLocaleString(),emptyMsg:"Calories appear here after you finish a workout with Finish workout on the Log tab."})}
     else{const ds=closed.sort().slice(-12);vbars($("cKcal"),{labels:ds.map(short),series:[{name:"Calories",values:ds.map(kOf),color:"var(--p-core)"}],fmt:v=>Math.round(v).toLocaleString(),emptyMsg:"Calories appear here after you finish a workout with Finish workout on the Log tab."})}
     const ld=closed.slice().sort().reverse();const showN=st.kAll?ld.length:7;
     $("kList").innerHTML=ld.length?`<div class="eyebrow" style="margin:4px 0 6px">Calories per workout day</div><div class="tablewrap"><table class="klist"><thead><tr><th>Day</th><th class="n">Minutes</th><th class="n">Calories</th><th class="n">Above resting</th><th class="n">Fat equiv.</th></tr></thead><tbody>${ld.slice(0,showN).map(d=>{const c=dayCalc(d,st.days[d].minutes);return `<tr><td>${esc(longD(d))}${c.watch?' <span class="wtag">⌚</span>':""}</td><td class="n">${c.minutes}</td><td class="n"><b>${(c.kcal||0).toLocaleString()}</b></td><td class="n">${(c.net||0).toLocaleString()}</td><td class="n">${fatShort(c.net||0)}</td></tr>`}).join("")}</tbody></table></div>${ld.length>7?`<div class="row" style="justify-content:center;margin-top:6px"><button class="ghost" data-kall="1">${st.kAll?"Show fewer":`Show all ${ld.length} days`}</button></div>`:""}`:"";
@@ -1965,7 +1977,7 @@ function renderFood(){
   $("fdForm").classList.toggle("editing",!!st.fedit);$("fFormH").textContent=st.fedit?"Edit food":"What did you eat?";
   $("fAdd").textContent=st.fedit?"Save changes":"Add to "+mealName(st.fmeal).toLowerCase().replace(/s$/,"");$("fClear").textContent=st.fedit?"Cancel":"Clear";$("fDelEd").hidden=!st.fedit;
   $("fDelEd").textContent=st.fedit&&st.confirm==="f:"+st.fedit.id?"Tap again to remove":"Remove";
-  renderFoodSum();renderFoodMeals();renderFoodQuick();renderFoodTotals();renderFoodTarget();renderFoodList();if(typeof renderBalance==="function")renderBalance();
+  renderFoodSum();renderFoodMeals();renderFoodQuick();renderFoodTotals();renderFoodTarget();renderFoodList();if(typeof renderBalance==="function")renderBalance();if(typeof renderInOut==="function")renderInOut();
 }
 function fdDoneHtml(d){const t=fdTot(d);if(!t.n)return "";const s2=fdStatus(d);const T=fdTarget();
   const msg={done:"Marked complete. This day counts in your averages, charts and calorie balance.",auto:"Counted as complete. Mark it below if that's wrong.",
@@ -2265,6 +2277,25 @@ function balanceFor(d){const p=st.profile||{};const b=bmr(p);if(!b)return null;c
   else{const act=ACTS.find(x=>x[0]===p.act);if(act){burned=b*act[2];src="profile estimate (includes workouts)"}else{burned=b+w;src=w?"resting + workouts":"resting only"}}
   burned=Math.round(burned);return{eat:Math.round(E.kcal),n:E.n,burned,net:Math.round(E.kcal)-burned,src,tracker:!!(D&&D.active!=null)}}
 const sgn=n=>(n>0?"+":n<0?"−":"")+Math.abs(n).toLocaleString();
+const MSHORT=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function periods(kind){const t=today();const out=[];
+  if(kind==="day"){for(let i=13;i>=0;i--){const d=addDays(t,-i);const x=parse(d);out.push([d,d,(x.getMonth()+1)+"/"+x.getDate()])}}
+  else if(kind==="week"){const w=weekStart(t);for(let i=7;i>=0;i--){const a=addDays(w,-7*i);out.push([a,addDays(a,6),short(a)])}}
+  else if(kind==="month"){const m=parse(monthStart(t));m.setMonth(m.getMonth()-11);for(let i=0;i<12;i++){const a=iso(m);out.push([a,monthEnd(a),MSHORT[m.getMonth()]+(m.getMonth()===0||i===0?" "+String(m.getFullYear()).slice(2):"")]);m.setMonth(m.getMonth()+1)}}
+  else{const y=parse(t).getFullYear();for(let k=y-2;k<=y;k++)out.push([k+"-01-01",k+"-12-31",String(k)])}
+  return out}
+function firstDataDay(){let f=null;const take=d=>{if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!f||d<f))f=d};for(const d of Object.keys(st.food))if(fdTot(d).n)take(d);for(const d of Object.keys(st.days))take(d);for(const e of st.log)take(e.date);return f}
+function renderInOut(){const box=$("ioPanel");if(!box)return;const kind=st.ioView||"day";
+  for(const x of document.querySelectorAll("[data-io]"))x.setAttribute("aria-pressed",String(x.dataset.io===kind));
+  if(!bmr(st.profile)){$("ioStats").innerHTML="";$("cIO").innerHTML=`<div class="empty">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories burned.</div>`;return}
+  const f=firstDataDay(),t=today();const P=periods(kind);
+  const sum=([a,b])=>{let burn=0,eat=0,days=0,eatDays=0;for(let d=a;d<=b&&d<=t;d=addDays(d,1)){if(!f||d<f)continue;const B=balanceFor(d);if(!B)continue;burn+=B.burned;days++;if(fdCounts(d)){eat+=fdTot(d).kcal;eatDays++}}return{burn,eat,days,eatDays}};
+  const R=P.map(sum);const fmt=v=>v>=100000?Math.round(v/1000).toLocaleString()+"k":Math.round(v).toLocaleString();
+  const av=kind!=="day";$("ioNote").textContent=av?`Bars show the average per day in each ${kind}, so weeks or months with a few unlogged days still compare fairly. Totals are in the boxes below.`:"Bars show each day's total.";
+  vbars($("cIO"),{labels:P.map(x=>x[2]),series:[{name:"Burned",values:R.map(r=>av?(r.days?r.burn/r.days:0):r.burn),color:"#E8590C"},{name:"Eaten",values:R.map(r=>av?(r.eatDays?r.eat/r.eatDays:0):r.eat),color:"#16A34A"}],fmt,emptyMsg:"Calories burned and eaten appear here as you log."});
+  const cur=R[R.length-1];const lbl={day:"Today",week:"This week",month:"This month",year:"This year"}[kind];const T2=v=>Math.round(v).toLocaleString();
+  $("ioStats").innerHTML=`<div class="stat" style="--c:#E8590C"><b>${T2(cur.burn)}</b><span>Burned, ${lbl.toLowerCase()}</span></div><div class="stat" style="--c:#16A34A"><b>${T2(cur.eat)}</b><span>Eaten, ${lbl.toLowerCase()}${cur.days&&cur.eatDays<cur.days?` (${cur.eatDays} of ${cur.days} day${cur.days===1?"":"s"} counted)`:""}</span></div>
+    <div class="stat" style="--c:#2563EB"><b>${cur.days?T2(cur.burn/cur.days):"—"}</b><span>Burned per day, average</span></div><div class="stat" style="--c:#7C3AED"><b>${cur.eatDays?T2(cur.eat/cur.eatDays):"—"}</b><span>Eaten per day, average (complete days)</span></div>`}
 function renderBalance(){const box=$("balPanel");if(!box)return;const t=today();
   if(!bmr(st.profile)){box.innerHTML=`<div class="bl">Calorie balance</div><div class="bsub">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories in minus calories out for each day.</div>`;return}
   const B=balanceFor(t);const word=n=>n<0?"under what you burned":n>0?"over what you burned":"even";
@@ -2318,7 +2349,7 @@ $("unitSel").onchange=async()=>{st.settings.unit=$("unitSel").value;st.ui={};ren
 function renderAll(){
   maybeSeed();
   $("unitSel").value=unit();
-  renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();
+  renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();renderInOut();
 }
 function scheduleRender(){const a=document.activeElement;
   if(a&&a.closest&&a.closest("#v-log,#v-food")&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){st.pending=true;return}renderAll()}
