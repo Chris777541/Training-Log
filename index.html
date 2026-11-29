@@ -1454,9 +1454,13 @@ function renderCharts(){
   if(!rate){$("kStats").innerHTML="";$("kList").innerHTML="";$("cKcal").innerHTML=`<div class="empty">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories burned.</div>`}
   else{const n=closed.length;const tot=closed.reduce((a,d)=>a+kOf(d),0);const active=wk.filter(v=>v>0);
     const netAll=closed.reduce((a,d)=>a+nOf(d),0),netWeek=closed.filter(d=>inWeek(d,weeks[weeks.length-1])).reduce((a,d)=>a+nOf(d),0);
-    $("kStats").innerHTML=`<div class="stat"><b>${wk[wk.length-1].toLocaleString()}</b><span>This week</span></div><div class="stat"><b>${n?Math.round(tot/n).toLocaleString():"—"}</b><span>Per workout, average</span></div>
-      <div class="stat"><b>${tot.toLocaleString()}</b><span>All time</span></div><div class="stat"><b>${fatShort(netAll)}</b><span>Body fat equivalent, all time</span></div>`;
-    const kv=st.kView||"day";
+    const kv=st.kView||"day";const T=v=>Math.round(v).toLocaleString();const tile=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+    if(kv==="day"){const dd=Array.from({length:14},(_,i)=>addDays(today(),i-13));const cd=closed.filter(d=>dd.includes(d));const t14=cd.reduce((a,d)=>a+kOf(d),0);const td=today();
+      $("kStats").innerHTML=tile(closed.includes(td)?T(kOf(td)):"0","Today")+tile(T(t14),"Last 14 days")+tile(cd.length?T(t14/cd.length):"—","Per workout day, last 14 days")+tile(fatShort(cd.reduce((a,d)=>a+nOf(d),0)),"Body fat equivalent, last 14 days")}
+    else if(kv==="week"){const tw=wk.reduce((a,v)=>a+v,0);const aw=active.length?tw/active.length:0;
+      $("kStats").innerHTML=tile(T(wk[wk.length-1]),"This week")+tile(aw?T(aw):"—","Per week, average (weeks you trained)")+tile(active.length?T(Math.max(...active)):"—","Best week, last 8 weeks")+tile(fatShort(netWeek),"Body fat equivalent, this week")}
+    else{const ds=closed.slice().sort();const last=ds[ds.length-1];
+      $("kStats").innerHTML=tile(last?T(kOf(last)):"—",last?"Last workout, "+short(last):"Last workout")+tile(n?T(tot/n):"—","Per workout, average")+tile(n?T(Math.max(...ds.map(kOf))):"—","Most in one workout")+tile(T(tot),"All time, "+n+" workout"+(n===1?"":"s"))}
     if(kv==="day"){const dd=Array.from({length:14},(_,i)=>addDays(today(),i-13));vbars($("cKcal"),{labels:dd.map(d=>{const x=parse(d);return (x.getMonth()+1)+"/"+x.getDate()}),series:[{name:"Calories",values:dd.map(d=>closed.includes(d)?kOf(d):0),color:"var(--p-core)"}],fmt:v=>Math.round(v).toLocaleString(),emptyMsg:"No finished workouts in the last 14 days. Calories appear here after you tap Finish workout on the Log tab."})}
     else if(kv==="week")vbars($("cKcal"),{labels:labs,series:[{name:"Calories",values:wk,color:"var(--p-core)"}],fmt:v=>Math.round(v).toLocaleString(),emptyMsg:"Calories appear here after you finish a workout with Finish workout on the Log tab."});
     else{const ds=closed.sort().slice(-12);vbars($("cKcal"),{labels:ds.map(short),series:[{name:"Calories",values:ds.map(kOf),color:"var(--p-core)"}],fmt:v=>Math.round(v).toLocaleString(),emptyMsg:"Calories appear here after you finish a workout with Finish workout on the Log tab."})}
