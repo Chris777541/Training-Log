@@ -427,6 +427,16 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .fctips{border-radius:14px;background:linear-gradient(150deg,#065F46,#064E3B);color:#fff;padding:12px 14px}
 .fctips summary{font-weight:800;font-size:1.05rem;cursor:pointer;min-height:32px;display:flex;align-items:center}
 .fctips[open] summary{margin-bottom:8px}.fctip{padding:8px 0;border-top:1px solid rgba(255,255,255,.18)}.fctip b{font-weight:800}.fctip p{margin:3px 0 0;font-size:.88rem;line-height:1.5;opacity:.95}
+#coachList .coachcard{display:block;padding:0;overflow:hidden}
+#coachList .chead{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;width:100%;padding:12px 14px;cursor:pointer;color:#fff;min-height:56px}
+#coachList .chead b{font-size:1.05rem;font-weight:700}#coachList .chead:focus-visible{outline:3px solid #fff;outline-offset:-4px;border-radius:14px}
+#coachList .chev{font-size:1.1rem;transition:transform .2s}#coachList .open .chev{transform:rotate(180deg)}
+#coachList .cbody{padding:0 14px 14px 60px}#coachList .cbody p{margin:0}
+#coachList .cnew .chead b{font-weight:900}
+#coachList .newtag{font-size:.7rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;background:#FDE047;color:#111827;padding:3px 8px;border-radius:99px}
+#coachList .cnew{animation:cflash 1.4s ease-in-out infinite;box-shadow:0 0 0 3px #FDE047}
+@keyframes cflash{0%,100%{box-shadow:0 0 0 3px #FDE047,0 0 0 0 rgba(253,224,71,.6)}50%{box-shadow:0 0 0 3px #FDE047,0 0 18px 6px rgba(253,224,71,.75)}}
+@media (prefers-reduced-motion:reduce){#coachList .cnew{animation:none}}
 .daynote textarea{resize:vertical;font-size:16px}
 .fdbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fdbtns button{padding:11px 8px;font-weight:800}
 .fdbtns button[data-fdone="1"][aria-pressed="true"]{background:#16A34A;color:#fff;border-color:#16A34A}
@@ -709,8 +719,6 @@ button.ghost{font-weight:800}
 
   <section class="view" id="v-progress" hidden>
     <div class="balance" id="balPanel"></div>
-    <div class="panel" id="coachPanel"><div><div class="eyebrow">Your coach</div><h2>What to do next</h2></div><div id="coachList" class="coachlist"></div>
-      <p class="muted" style="margin:0;font-size:.76rem;line-height:1.5">Based on your own logs and published guidance: International Society of Sports Nutrition protein position stand (2017); Helms, Aragon &amp; Fitschen, rate of weight loss for lifters (2014); Schoenfeld et al., weekly sets and training frequency meta-analyses (2016–2017); Paluch et al., daily steps (Lancet Public Health, 2022); Silbernagel's pain-monitoring model for tendon pain. General guidance only, not medical advice.</p></div>
     <div class="panel" id="ioPanel">
       <div><div class="eyebrow">Calories in and out</div><h2>Burned vs eaten</h2></div>
       <div class="seg" role="group" aria-label="Period"><button class="chip" data-io="day" aria-pressed="true">By day</button><button class="chip" data-io="week" aria-pressed="false">By week</button><button class="chip" data-io="month" aria-pressed="false">By month</button><button class="chip" data-io="year" aria-pressed="false">By year</button></div>
@@ -799,6 +807,8 @@ button.ghost{font-weight:800}
       <h2>Cardio</h2>
       <div class="tablewrap" id="cardioTable"></div>
     </div>
+    <div class="panel" id="coachPanel"><div><div class="eyebrow">Your coach</div><h2>What to do next</h2><p class="muted" id="coachNew" style="margin:4px 0 0;font-size:.82rem">Tap a topic to read it.</p></div><div id="coachList" class="coachlist"></div>
+      <p class="muted" style="margin:0;font-size:.76rem;line-height:1.5">Based on your own logs and published guidance: International Society of Sports Nutrition protein position stand (2017); Helms, Aragon &amp; Fitschen, rate of weight loss for lifters (2014); Schoenfeld et al., weekly sets and training frequency meta-analyses (2016–2017); Paluch et al., daily steps (Lancet Public Health, 2022); Silbernagel's pain-monitoring model for tendon pain. General guidance only, not medical advice.</p></div>
   </section>
 
   <!-- PROFILE -->
@@ -2465,6 +2475,14 @@ for(const id of ["bmW","bmWaist"])$(id).addEventListener("keydown",ev=>{if(ev.ke
 $("bmWU").onchange=()=>{st.settings.waistUnit=$("bmWU").value;renderAll();guard(saveSettings,null)};
 $("bmList").addEventListener("click",ev=>{const a=ev.target.closest("[data-bmall]");if(a){st.bmAll=!st.bmAll;renderBodyForm();return}
   const b=ev.target.closest("[data-bmdel]");if(!b||!canEdit())return;const d=b.dataset.bmdel;if(st.confirm!=="bm:"+d){st.confirm="bm:"+d;renderBodyForm();return}st.confirm=null;delete st.body[d];persistBody();syncProfileWeight();renderAll()});
+/* Coach cards fold to their title. A card is "new" until opened: its signature is the advice text without numbers, so it doesn't flash just because a daily average moved. */
+function coachSeen(){try{return JSON.parse(localStorage.getItem("tlog-coach-seen")||"{}")}catch(_){return{}}}
+const coachSig=c=>(c.lvl+"|"+c.title+"|"+String(c.body).replace(/<[^>]+>/g,"").replace(/[\d.,−+%]+/g,"#")).split("").reduce((h,ch)=>(h*31+ch.charCodeAt(0))|0,7).toString(36);
+document.addEventListener("click",ev=>{const h=ev.target.closest("#coachList .chead");if(!h)return;const card=h.closest(".coachcard");const key=card.dataset.ck;st.coachOpen=st.coachOpen||new Set();
+  const open=!card.classList.contains("open");card.classList.toggle("open",open);h.setAttribute("aria-expanded",String(open));card.querySelector(".cbody").hidden=!open;
+  if(open){st.coachOpen.add(key);if(card.classList.contains("cnew")){card.classList.remove("cnew");const t=card.querySelector(".newtag");if(t)t.remove();const sn=coachSeen();sn[key]=card.dataset.sig;try{localStorage.setItem("tlog-coach-seen",JSON.stringify(sn))}catch(_){}
+    const n=document.querySelectorAll("#coachList .cnew").length;const cn=$("coachNew");if(cn)cn.textContent=n?`${n} new or updated · tap a topic to read it`:"Tap a topic to read it."}}
+  else st.coachOpen.delete(key)});
 function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];const add=(lvl,title,body)=>C.push({lvl,title,body});
   const p=st.profile||{};const t=today();const u=unit();
   // 1) pain notes
@@ -2511,7 +2529,11 @@ function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];c
   for(const c of weekReview(7)){if(c.title==="Protein low this week"&&C.some(x=>x.title==="Protein is low"))continue;if(c.title==="Log more days"||c.lvl!=="good"||c.title==="Weekly calories on track")add(c.lvl,"Food: "+c.title,c.body)}
   const order={pain:0,warn:1,tip:2,good:3};C.sort((a,b)=>order[a.lvl]-order[b.lvl]);
   const icon={pain:"⚠",warn:"!",tip:"➜",good:"✓"};
-  box.innerHTML=C.length?C.map(c=>`<div class="coachcard c-${c.lvl}"><span class="ci" aria-hidden="true">${icon[c.lvl]}</span><div><b>${esc(c.title)}</b><p>${c.body}</p></div></div>`).join(""):`<div class="empty">Log a few workouts, meals and weigh-ins, and personalised advice will appear here.</div>`}
+  const cSeen=coachSeen();let nNew=0;
+  const rows=C.map(c=>{const key=c.title.replace(/^(Food: )?/,"$1");const sig=coachSig(c);const isNew=cSeen[key]!==sig;if(isNew)nNew++;const open=st.coachOpen&&st.coachOpen.has(key);
+    return `<div class="coachcard c-${c.lvl}${isNew?" cnew":""}${open?" open":""}" data-ck="${esc(key)}" data-sig="${esc(sig)}"><button type="button" class="chead" aria-expanded="${open}"><span class="ci" aria-hidden="true">${icon[c.lvl]}</span><b>${esc(c.title)}</b>${isNew?`<span class="newtag">New</span>`:""}<span class="chev" aria-hidden="true">▾</span></button><div class="cbody"${open?"":" hidden"}><p>${c.body}</p></div></div>`});
+  const cn=$("coachNew");if(cn)cn.textContent=nNew?`${nNew} new or updated · tap a topic to read it`:"Tap a topic to read it.";
+  box.innerHTML=C.length?rows.join(""):`<div class="empty">Log a few workouts, meals and weigh-ins, and personalised advice will appear here.</div>`}
 function renderBalance(){paintLow();const box=$("balPanel");if(!box)return;const t=today();
   if(!bmr(st.profile)){box.innerHTML=`<div class="bl">Calorie balance</div><div class="bsub">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories in minus calories out for each day.</div>`;return}
   const B=balanceFor(t);const word=n=>n<0?"under what you burned":n>0?"over what you burned":"even";
