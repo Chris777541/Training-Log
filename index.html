@@ -734,6 +734,17 @@ button.ghost{font-weight:800}
       <div id="kList"></div>
       <p class="muted" style="margin:0;font-size:.78rem;line-height:1.5">Counts workouts you've closed with Finish workout. The body-fat equivalent uses only the extra calories exercise burned above resting, at the common rule of about 3,500 calories per pound (7,700 per kilogram) of fat. It's a guide: real weight change depends on what you eat, and loss slows over time as your body adapts.</p>
     </div>
+    <div class="panel" id="bwPanel">
+      <div><div class="eyebrow">Body weight</div><h2>Weight over time</h2></div>
+      <div class="stats" id="bwStats"></div>
+      <div class="chart" id="bwChart"></div>
+    </div>
+    <div class="panel" id="wsPanel">
+      <div><div class="eyebrow">Waist</div><h2>Waist size over time</h2></div>
+      <div class="stats" id="wsStats"></div>
+      <div class="chart" id="wsChart"></div>
+      <p class="muted" style="margin:0;font-size:.78rem">Add weight and waist entries on the <a href="#profile" data-go="profile">Profile</a> tab. Your waist is a good check alongside the scale: when you're lifting, you can lose fat while gaining some muscle, so the scale moves slower than your waist.</p>
+    </div>
     <div class="panel">
       <div class="spread">
         <h2>Lift progress</h2>
@@ -786,6 +797,19 @@ button.ghost{font-weight:800}
         <label style="grid-column:1/-1">Physical activity per week<select id="pfAct"></select></label>
       </div>
       <div class="row"><button class="primary" id="pfSave">Save profile</button><span class="status" id="pfStatus"></span></div>
+    </div>
+    <div class="panel" id="bodyPanel">
+      <div><div class="eyebrow">Body measurements</div><h2>Weight and waist</h2></div>
+      <p class="muted" style="margin:0;font-size:.85rem">Add an entry whenever you weigh or measure yourself, ideally first thing in the morning. Progress charts both over time. Saved privately, like your profile.</p>
+      <div class="grid2">
+        <label>Date<input id="bmDate" type="date"></label>
+        <label><span id="bmWL">Weight (lb)</span><input id="bmW" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 198.4"></label>
+        <label>Waist<input id="bmWaist" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 36.5"></label>
+        <label>Waist unit<select id="bmWU"><option value="in">inches</option><option value="cm">centimetres</option></select></label>
+      </div>
+      <p class="muted" style="margin:0;font-size:.78rem">Measure your waist at the belly button, relaxed, after breathing out. Leave either box empty if you only have one number.</p>
+      <div class="row"><button class="primary" id="bmSave">Save entry</button><span class="status" id="bmStatus"></span></div>
+      <div id="bmList"></div>
     </div>
     <div class="panel" id="goalPanel">
       <div><div class="eyebrow">Goals</div><h2>Your daily calories</h2></div>
@@ -1822,7 +1846,7 @@ $("xPdf").onclick=async()=>{$("xPdf").disabled=true;try{await makePDF()}finally{
 $("xCsv").onclick=async()=>{$("xCsv").disabled=true;try{await makeCSV()}finally{$("xCsv").disabled=false}};
 /* ---------- BACKUP and RESTORE ---------- */
 async function makeBackup(){
-  const data={app:"chris-training-log",version:1,exported:new Date().toISOString(),log:st.log,days:st.days,settings:st.settings,profile:st.profile||null,food:st.food,foods:st.foods};
+  const data={app:"chris-training-log",version:1,exported:new Date().toISOString(),log:st.log,days:st.days,settings:st.settings,profile:st.profile||null,food:st.food,foods:st.foods,body:st.body};
   await saveFile(`training-log-backup-${today()}.json`,JSON.stringify(data));
 }
 let pendingRestore=null;
@@ -1844,6 +1868,7 @@ $("xRestore").onclick=async()=>{
   if(d.profile&&typeof d.profile==="object"&&d.profile.wKg){st.profile=JSON.parse(JSON.stringify(d.profile));try{if(st.db&&st.uid)await st.db.doc("data/users/"+st.uid+"/profile").set(st.profile)}catch(err){handleErr(err)}}
   for(const[k,v] of Object.entries(d.food||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&Array.isArray(v.items)){const cur=fdItems(k);const ids=new Set(cur.map(i=>i.id));st.food[k]={items:cur.concat(v.items.filter(i=>i&&typeof i.name==="string"&&!ids.has(i.id)))};persistFoodDay(k)}
   for(const[k,v] of Object.entries(d.foods||{}))if(v&&typeof v.name==="string"){st.foods[k]=JSON.parse(JSON.stringify(v));persistFood(k)}
+  if(d.body&&typeof d.body==="object"){for(const[k,v] of Object.entries(d.body))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==="object")st.body[k]=Object.assign({},st.body[k],v);persistBody()}
   $("xFile").value="";st.ui={};renderAll();setStatus("xStatus",`Restored ${d.log.length} exercise${d.log.length===1?"":"s"}.`);
 };
 $("xBackup").onclick=async()=>{$("xBackup").disabled=true;try{await makeBackup()}finally{$("xBackup").disabled=false}};
@@ -1853,7 +1878,7 @@ function renderProfile(){if(typeof renderGoals==="function")setTimeout(renderGoa
   if(!$("pfAct").options.length)$("pfAct").innerHTML=`<option value="">Choose…</option>`+ACTS.map(a=>`<option value="${a[0]}">${esc(a[1])}</option>`).join("");
   const a=document.activeElement;const editing=a&&a.closest&&a.closest("#pfForm");
   $("pfHImp").hidden=u==="kg";$("pfHMet").hidden=u!=="kg";$("pfHL").textContent=u==="kg"?"Height (cm)":"Height (feet and inches)";
-  if(!editing){$("pfAge").value=p.age||"";$("pfSex").value=p.sex||"";$("pfW").value=p.wKg?r2(u==="kg"?p.wKg:p.wKg*KG):"";$("pfAct").value=p.act||"";
+  if(!editing){$("pfAge").value=p.age||"";$("pfSex").value=p.sex||"";$("pfW").value=p.wKg?Math.round((u==="kg"?p.wKg:p.wKg*KG)*10)/10:"";$("pfAct").value=p.act||"";
     const ti=p.hCm?p.hCm/2.54:0;let ft=Math.floor(ti/12),inch=Math.round((ti-ft*12)*10)/10;if(inch>=12){ft++;inch=0}
     $("pfFt").value=p.hCm?ft:"";$("pfIn").value=p.hCm?inch:"";$("pfCm").value=p.hCm?Math.round(p.hCm):""}
   $("pfWL").textContent=`Body weight (${u})`;
@@ -1876,6 +1901,7 @@ $("pfSave").onclick=async()=>{
   if(hCm!==null&&(hCm<90||hCm>250)){setStatus("pfStatus","Check your height. It should be between 3 and 8 feet (90–250 cm).",true);return}
   const wKg=unit()==="kg"?w:w/KG;st.profile={age:age||null,sex:sex||null,wKg:r2(wKg),hCm:hCm?Math.round(hCm*10)/10:null,act:act||null};
   try{if(st.db&&st.uid)await st.db.doc("data/users/"+st.uid+"/profile").set(st.profile);setStatus("pfStatus",st.db&&st.uid?"Saved":"Saved for this visit only");}catch(err){handleErr(err)}
+  {const t=today();const lastW=bodyPts("wKg").pop();if(!lastW||Math.abs(lastW[1]-st.profile.wKg)>0.01){st.body[t]=Object.assign({},st.body[t],{wKg:st.profile.wKg});persistBody()}}
   $("pfSave").blur();renderAll();
 };
 /* ---------- FOOD ---------- */
@@ -2301,6 +2327,44 @@ function paintLow(){for(const el of document.querySelectorAll(".lowslot")){if(el
 document.addEventListener("change",ev=>{const c=ev.target.closest("[data-lowf]");if(c){st.settings.lowFilter=c.checked;renderAll();guard(saveSettings,null);return}
   const k=ev.target.closest("[data-lowk]");if(k){const v=Math.max(0,Math.round(Number(k.value)||0));st.settings.lowKcal=v||1500;k.blur();renderAll();guard(saveSettings,null)}});
 document.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.closest&&ev.target.closest("[data-lowk]"))ev.target.blur()});
+/* ---------- BODY MEASUREMENTS (private doc data/users/<id>/body: {entries:{date:{wKg,waistCm}}}) ---------- */
+st.body={};let bodyChain=Promise.resolve(),bodyPend=0;
+const waistU=()=>(st.settings&&st.settings.waistUnit)==="cm"?"cm":"in";
+function persistBody(){if(!(st.db&&st.uid))return;bodyPend++;const snap=JSON.parse(JSON.stringify({entries:st.body}));
+  bodyChain=bodyChain.then(async()=>{try{await st.db.doc("data/users/"+st.uid+"/body").set(snap)}catch(err){handleErr(err)}finally{bodyPend--}})}
+function bodyPts(key){return Object.keys(st.body).filter(d=>st.body[d]&&Number(st.body[d][key])>0).sort().map(d=>[d,Number(st.body[d][key])])}
+function syncProfileWeight(){const w=bodyPts("wKg");if(!w.length)return;const last=w[w.length-1];const p=st.profile||{};
+  if(Math.abs((p.wKg||0)-last[1])>0.01){st.profile=Object.assign({},p,{wKg:r2(last[1])});try{if(st.db&&st.uid)st.db.doc("data/users/"+st.uid+"/profile").set(st.profile)}catch(_){}}}
+function renderBodyForm(){const el=$("bmDate");if(!el)return;if(!el.value)el.value=today();$("bmWL").textContent=`Weight (${unit()})`;const wu=$("bmWU");if(document.activeElement!==wu)wu.value=waistU();
+  const ds=Object.keys(st.body).sort().reverse();
+  $("bmList").innerHTML=ds.length?`<div class="tablewrap"><table class="klist"><thead><tr><th>Date</th><th class="n">Weight (${unit()})</th><th class="n">Waist (${waistU()})</th><th></th></tr></thead><tbody>${ds.slice(0,st.bmAll?ds.length:8).map(d=>{const e=st.body[d];
+    return `<tr><td>${esc(longD(d))}</td><td class="n">${e.wKg?fmtW(conv(e.wKg,"kg")):"—"}</td><td class="n">${e.waistCm?(waistU()==="cm"?r2(Math.round(e.waistCm*10)/10):r2(Math.round(e.waistCm/2.54*10)/10)):"—"}</td><td><button class="ghost sm" data-bmdel="${d}">${st.confirm==="bm:"+d?"Tap again":"Delete"}</button></td></tr>`}).join("")}</tbody></table></div>${ds.length>8?`<button class="ghost" data-bmall="1">${st.bmAll?"Show fewer":`Show all ${ds.length}`}</button>`:""}`:""}
+function lineChart(el,pts,{color,fmt,unitLbl,label}){if(!pts.length){el.innerHTML=`<div class="empty">No entries yet. Add one on the <a href="#profile" data-go="profile">Profile</a> tab.</div>`;return}
+  const W=640,H=230,L=52,R=16,T=14,B=30;let lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]));if(hi-lo<2){lo-=1;hi+=1}
+  const step=niceStep((hi-lo)/4);lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+  const t0=parse(pts[0][0]).getTime(),t1=parse(pts[pts.length-1][0]).getTime();const x=d=>pts.length===1?(L+W-R)/2:L+(parse(d).getTime()-t0)/(t1-t0)*(W-L-R);const y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+  let g="";for(let v=lo;v<=hi+1e-9;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text class="axis" x="${L-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+  const line=pts.map(p=>`${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
+  const area=pts.length>1?`<polygon points="${x(pts[0][0])},${H-B} ${line} ${x(pts[pts.length-1][0])},${H-B}" fill="${color}" opacity=".15"/>`:"";
+  const dots=pts.map((p,i)=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="${i===pts.length-1?6:4}" fill="${i===pts.length-1?color:"var(--surface)"}" stroke="${color}" stroke-width="2.5"><title>${short(p[0])}: ${fmt(p[1])} ${unitLbl}</title></circle>`).join("");
+  const xl=`<text class="axis" x="${pts.length===1?x(pts[0][0]):L}" y="${H-8}" text-anchor="${pts.length===1?"middle":"start"}">${short(pts[0][0])}</text>`+(pts.length>1?`<text class="axis" x="${W-R}" y="${H-8}" text-anchor="end">${short(pts[pts.length-1][0])}</text>`:"");
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${g}${area}<polyline points="${line}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${dots}${xl}</svg>`}
+function trendTiles(pts,fmtv,u){const tile=(v,l,c)=>`<div class="stat"${c?` style="--c:${c}"`:""}><b>${v}</b><span>${l}</span></div>`;if(!pts.length)return "";
+  const f=pts[0],l=pts[pts.length-1];const ch=l[1]-f[1];const days=(parse(l[0])-parse(f[0]))/864e5;const wk=days>=6?ch/(days/7):null;const sg=v=>(v>0?"+":v<0?"−":"")+fmtv(Math.abs(v));
+  return tile(fmtv(l[1])+" "+u,"Now · "+short(l[0]),"#2563EB")+tile(fmtv(f[1])+" "+u,"Start · "+short(f[0]),"#475569")+tile(sg(ch)+" "+u,"Change",ch<0?"#16A34A":ch>0?"#DC2626":"#475569")+tile(wk!=null?sg(wk)+" "+u:"—","Per week, average",wk!=null&&wk<0?"#0E9F6E":"#7C3AED")}
+function renderBodyCharts(){if(!$("bwChart"))return;
+  const w=bodyPts("wKg").map(([d,v])=>[d,conv(v,"kg")]);const one=v=>String(Math.round(v*10)/10);
+  $("bwStats").innerHTML=trendTiles(w,one,unit());lineChart($("bwChart"),w,{color:"#E8590C",fmt:one,unitLbl:unit(),label:"Body weight over time"});
+  const cm=waistU()==="cm";const ws=bodyPts("waistCm").map(([d,v])=>[d,cm?v:v/2.54]);const u=cm?"cm":"in";
+  $("wsStats").innerHTML=trendTiles(ws,one,u);lineChart($("wsChart"),ws,{color:"#7C3AED",fmt:one,unitLbl:u,label:"Waist size over time"})}
+$("bmSave").onclick=()=>{if(!canEdit())return;const d=$("bmDate").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){setStatus("bmStatus","Choose a date.",true);return}
+  const w=Number($("bmW").value),wa=Number($("bmWaist").value);if(!(w>0)&&!(wa>0)){setStatus("bmStatus","Enter your weight, your waist, or both.",true);return}
+  const e=Object.assign({},st.body[d]);if(w>0)e.wKg=r2(unit()==="kg"?w:w/KG);if(wa>0)e.waistCm=r2(waistU()==="cm"?wa:wa*2.54);
+  if(e.wKg&&(e.wKg<25||e.wKg>350)){setStatus("bmStatus","Check the weight.",true);return}if(e.waistCm&&(e.waistCm<40||e.waistCm>250)){setStatus("bmStatus","Check the waist measurement and its unit.",true);return}
+  st.body[d]=e;persistBody();syncProfileWeight();$("bmW").value="";$("bmWaist").value="";setStatus("bmStatus","Saved.");renderAll();toast("Measurement saved")};
+$("bmWU").onchange=()=>{st.settings.waistUnit=$("bmWU").value;renderAll();guard(saveSettings,null)};
+$("bmList").addEventListener("click",ev=>{const a=ev.target.closest("[data-bmall]");if(a){st.bmAll=!st.bmAll;renderBodyForm();return}
+  const b=ev.target.closest("[data-bmdel]");if(!b||!canEdit())return;const d=b.dataset.bmdel;if(st.confirm!=="bm:"+d){st.confirm="bm:"+d;renderBodyForm();return}st.confirm=null;delete st.body[d];persistBody();syncProfileWeight();renderAll()});
 function renderBalance(){paintLow();const box=$("balPanel");if(!box)return;const t=today();
   if(!bmr(st.profile)){box.innerHTML=`<div class="bl">Calorie balance</div><div class="bsub">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories in minus calories out for each day.</div>`;return}
   const B=balanceFor(t);const word=n=>n<0?"under what you burned":n>0?"over what you burned":"even";
@@ -2352,7 +2416,7 @@ $("unitSel").onchange=async()=>{st.settings.unit=$("unitSel").value;st.ui={};ren
 function renderAll(){
   maybeSeed();
   $("unitSel").value=unit();
-  renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();renderInOut();
+  renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();renderInOut();renderBodyForm();renderBodyCharts();
 }
 function scheduleRender(){const a=document.activeElement;
   if(a&&a.closest&&a.closest("#v-log,#v-food")&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){st.pending=true;return}renderAll()}
@@ -2373,11 +2437,12 @@ async function connect(){
     st.log=server.filter(e=>!(pend[e.id]>0)).concat(local).filter((e,i,a)=>!keep.has(e.id)||a.indexOf(e)===a.findIndex(x=>x.id===e.id));
     ready.log=true;scheduleRender()},()=>showBanner("Lost connection to your saved workouts. Reload to try again."));
   try{const user=await window.claude.use("user");const id=user&&typeof user.id==="function"?await user.id():null;if(id){st.uid=id;
-    db.doc("data/users/"+id+"/profile").onSnapshot(s=>{if(s.exists)st.profile=JSON.parse(JSON.stringify(s.data()));renderProfile();scheduleRender()},()=>{})}}catch(_){}
+    db.doc("data/users/"+id+"/profile").onSnapshot(s=>{if(s.exists)st.profile=JSON.parse(JSON.stringify(s.data()));renderProfile();scheduleRender()},()=>{});
+    db.doc("data/users/"+id+"/body").onSnapshot(s=>{if(bodyPend>0)return;const d=s.exists?s.data():null;st.body=d&&d.entries?JSON.parse(JSON.stringify(d.entries)):{};scheduleRender()},()=>{})}}catch(_){}
   db.collection("days").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.days))if(pendD[k]>0)m[k]=st.days[k];st.days=m;ready.days=true;scheduleRender()},()=>{});
   db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender()},()=>{});
   db.collection("foods").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.foods))if(pendFd[k]>0)m[k]=st.foods[k];for(const k of Object.keys(pendFd))if(pendFd[k]>0&&!st.foods[k])delete m[k];st.foods=m;scheduleRender()},()=>{});
-  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[]}}ready.settings=true;scheduleRender()},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,waistUnit:d.waistUnit==="cm"?"cm":"in",lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[]}}ready.settings=true;scheduleRender()},()=>{});
 }
 init();connect();loadEx();
 })();
