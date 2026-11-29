@@ -1801,7 +1801,7 @@ async function openDetail(name){
     if(e.cat==="cardio"&&e.id==="Cardio_Swimming")h=h.replace(/<figcaption>.*?<\/figcaption>/,"");
     h+=`<section><h3>How to do it</h3><ol class="steps">${e.st.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></section>`;
   }else h+=`<p class="muted">There's no photo or step-by-step guide for this exercise in the library yet.</p>`;
-  h+=`<div class="shact"><button class="primary" id="shAdd">Add to ${st.day===today()?"today's":"this day's"} workout</button></div>${e?`<p class="credit muted">${e.id==="Cardio_Swimming"?"Illustration drawn for this app.":"Photos: Free Exercise DB (public domain)."}${e.cat==="cardio"||e.id==="Machine_Lat_Pulldown"?"":" Instructions: Free Exercise DB."}</p>`:""}`;
+  h+=`<div class="shact"><button class="primary" id="shAdd">Add to ${st.day===today()?"today's":"this day's"} workout</button></div>${e?`<p class="credit muted">${e.id==="Cardio_Swimming"||e.id==="Machine_Lat_Pulldown"?"Illustration drawn for this app.":"Photos: Free Exercise DB (public domain)."}${e.cat==="cardio"||e.id==="Machine_Lat_Pulldown"?"":" Instructions: Free Exercise DB."}</p>`:""}`;
   $("shBody").innerHTML=h;$("sheet").hidden=false;document.body.style.overflow="hidden";$("shBody").scrollTop=0;$("shClose").focus();
   $("shAdd").onclick=async()=>{if(!canEdit())return;closeDetail();const x=await addExercise(part,name);renderAll();persist(x.id);go("log");toast(`Added ${name}`);
     setTimeout(()=>{const el=document.querySelector(`[data-id="${CSS.escape(x.id)}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},50)};
