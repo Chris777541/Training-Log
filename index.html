@@ -633,7 +633,6 @@ button.ghost{font-weight:800}
       <div class="stats" id="daySum"></div>
       <div class="tip"><b>Before you lift</b> 5–10 minutes of easy cardio (bike, rower or incline walk) to warm up your body. Then do the warm-up sets shown for each exercise.</div>
     </div>
-    <div class="panel" id="dailyPanel"></div>
 
 
     <div id="dayBox" style="display:grid;gap:14px"></div>
@@ -647,6 +646,7 @@ button.ghost{font-weight:800}
       <div class="row"><button class="primary" id="qAdd">Add exercise</button><button class="ghost" id="qInfo">How to do it</button></div>
     </div>
     <div class="panel" id="finishPanel" hidden></div>
+    <div class="panel" id="dailyPanel"></div>
 
 
   </section>
@@ -1292,7 +1292,11 @@ async function addExercise(part,name,target,ts){
   const e={id:uid(),date:st.day,type:part==="Cardio"?"Cardio":"Lifting",part,exercise:name,ts:ts||Date.now(),notes:""};
   if(e.type==="Cardio"){const lf=lastFor(name,null)||{};e.minutes=Number(target)||lf.minutes||30;e.distance=0;if(lf.intensity)e.intensity=lf.intensity}
   else{e.target=target||lastTarget(name)||defTarget(name);e.unit=unit();e.setList=[];e.warmups=[];e.sets=0;e.reps=0;e.weight=0}
-  {const same=st.log.filter(x=>x.date===st.day);if(isManual(same))e.ord=Math.max(...same.map(x=>typeof x.ord==="number"?x.ord:0))+1}
+  {const same=st.log.filter(x=>x.date===st.day);
+    if(isManual(same)){/* own order: slot the new exercise in right after the last one for the same body part (or before abs/cardio) */
+      const list=orderItems(same);const k=partKey(e);let at=-1;list.forEach((x,i)=>{if(partKey(x)===k)at=i+1});
+      if(at<0){at=list.length;if(k!=="Cardio"){const c=list.findIndex(x=>partKey(x)==="Cardio"||(k!=="Core"&&partKey(x)==="Core"));if(c>=0)at=c}}
+      list.splice(at,0,e);list.forEach((x,i)=>{if(x.ord!==i){x.ord=i;if(x!==e)persist(x.id)}})}}
   st.log.push(e);
   if(st.days[st.day]&&st.days[st.day].closed){st.days[st.day].closed=false;persistDay(st.day)}
   return e;
