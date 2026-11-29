@@ -610,8 +610,8 @@ button.sm{padding:6px 10px;font-size:.85rem}
     <div class="panel"><div><div class="eyebrow">Meals</div><h2 id="fdMealsH">Today's food</h2></div><div id="fdMeals"></div></div>
     <div class="panel"><div><div class="eyebrow">Totals</div><h2>Day, week and month</h2></div><div id="fdTotals" style="display:grid;gap:14px"></div></div>
     <div class="panel"><div><div class="eyebrow">Your target</div><h2>How much you should eat</h2></div>
-      <label class="fgoal">Your goal<select id="fGoal"></select></label>
-      <div id="fdTarget"></div></div>
+      <div id="fdTarget"></div>
+      <p class="muted" style="margin:0;font-size:.82rem">To change your goal or set your own daily calories, go to <a href="#profile" data-go="profile">Profile → Goals</a>.</p></div>
     <div class="panel"><div><div class="eyebrow">Saved</div><h2>My foods</h2></div>
       <input id="fdSearch" type="search" placeholder="Search your foods" aria-label="Search your foods">
       <div id="fdFoods" class="flist"></div></div>
@@ -698,6 +698,13 @@ button.sm{padding:6px 10px;font-size:.85rem}
         <label style="grid-column:1/-1">Physical activity per week<select id="pfAct"></select></label>
       </div>
       <div class="row"><button class="primary" id="pfSave">Save profile</button><span class="status" id="pfStatus"></span></div>
+    </div>
+    <div class="panel" id="goalPanel">
+      <div><div class="eyebrow">Goals</div><h2>Your daily calories</h2></div>
+      <label>Weight goal<select id="fGoal"></select></label>
+      <label id="gKcalL" hidden>Calories you'll eat each day<input id="gKcal" type="number" inputmode="numeric" min="800" max="6000" step="10" placeholder="e.g. 2200"></label>
+      <div id="goalOut" style="display:grid;gap:10px"></div>
+      <div class="status" id="goalStatus"></div>
     </div>
     <div class="panel">
       <div><div class="eyebrow">Workout defaults</div><h2>Repeat last week</h2></div>
@@ -1726,7 +1733,7 @@ $("xRestore").onclick=async()=>{
   for(const e of d.log){const c=JSON.parse(JSON.stringify(e));const i=st.log.findIndex(x=>x.id===c.id);if(i>=0)st.log[i]=c;else st.log.push(c);persist(c.id)}
   for(const[k,v] of Object.entries(d.days||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==="object"){st.days[k]=JSON.parse(JSON.stringify(v));persistDay(k)}
   if(d.settings&&typeof d.settings==="object"){const c=st.settings.custom||(st.settings.custom={});for(const[p,l] of Object.entries(d.settings.custom||{}))if(Array.isArray(l))c[p]=[...new Set([...(c[p]||[]),...l.filter(x=>typeof x==="string")])];
-    if(d.settings.unit==="kg"||d.settings.unit==="lb")st.settings.unit=d.settings.unit;if(typeof d.settings.autoRepeat==="boolean")st.settings.autoRepeat=d.settings.autoRepeat;if(GOALS.some(g=>g[0]===d.settings.foodGoal))st.settings.foodGoal=d.settings.foodGoal;guard(saveSettings,null)}
+    if(d.settings.unit==="kg"||d.settings.unit==="lb")st.settings.unit=d.settings.unit;if(typeof d.settings.autoRepeat==="boolean")st.settings.autoRepeat=d.settings.autoRepeat;if(GOALS.some(g=>g[0]===d.settings.foodGoal)||d.settings.foodGoal==="custom")st.settings.foodGoal=d.settings.foodGoal;if(Number(d.settings.customKcal)>0)st.settings.customKcal=Number(d.settings.customKcal);guard(saveSettings,null)}
   if(d.profile&&typeof d.profile==="object"&&d.profile.wKg){st.profile=JSON.parse(JSON.stringify(d.profile));try{if(st.db&&st.uid)await st.db.doc("data/users/"+st.uid+"/profile").set(st.profile)}catch(err){handleErr(err)}}
   for(const[k,v] of Object.entries(d.food||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&Array.isArray(v.items)){const cur=fdItems(k);const ids=new Set(cur.map(i=>i.id));st.food[k]={items:cur.concat(v.items.filter(i=>i&&typeof i.name==="string"&&!ids.has(i.id)))};persistFoodDay(k)}
   for(const[k,v] of Object.entries(d.foods||{}))if(v&&typeof v.name==="string"){st.foods[k]=JSON.parse(JSON.stringify(v));persistFood(k)}
@@ -1734,7 +1741,7 @@ $("xRestore").onclick=async()=>{
 };
 $("xBackup").onclick=async()=>{$("xBackup").disabled=true;try{await makeBackup()}finally{$("xBackup").disabled=false}};
 /* ---------- PROFILE ---------- */
-function renderProfile(){
+function renderProfile(){if(typeof renderGoals==="function")setTimeout(renderGoals,0);
   const p=st.profile||{};const u=unit();$("autoRep").checked=st.settings.autoRepeat!==false;
   if(!$("pfAct").options.length)$("pfAct").innerHTML=`<option value="">Choose…</option>`+ACTS.map(a=>`<option value="${a[0]}">${esc(a[1])}</option>`).join("");
   const a=document.activeElement;const editing=a&&a.closest&&a.closest("#pfForm");
@@ -1826,8 +1833,23 @@ const fdItems=d=>(st.food[d]&&st.food[d].items)||[];
 function fdTot(d){const t={kcal:0,c:0,f:0,p:0,n:0};for(const i of fdItems(d)){const q=Number(i.qty)||1;t.kcal+=(+i.kcal||0)*q;t.c+=(+i.c||0)*q;t.f+=(+i.f||0)*q;t.p+=(+i.p||0)*q;t.n++}return t}
 const itemK=i=>(+i.kcal||0)*(Number(i.qty)||1);
 function fdTarget(){const p=st.profile||{};const b=bmr(p);const act=ACTS.find(x=>x[0]===p.act);if(!b||!act)return null;
-  const g=GOALS.find(x=>x[0]===(st.settings.foodGoal||"maintain"))||GOALS.find(x=>x[0]==="maintain");const tdee=b*act[2];
+  const tdee=b*act[2];const ck=Number(st.settings.customKcal)||0;
+  if(st.settings.foodGoal==="custom"&&ck>0){const floor=p.sex==="female"?1200:1500;return{b:Math.round(b),act,tdee:Math.round(tdee),goal:["custom","Your own daily calories",Math.round(ck-tdee)],custom:true,floor,low:ck<floor,kcal:Math.round(ck),pLo:Math.round(p.wKg*1.4),pHi:Math.round(p.wKg*2.0)}}
+  const g=GOALS.find(x=>x[0]===(st.settings.foodGoal||"maintain"))||GOALS.find(x=>x[0]==="maintain");
   return{b:Math.round(b),act,tdee:Math.round(tdee),goal:g,kcal:Math.round((tdee+g[2])/10)*10,pLo:Math.round(p.wKg*1.4),pHi:Math.round(p.wKg*2.0)}}
+const lbTxt=lb=>{const r=Math.round(lb*100)/100;return `${r} lb (${Math.round(r*0.4536*100)/100} kg)`};
+function renderGoals(){const sel=$("fGoal");if(!sel)return;
+  if(!sel.options.length)sel.innerHTML=GOALS.map(g=>`<option value="${g[0]}">${esc(g[1])}</option>`).join("")+`<option value="custom">Set my own daily calories</option>`;
+  const gv=st.settings.foodGoal||"maintain";if(document.activeElement!==sel)sel.value=gv;const cus=gv==="custom";$("gKcalL").hidden=!cus;
+  const gk=$("gKcal");if(document.activeElement!==gk)gk.value=st.settings.customKcal||"";
+  const T=fdTarget();const out=$("goalOut");
+  if(!T){out.innerHTML=`<p class="muted" style="margin:0;font-size:.85rem">${cus&&!(Number(st.settings.customKcal)>0)?"Type the calories you plan to eat each day.":"Fill in your age, sex, weight and activity above to see your target and how fast your weight will change."}</p>`;return}
+  const diff=T.tdee-T.kcal;const day=diff/3500,wk=diff*7/3500;const lose=diff>0,flat=Math.abs(diff)<10;
+  const big=v=>`${lose?"−":flat?"":"+"}${Math.abs(Math.round(v*100)/100)}`;
+  out.innerHTML=`<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b>${fmtK(T.kcal)}</b><span>Calories a day</span></div><div class="stat"><b>${flat?"0":big(day)}</b><span>lb ${flat?"change":lose?"lost":"gained"} per day</span></div><div class="stat"><b>${flat?"0":big(wk)}</b><span>lb ${flat?"change":lose?"lost":"gained"} per week</span></div></div>
+    <p class="muted" style="margin:0;font-size:.82rem;line-height:1.5">You burn about ${fmtK(T.tdee)} calories a day with your activity level. Eating ${fmtK(T.kcal)} is ${flat?"about the same, so your weight should hold steady":`${fmtK(Math.abs(diff))} ${lose?"below":"above"} that, about ${lbTxt(Math.abs(day))} ${lose?"lost":"gained"} a day, or ${lbTxt(Math.abs(wk))} a week`}, using the common rule of about 3,500 calories per pound. Real progress varies, and weight loss slows over time.</p>
+    ${T.custom&&T.low?`<p style="margin:0;font-size:.85rem;font-weight:600;color:var(--over)">${fmtK(T.kcal)} a day is below ${fmtK(T.floor)}, the usual minimum without a doctor's guidance. A slower goal is safer and protects your muscle.</p>`:""}
+    ${T.custom&&wk>2?`<p style="margin:0;font-size:.85rem;font-weight:600;color:var(--over)">That's faster than 2 lb a week, the most that's generally advised.</p>`:""}`}
 function defMeal(){const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?"breakfast":h<15?"lunch":h<20.5?"dinner":"snack"}
 const mealName=k=>(MEALS.find(m=>m[0]===k)||MEALS[3])[1];
 function rangeTot(a,b){let k=0,days=0;for(let d=a;d<=b;d=addDays(d,1)){const t=fdTot(d);if(t.n){k+=t.kcal;days++}}return{k,days}}
@@ -2040,12 +2062,11 @@ function renderFoodTotals(){
   $("fdTotals").innerHTML=h;
 }
 function renderFoodTarget(){
-  const sel=$("fGoal");if(!sel.options.length)sel.innerHTML=GOALS.map(g=>`<option value="${g[0]}">${esc(g[1])}</option>`).join("");
-  sel.value=st.settings.foodGoal||"maintain";const T=fdTarget();const p=st.profile||{};
+  renderGoals();const T=fdTarget();const p=st.profile||{};
   if(!T){$("fdTarget").innerHTML=`<div class="empty">${!p.wKg||!bmr(p)?"Add your age, sex and weight":"Choose your activity level"} on the <a href="#profile" data-go="profile">Profile</a> tab, and your daily target will appear here.</div>`;return}
   const g=T.goal;
   $("fdTarget").innerHTML=`<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b>${fmtK(T.b)}</b><span>Burned at rest</span></div><div class="stat"><b>${fmtK(T.tdee)}</b><span>To stay the same weight</span></div><div class="stat"><b>${fmtK(T.kcal)}</b><span>Your target</span></div></div>
-    <p class="muted" style="margin:0;font-size:.82rem;line-height:1.5">Your body burns about ${fmtK(T.b)} calories a day at rest. With your activity level (${esc(T.act[1].split(" (")[0].toLowerCase())}) that comes to about ${fmtK(T.tdee)} a day, which keeps your weight steady. ${g[2]<0?`To lose weight, the target takes off ${-g[2]} calories a day. About 3,500 calories equals 1 lb of fat, so that's roughly ${({"-1000":"2 lb","-500":"1 lb","-250":"½ lb"})[g[2]]} a week.${g[2]===-1000?" 2 lb a week is the most that's generally advised; going faster tends to cost muscle, so keep protein high and keep lifting.":""}${T.kcal<((st.profile||{}).sex==="female"?1200:1500)?` <b>Your target is below ${(st.profile||{}).sex==="female"?"1,200":"1,500"} calories a day, the usual minimum without medical supervision, so a slower goal would be safer.</b>`:""}`:g[2]>0?`To build muscle, the target adds a small surplus of ${g[2]} calories a day, which supports muscle growth while keeping fat gain low.`:"Your target is the same as what you burn."} Your activity level already counts your workouts, so workout calories aren't added on top.</p>
+    <p class="muted" style="margin:0;font-size:.82rem;line-height:1.5">Your body burns about ${fmtK(T.b)} calories a day at rest. With your activity level (${esc(T.act[1].split(" (")[0].toLowerCase())}) that comes to about ${fmtK(T.tdee)} a day, which keeps your weight steady. ${T.custom?`You've set your own target of ${fmtK(T.kcal)} calories a day, ${g[2]<0?`${fmtK(-g[2])} below`:g[2]>0?`${fmtK(g[2])} above`:"the same as"} what you burn${g[2]?`, which works out to about ${lbTxt(Math.abs(g[2])*7/3500)} a week ${g[2]<0?"lost":"gained"}`:""}.`:g[2]<0?`To lose weight, the target takes off ${-g[2]} calories a day. About 3,500 calories equals 1 lb of fat, so that's roughly ${({"-1000":"2 lb","-500":"1 lb","-250":"½ lb"})[g[2]]} a week.${g[2]===-1000?" 2 lb a week is the most that's generally advised; going faster tends to cost muscle, so keep protein high and keep lifting.":""}${T.kcal<((st.profile||{}).sex==="female"?1200:1500)?` <b>Your target is below ${(st.profile||{}).sex==="female"?"1,200":"1,500"} calories a day, the usual minimum without medical supervision, so a slower goal would be safer.</b>`:""}`:g[2]>0?`To build muscle, the target adds a small surplus of ${g[2]} calories a day, which supports muscle growth while keeping fat gain low.`:"Your target is the same as what you burn."} Your activity level already counts your workouts, so workout calories aren't added on top.</p>
     <p class="muted" style="margin:0;font-size:.82rem;line-height:1.5">Protein: ${T.pLo}–${T.pHi} g a day (1.4–2.0 g per kg of body weight), the range the International Society of Sports Nutrition recommends for people who train. These are estimates; if your weight doesn't move the way you expect over 2–3 weeks, adjust by 100–200 calories.</p>`;
 }
 function renderFoodList(){const hid=hiddenF().size;
@@ -2091,7 +2112,10 @@ $("fdQuick").addEventListener("click",ev=>{
   const pk=ev.target.closest("[data-spick]");if(pk){pickSaved(pk.dataset.spick);return}
   const dl=ev.target.closest("[data-sdel]");if(dl){deleteSaved(dl.dataset.sdel);return}});
 document.addEventListener("click",ev=>{const L=$("fSavedL");if(L&&!L.hidden&&ev.target.isConnected&&!ev.target.closest("#fdQuick"))L.hidden=true});
-$("fGoal").onchange=async()=>{st.settings.foodGoal=$("fGoal").value;renderFood();await guard(saveSettings,null)};
+$("fGoal").onchange=async()=>{st.settings.foodGoal=$("fGoal").value;if(st.settings.foodGoal==="custom"&&!(Number(st.settings.customKcal)>0)){const T0=fdTarget();}
+  renderGoals();renderFood();if(st.settings.foodGoal==="custom")$("gKcal").focus();await guard(saveSettings,null);setStatus("goalStatus","Goal saved.")};
+let gkT=null;$("gKcal").addEventListener("input",()=>{const v=Math.round(Number($("gKcal").value)||0);st.settings.customKcal=v>0?v:0;renderGoals();renderFood();
+  clearTimeout(gkT);gkT=setTimeout(async()=>{await guard(saveSettings,null);setStatus("goalStatus","Saved.")},700)});
 $("v-food").addEventListener("click",ev=>{
   const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go);window.scrollTo({top:0});return}
   if(ev.target.closest("[data-frestore]")){st.settings.hiddenFoods=[];renderFood();guard(saveSettings,null);toast("Deleted recipes and label foods are back");return}
@@ -2201,7 +2225,7 @@ async function connect(){
   db.collection("days").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.days))if(pendD[k]>0)m[k]=st.days[k];st.days=m;ready.days=true;scheduleRender()},()=>{});
   db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender()},()=>{});
   db.collection("foods").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.foods))if(pendFd[k]>0)m[k]=st.foods[k];for(const k of Object.keys(pendFd))if(pendFd[k]>0&&!st.foods[k])delete m[k];st.foods=m;scheduleRender()},()=>{});
-  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[]}}ready.settings=true;scheduleRender()},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[]}}ready.settings=true;scheduleRender()},()=>{});
 }
 init();connect();loadEx();
 })();
