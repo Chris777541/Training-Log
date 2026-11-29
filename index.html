@@ -1252,7 +1252,8 @@ $("dailyPanel").addEventListener("click",async ev=>{const b=ev.target.closest("b
   if(b.id==="dClear"){if(st.confirm!=="daily"){st.confirm="daily";renderDaily();return}st.confirm=null;if(!canEdit())return;const D=st.days[st.day];if(D){delete D.daily;persistDay(st.day)}renderAll();return}
   if(b.id==="dSave"){const n=id=>{const v=$(id).value;return v===""?null:Number(v)};const d={steps:n("dSteps"),active:n("dKcal"),hr:n("dHr")};
     if(d.steps==null&&d.active==null&&d.hr==null){$("dMsg").textContent="Enter at least one number.";return}
-    let src="typed in";if(d.steps!=null&&$("dKcal").dataset.auto==="1"){src="typed in · calories from steps"}
+    let src="typed in";if(d.steps!=null&&$("dKcal").dataset.auto==="1"&&$("dSteps").dataset.changed==="1"){src="typed in · calories from steps"}
+    else if($("dSteps").dataset.changed!=="1"&&$("dKcal").dataset.user!=="1"){const P=(st.days[st.day]||{}).daily;if(P&&P.src)src=P.src}
     else if(d.steps!=null&&d.active==null){const k=stepsKcal(d.steps,st.profile);if(k!=null){d.active=k;src="typed in · calories from steps"}}
     saveDaily(d,src);return}
   if(b.id==="dPaste"){let t="";try{t=await navigator.clipboard.readText()}catch(_){}
@@ -1260,9 +1261,9 @@ $("dailyPanel").addEventListener("click",async ev=>{const b=ev.target.closest("b
     st.dOpen=true;renderDaily();$("dMsg").textContent=t?"That copied text isn't from the Daily activity Shortcut. Run it again, or type the numbers in.":"Couldn't read the clipboard here. Paste the Shortcut's text into the box below, or type the numbers in.";}
 });
 $("dailyPanel").addEventListener("input",ev=>{
-  if(ev.target.id==="dKcal"){ev.target.dataset.auto=""}
+  if(ev.target.id==="dKcal"){ev.target.dataset.auto="";ev.target.dataset.user="1"}
   if(ev.target.id==="dSteps"){const k=$("dKcal");const est=stepsKcal(Number(ev.target.value)||0,st.profile);
-    if(k&&(k.value===""||k.dataset.auto==="1")){k.value=est!=null?est:"";k.dataset.auto=est!=null?"1":""}
+    ev.target.dataset.changed="1";if(k&&k.dataset.user!=="1"){k.value=est!=null?est:"";k.dataset.auto=est!=null?"1":""}
     $("dMsg").textContent=est!=null?`≈ ${est.toLocaleString()} active calories from ${Number(ev.target.value).toLocaleString()} steps, worked out from your height, weight, age and sex. You can change it.`:(bmr(st.profile)?"":"Add your age, sex and weight on the Profile tab so calories can be worked out from your steps.")}
   if(ev.target.id==="dText"){const d=parseDaily(ev.target.value);if(d)saveDaily(d,"Apple Health")}});
 /* progress chart */
