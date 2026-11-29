@@ -437,6 +437,9 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 #coachList .cnew{animation:cflash 1.4s ease-in-out infinite;box-shadow:0 0 0 3px #FDE047}
 @keyframes cflash{0%,100%{box-shadow:0 0 0 3px #FDE047,0 0 0 0 rgba(253,224,71,.6)}50%{box-shadow:0 0 0 3px #FDE047,0 0 18px 6px rgba(253,224,71,.75)}}
 @media (prefers-reduced-motion:reduce){#coachList .cnew{animation:none}}
+.qrecent{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.qrecent:empty{display:none}
+.qrl{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;color:var(--muted)}
+.qrc{min-height:38px;font-weight:700;font-size:.88rem}.qrc[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .daynote textarea{resize:vertical;font-size:16px}
 .fdbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fdbtns button{padding:11px 8px;font-weight:800}
 .fdbtns button[data-fdone="1"][aria-pressed="true"]{background:#16A34A;color:#fff;border-color:#16A34A}
@@ -652,6 +655,7 @@ button.ghost{font-weight:800}
         <label>Body part<select id="qPart"></select></label>
         <label>Exercise<select id="qEx"></select></label>
       </div>
+      <div class="qrecent" id="qRecent"></div>
       <label id="qNewWrap" hidden>New exercise name<input id="qNew" placeholder="e.g. Machine chest press" maxlength="60"></label>
       <div class="row"><button class="primary" id="qAdd">Add exercise</button><button class="ghost" id="qInfo">How to do it</button></div>
     </div>
@@ -1518,21 +1522,27 @@ $("dayInput").onchange=()=>setDay($("dayInput").value);
 
 /* ---------- LOG: add one exercise ---------- */
 function fillPartSelect(sel,val){sel.innerHTML=PARTS.map(p=>`<option${p[0]===val?" selected":""}>${esc(p[0])}</option>`).join("")}
+/* Exercises used most recently for a body part, newest first (skips ones already in the day being logged). */
+function recentFor(part,max){const seen=new Set();const out=[];const today_=new Set(st.log.filter(e=>e.date===st.day).map(e=>e.exercise));
+  const list=st.log.filter(e=>(e.part||partOf(e.exercise))===part||(part==="Cardio"&&e.type==="Cardio")).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
+  for(const e of list){if(seen.has(e.exercise))continue;seen.add(e.exercise);if(today_.has(e.exercise))continue;out.push({n:e.exercise,d:e.date});if(out.length>=(max||6))break}return out}
 function exGroupOpts(part,sel){
-  const cur=LIB[part]||[];const mine=((st.settings.custom||{})[part]||[]).filter(x=>!cur.includes(x));
+  const rec=recentFor(part,6);const cur=LIB[part]||[];const mine=((st.settings.custom||{})[part]||[]).filter(x=>!cur.includes(x));
   const rest=EX.filter(e=>e.p===part&&!cur.includes(e.n)&&!mine.includes(e.n)).map(e=>e.n).sort((a,b)=>a.localeCompare(b));
-  const o=l=>l.map(n=>`<option value="${esc(n)}"${n===sel?" selected":""}>${esc(n)}</option>`).join("");
-  return (cur.length?`<optgroup label="Most common">${o(cur)}</optgroup>`:"")+(mine.length?`<optgroup label="Your exercises">${o(mine)}</optgroup>`:"")+(rest.length?`<optgroup label="More ${esc(part.toLowerCase())} exercises (${rest.length})">${o(rest)}</optgroup>`:"");
+  const o=l=>l.map(n=>`<option value="${esc(n)}"${n===sel&&!rec.some(r=>r.n===n)?" selected":""}>${esc(n)}</option>`).join("");
+  return (rec.length?`<optgroup label="Recently used">${rec.map(r=>`<option value="${esc(r.n)}"${r.n===sel?" selected":""}>${esc(r.n)} · ${esc(short(r.d))}</option>`).join("")}</optgroup>`:"")+(cur.length?`<optgroup label="Most common">${o(cur)}</optgroup>`:"")+(mine.length?`<optgroup label="Your exercises">${o(mine)}</optgroup>`:"")+(rest.length?`<optgroup label="More ${esc(part.toLowerCase())} exercises (${rest.length})">${o(rest)}</optgroup>`:"");
 }
 function refreshQuick(keep){
-  const part=$("qPart").value||"Chest";const cur=keep?$("qEx").value:null;
-  $("qEx").innerHTML=exGroupOpts(part,cur)+`<option value="__new">+ New exercise…</option>`;
+  const part=$("qPart").value||"Chest";const rec=recentFor(part,6);let cur=keep?$("qEx").value:null;if(!cur&&rec.length)cur=rec[0].n;
+  $("qEx").innerHTML=exGroupOpts(part,cur)+`<option value="__new">+ New exercise…</option>`;if(cur&&cur!=="__new")$("qEx").value=cur;
+  const rc=$("qRecent");if(rc)rc.innerHTML=rec.length?`<span class="qrl">Recent</span>`+rec.map(r=>`<button type="button" class="chip qrc" data-qrec="${esc(r.n)}" aria-pressed="${$("qEx").value===r.n}">${esc(r.n)}</button>`).join(""):"";
   if(cur==="__new"&&keep)$("qEx").value="__new";
   $("qNewWrap").hidden=$("qEx").value!=="__new";$("qInfo").hidden=$("qEx").value==="__new"||!EXBY[$("qEx").value];
 }
 $("qPart").onchange=()=>refreshQuick(false);
+$("qRecent").addEventListener("click",ev=>{const b=ev.target.closest("[data-qrec]");if(!b)return;$("qEx").value=b.dataset.qrec;$("qEx").onchange();for(const x of document.querySelectorAll("#qRecent [data-qrec]"))x.setAttribute("aria-pressed",String(x===b))});
 $("qInfo").onclick=()=>openDetail($("qEx").value);
-$("qEx").onchange=()=>{$("qInfo").hidden=$("qEx").value==="__new"||!EXBY[$("qEx").value];$("qNewWrap").hidden=$("qEx").value!=="__new";if(!$("qNewWrap").hidden)$("qNew").focus()};
+$("qEx").onchange=()=>{for(const x of document.querySelectorAll("#qRecent [data-qrec]"))x.setAttribute("aria-pressed",String(x.dataset.qrec===$("qEx").value));$("qInfo").hidden=$("qEx").value==="__new"||!EXBY[$("qEx").value];$("qNewWrap").hidden=$("qEx").value!=="__new";if(!$("qNewWrap").hidden)$("qNew").focus()};
 $("qAdd").onclick=async()=>{
   if(!canEdit())return;const part=$("qPart").value;let name=$("qEx").value;
   if(name==="__new"){name=$("qNew").value.trim();if(!name){toast("Type a name for the new exercise.",true);return}
