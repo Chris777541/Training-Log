@@ -414,6 +414,13 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .gsends{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);font-weight:600}
 .calexp{display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:var(--sunk);font-size:.82rem;line-height:1.45}
 .calexp b{display:block;font-size:.85rem}.calexp span{color:var(--muted)}
+.fdone{display:grid;gap:10px;padding:12px;border-radius:14px;border:2px solid}
+.fdone.is-on{background:color-mix(in srgb,#16A34A 14%,var(--surface));border-color:#16A34A}.fdone.is-off{background:color-mix(in srgb,#64748B 14%,var(--surface));border-color:#64748B}
+.fdone b{display:block;font-size:1rem}.fdone span{font-size:.82rem;color:var(--fg);opacity:.85;font-weight:500}
+.fdbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fdbtns button{padding:11px 8px;font-weight:800}
+.fdbtns button[data-fdone="1"][aria-pressed="true"]{background:#16A34A;color:#fff;border-color:#16A34A}
+.fdbtns button[data-fdone="0"][aria-pressed="true"]{background:#475569;color:#fff;border-color:#475569}
+.brow.binc .bv,.brow.binc .bd{opacity:.55}
 .donebanner{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#22C55E,#0E9F6E);color:#fff;box-shadow:0 8px 20px rgba(14,159,110,.3)}
 .donebanner .dbtick{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;color:#0E9F6E;font-size:1.5rem;font-weight:800}
 .donebanner b{display:block;font-family:var(--display);font-size:1.45rem;letter-spacing:.02em;text-transform:uppercase;color:#fff;line-height:1.1}
@@ -1936,7 +1943,12 @@ function renderGoals(){const sel=$("fGoal");if(!sel)return;
     ${T.custom&&wk>2?`<p style="margin:0;font-size:.85rem;font-weight:600;color:var(--over)">That's faster than 2 lb a week, the most that's generally advised.</p>`:""}`}
 function defMeal(){const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?"breakfast":h<15?"lunch":h<20.5?"dinner":"snack"}
 const mealName=k=>(MEALS.find(m=>m[0]===k)||MEALS[3])[1];
-function rangeTot(a,b){let k=0,days=0;for(let d=a;d<=b;d=addDays(d,1)){const t=fdTot(d);if(t.n){k+=t.kcal;days++}}return{k,days}}
+/* A day's food counts toward averages, charts and the calorie balance only when it looks complete:
+   marked "All food logged", or (auto) a past day with at least half the daily target (or 1,000 calories without a target). Today counts once marked. */
+function fdStatus(d){const t=fdTot(d);if(!t.n)return "none";const m=(st.food[d]||{}).done;if(m===true)return "done";if(m===false)return "partial";
+  if(d>=today())return "open";const T=fdTarget();const need=T?T.kcal*0.5:1000;return t.kcal>=need?"auto":"short"}
+const fdCounts=d=>{const x=fdStatus(d);return x==="done"||x==="auto"};
+function rangeTot(a,b){let k=0,days=0,skip=0,open=0;for(let d=a;d<=b;d=addDays(d,1)){const t=fdTot(d);if(!t.n)continue;if(fdCounts(d)){k+=t.kcal;days++}else if(fdStatus(d)==="open")open++;else skip++}return{k,days,skip,open}}
 const monthStart=s=>s.slice(0,8)+"01";
 const monthEnd=s=>{const d=parse(monthStart(s));d.setMonth(d.getMonth()+1);d.setDate(0);return iso(d)};
 const MONL=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -1954,6 +1966,14 @@ function renderFood(){
   $("fDelEd").textContent=st.fedit&&st.confirm==="f:"+st.fedit.id?"Tap again to remove":"Remove";
   renderFoodSum();renderFoodMeals();renderFoodQuick();renderFoodTotals();renderFoodTarget();renderFoodList();if(typeof renderBalance==="function")renderBalance();
 }
+function fdDoneHtml(d){const t=fdTot(d);if(!t.n)return "";const s2=fdStatus(d);const T=fdTarget();
+  const msg={done:"Marked complete. This day counts in your averages, charts and calorie balance.",auto:"Counted as complete. Mark it below if that's wrong.",
+    partial:"Marked as not everything logged. This day is left out of your averages, charts and calorie balance, so it won't skew them.",
+    short:`Looks incomplete (under ${fmtK(T?T.kcal*0.5:1000)} calories), so it's left out of your averages and calorie balance. Mark it complete if you really ate this little.`,
+    open:"Today counts once you mark it complete, or automatically tomorrow if it looks complete."}[s2];
+  const on=s2==="done"||s2==="auto";
+  return `<div class="fdone ${on?"is-on":"is-off"}"><div><b>${on?"✓ Counted in tracking":"Not counted in tracking"}</b><span>${msg}</span></div>
+    <div class="fdbtns"><button type="button" data-fdone="1" aria-pressed="${s2==="done"}">All food logged</button><button type="button" data-fdone="0" aria-pressed="${s2==="partial"}">Not everything logged</button></div></div>`}
 function renderFoodSum(){
   const T=fdTarget(),x=fdTot(st.fday);let h="";
   if(T){const left=T.kcal-x.kcal;const over=left<0;
@@ -1963,6 +1983,7 @@ function renderFoodSum(){
   const kc=x.c*4,kf=x.f*9,kp=x.p*4,km=kc+kf+kp;const pc=v=>km?Math.round(v/km*100):0;
   h+=`<div class="macbar" aria-hidden="true">${km?`<i style="width:${kc/km*100}%;background:var(--mac-c)"></i><i style="width:${kf/km*100}%;background:var(--mac-f)"></i><i style="width:${kp/km*100}%;background:var(--mac-p)"></i>`:""}</div>
     <div class="maclist"><div><span><i class="sw" style="background:var(--mac-c)"></i>Carbs</span><b>${g1(x.c)} g</b><small>${pc(kc)}% of calories</small></div><div><span><i class="sw" style="background:var(--mac-f)"></i>Fat</span><b>${g1(x.f)} g</b><small>${pc(kf)}% of calories</small></div><div><span><i class="sw" style="background:var(--mac-p)"></i>Protein</span><b>${g1(x.p)} g</b><small>${T?`Aim for ${T.pLo}–${T.pHi} g`:`${pc(kp)}% of calories`}</small></div></div>`;
+  h+=fdDoneHtml(st.fday);
   $("fdSum").innerHTML=h;
 }
 function macroTxt(i,q){q=q||1;const parts=[];if(+i.c)parts.push("C "+g1(i.c*q));if(+i.f)parts.push("F "+g1(i.f*q));if(+i.p)parts.push("P "+g1(i.p*q));return parts.length?parts.join(" · ")+" g":""}
@@ -2121,9 +2142,9 @@ function renderFoodTotals(){
   const W=rangeTot(ws,we),M=rangeTot(ms,me);
   const tile=(big,lbl,sub)=>`<div class="stat ftile"><b>${big}</b><span>${lbl}</span>${sub?`<small class="muted">${sub}</small>`:""}</div>`;
   const avg=r=>r.days?r.k/r.days:0;
-  let h=`<div class="stats" style="grid-template-columns:repeat(3,1fr)">${tile(fmtK(x.kcal),d===today()?"Today":longD(d),T&&x.n?vsTxt(x.kcal,T).replace(" a day",""):x.n?"":"Nothing logged")}
-    ${tile(fmtK(W.k),"Week of "+short(ws),W.days?`${W.days} day${W.days===1?"":"s"} logged · ${fmtK(avg(W))} a day${T?" · "+vsTxt(avg(W),T):""}`:"Nothing logged")}
-    ${tile(fmtK(M.k),MONL[parse(ms).getMonth()],M.days?`${M.days} day${M.days===1?"":"s"} logged · ${fmtK(avg(M))} a day${T?" · "+vsTxt(avg(M),T):""}`:"Nothing logged")}</div>`;
+  let h=`<div class="stats" style="grid-template-columns:repeat(3,1fr)">${tile(fmtK(x.kcal),d===today()?"Today":longD(d),!x.n?"Nothing logged":fdCounts(d)?(T?vsTxt(x.kcal,T).replace(" a day",""):""):"Not counted: incomplete")}
+    ${tile(fmtK(W.k),"Week of "+short(ws),W.days?`${W.days} day${W.days===1?"":"s"} counted · ${fmtK(avg(W))} a day${T?" · "+vsTxt(avg(W),T):""}${W.skip?` · ${W.skip} incomplete left out`:""}`:W.skip?`${W.skip} incomplete day${W.skip===1?"":"s"} left out`:W.open?"Today not counted yet":"Nothing logged")}
+    ${tile(fmtK(M.k),MONL[parse(ms).getMonth()],M.days?`${M.days} day${M.days===1?"":"s"} counted · ${fmtK(avg(M))} a day${T?" · "+vsTxt(avg(M),T):""}${M.skip?` · ${M.skip} incomplete left out`:""}`:M.skip?`${M.skip} incomplete day${M.skip===1?"":"s"} left out`:M.open?"Today not counted yet":"Nothing logged")}</div>`;
   // chart: 14 days ending on the chosen day
   const days=Array.from({length:14},(_,i)=>addDays(d,i-13));const vals=days.map(x=>fdTot(x).kcal);
   if(vals.some(v=>v>0)){
@@ -2131,18 +2152,18 @@ function renderFoodTotals(){
     const y=v=>pt+(VH-pt-pb)*(1-v/max);const slot=(VW-pl-pr)/14;const bw=Math.min(20,slot*.64);
     let g="";for(let v=0;v<=max+1e-9;v+=step)g+=`<line x1="${pl}" x2="${VW-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--muted)">${v>=1000?(v/1000)+"k":v}</text>`;
     let bars="";days.forEach((dd,i)=>{const v=vals[i];const cx=pl+slot*i+slot/2;
-      if(v>0){const top=y(v),h2=y(0)-top;const r=Math.min(4,h2);bars+=`<path d="M${cx-bw/2},${y(0)}V${top+r}Q${cx-bw/2},${top} ${cx-bw/2+r},${top}H${cx+bw/2-r}Q${cx+bw/2},${top} ${cx+bw/2},${top+r}V${y(0)}Z" fill="${T&&v>T.kcal*1.1?"var(--mac-f)":"var(--mac-c)"}"><title>${longD(dd)}: ${fmtK(v)} calories</title></path>`}
+      if(v>0){const top=y(v),h2=y(0)-top;const r=Math.min(4,h2);bars+=`<path d="M${cx-bw/2},${y(0)}V${top+r}Q${cx-bw/2},${top} ${cx-bw/2+r},${top}H${cx+bw/2-r}Q${cx+bw/2},${top} ${cx+bw/2},${top+r}V${y(0)}Z" fill="${!fdCounts(dd)?"var(--line)":T&&v>T.kcal*1.1?"var(--mac-f)":"var(--mac-c)"}"><title>${longD(dd)}: ${fmtK(v)} calories${fdCounts(dd)?"":" (incomplete, not counted)"}</title></path>`}
       bars+=`<text x="${cx}" y="${VH-8}" text-anchor="middle" font-size="11.5" fill="${dd===d?"var(--fg)":"var(--muted)"}" font-weight="${dd===d?700:400}">${parse(dd).getDate()}</text>`});
     const tl=T?`<line x1="${pl}" x2="${VW-pr}" y1="${y(T.kcal)}" y2="${y(T.kcal)}" stroke="var(--fg)" stroke-width="2" stroke-dasharray="6 5"/>`:"";
-    h+=`<div><div class="eyebrow" style="margin-bottom:4px">Last 14 days</div><div class="legend"><span><i style="background:var(--mac-c)"></i>Calories eaten</span>${T?`<span><i style="background:var(--mac-f)"></i>More than 10% over target</span><span><i class="dash" style="background:var(--fg)"></i>Daily target</span>`:""}</div><div class="fchart"><svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Calories eaten each day for the last 14 days">${g}${bars}${tl}</svg></div></div>`}
+    h+=`<div><div class="eyebrow" style="margin-bottom:4px">Last 14 days</div><div class="legend"><span><i style="background:var(--mac-c)"></i>Calories eaten</span><span><i style="background:var(--line)"></i>Incomplete day, not counted</span>${T?`<span><i style="background:var(--mac-f)"></i>More than 10% over target</span><span><i class="dash" style="background:var(--fg)"></i>Daily target</span>`:""}</div><div class="fchart"><svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Calories eaten each day for the last 14 days">${g}${bars}${tl}</svg></div></div>`}
   // weekly and monthly tables
   const tw=weekStart(today());const wk=[];for(let i=0;i<8;i++){const a=addDays(tw,-7*i);const r=rangeTot(a,addDays(a,6));if(r.days)wk.push([a,r])}
   const mo=[];{let m=parse(monthStart(today()));for(let i=0;i<6;i++){const a=iso(m);const r=rangeTot(a,monthEnd(a));if(r.days)mo.push([a,r]);m.setMonth(m.getMonth()-1)}}
   const row=(lbl,r)=>{const a=avg(r);const dv=T?Math.round(a-T.kcal):null;return `<tr><td>${lbl}</td><td class="n">${r.days}</td><td class="n"><b>${fmtK(r.k)}</b></td><td class="n">${fmtK(a)}</td>${T?`<td class="n">${dv>0?"+":dv<0?"−":""}${fmtK(Math.abs(dv))}</td>`:""}</tr>`};
-  const head=first=>`<thead><tr><th>${first}</th><th class="n">Days logged</th><th class="n">Total</th><th class="n">Per day</th>${T?`<th class="n">vs target</th>`:""}</tr></thead>`;
+  const head=first=>`<thead><tr><th>${first}</th><th class="n">Days counted</th><th class="n">Total</th><th class="n">Per day</th>${T?`<th class="n">vs target</th>`:""}</tr></thead>`;
   if(wk.length)h+=`<div><div class="eyebrow" style="margin-bottom:6px">By week</div><div class="tablewrap"><table class="klist">${head("Week of")}<tbody>${wk.map(([a,r])=>row(short(a),r)).join("")}</tbody></table></div></div>`;
   if(mo.length)h+=`<div><div class="eyebrow" style="margin-bottom:6px">By month</div><div class="tablewrap"><table class="klist">${head("Month")}<tbody>${mo.map(([a,r])=>row(MONL[parse(a).getMonth()]+" "+parse(a).getFullYear(),r)).join("")}</tbody></table></div></div>`;
-  if(wk.length||mo.length)h+=`<p class="muted" style="margin:0;font-size:.78rem">Per day is the average over the days you logged food, so days you skipped don't pull it down.${T?" vs target compares that average with your daily target.":""}</p>`;
+  if(wk.length||mo.length)h+=`<p class="muted" style="margin:0;font-size:.78rem">Per day is the average over complete days only. Days with no food, or with only some of the day's food logged, are left out so they don't pull it down.${T?" vs target compares that average with your daily target.":""}</p>`;
   $("fdTotals").innerHTML=h;
 }
 function renderFoodTarget(){
@@ -2211,6 +2232,8 @@ $("gTicks").addEventListener("click",ev=>{const b=ev.target.closest("[data-gpre]
 $("v-food").addEventListener("click",ev=>{
   const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go);window.scrollTo({top:0});return}
   if(ev.target.closest("[data-frestore]")){st.settings.hiddenFoods=[];renderFood();guard(saveSettings,null);toast("Deleted recipes and label foods are back");return}
+  const fdn=ev.target.closest("[data-fdone]");if(fdn){if(!canEdit())return;const day=st.food[st.fday];if(!day)return;const v=fdn.dataset.fdone==="1";
+    if(day.done===v)delete day.done;else day.done=v;persistFoodDay(st.fday);renderFood();toast(day.done===true?"Day marked complete":day.done===false?"Day left out of tracking":"Back to automatic");return}
   const pm=ev.target.closest("[data-pm]");if(pm){st.fmeal=pm.dataset.pm;renderFood();return}
   const fm=ev.target.closest("[data-fmeal]");if(fm){st.fmeal=fm.dataset.fmeal;renderFood();$("fdForm").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("fName").focus({preventScroll:true}),350);return}
   const fk=ev.target.closest("[data-fk]");if(fk){fillFood(fk.dataset.fk);$("fQty").focus();return}
@@ -2246,8 +2269,10 @@ function renderBalance(){const box=$("balPanel");if(!box)return;const t=today();
   const B=balanceFor(t);const word=n=>n<0?"under what you burned":n>0?"over what you burned":"even";
   let h=`<div class="bl">Calorie balance · Today</div><div class="bnum" aria-label="${B.net} calories">${sgn(B.net)}</div>
     <div class="bsub">Eaten <b>${B.eat.toLocaleString()}</b> − Burned <b>${B.burned.toLocaleString()}</b><br>${B.n?`${Math.abs(B.net).toLocaleString()} ${word(B.net)}`:"No food logged yet today"}</div>`;
+  if(B.n&&!fdCounts(t))h+=`<div class="bnote"><b>Today isn't finished yet.</b> This number will keep changing as you log food. Mark the day complete on the Food tab when you've logged everything.</div>`;
   const rows=[];for(let i=1;i<=13;i++){const d=addDays(t,-i);const x=balanceFor(d);if(x&&x.n)rows.push([d,x])}
-  if(rows.length)h+=`<div class="brows">${rows.map(([d,x])=>`<div class="brow"><span class="bd">${esc(longD(d))}</span><span class="bv">${sgn(x.net)}</span><span class="be">Eaten ${x.eat.toLocaleString()} − Burned ${x.burned.toLocaleString()}</span></div>`).join("")}</div>`;
+  if(rows.length)h+=`<div class="brows">${rows.map(([d,x])=>fdCounts(d)?`<div class="brow"><span class="bd">${esc(longD(d))}</span><span class="bv">${sgn(x.net)}</span><span class="be">Eaten ${x.eat.toLocaleString()} − Burned ${x.burned.toLocaleString()}</span></div>`
+    :`<div class="brow binc"><span class="bd">${esc(longD(d))}</span><span class="bv">—</span><span class="be">Not all food logged (${x.eat.toLocaleString()} entered), so it's left out</span></div>`).join("")}</div>`;
   h+=`<div class="bnote">Minus means you ate less than you burned. Burned is your resting calories plus your fitness tracker's active calories, or your workout calories if they were higher. On days without tracker data it uses your profile's daily estimate, which already includes workouts. Today's burned is: ${esc(B.src)}.</div>`;
   box.innerHTML=h}
 /* ---------- REST TIMER (counts up from the last logged set) ---------- */
