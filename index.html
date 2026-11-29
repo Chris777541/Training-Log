@@ -1802,7 +1802,10 @@ const LABEL_FOODS=[
   {key:"l-pc-bm-chicken-breast",name:"PC Blue Menu chicken breast",serv:"1 chicken breast",g:136,k:110,c:0,f:2,p:23},
   {key:"l-fv-ube-pandesal",name:"FV Foods Ube Cream Cheese Pandesal",serv:"1 bun",g:84,k:160,c:32,f:1,p:6},
   {key:"l-walmart-dinner-buns",name:"Walmart dinner buns",serv:"2 buns",g:66,k:190,c:33,f:4.5,p:5},
-  {key:"l-nbp-isowhey",name:"NbP IsoWhey protein powder",serv:"1 scoop",g:30,k:126,c:4,f:1.5,p:24}];
+  {key:"l-nbp-isowhey",name:"NbP IsoWhey protein powder",serv:"1 scoop",g:30,k:126,c:4,f:1.5,p:24},
+  {key:"l-casa-mendosa-tortilla",name:"Casa Mendosa protein tortilla",serv:"1 tortilla",g:57,k:140,c:14,f:5,p:12},
+  {key:"l-chipotle-sauce",name:"Chipotle sauce",serv:"1 tbsp",g:15,k:35,c:1,f:3.5,p:0.1},
+  {key:"l-breakfast-egg-wrap",name:"Breakfast egg wrap (homemade)",serv:"1 wrap",g:204,k:486,c:16,f:32.8,p:33.3}];
 const labelRef=L=>({name:L.name,builtin:true,per:{k:L.k/L.g*100,c:L.c/L.g*100,f:L.f/L.g*100,p:L.p/L.g*100},m:[[L.serv,L.g]]});
 const recipeW=r=>{const w=Number(((st.settings||{}).recipeWt||{})[r.key]);return w>0?w:r.grams};
 const recipeRef=r=>{const W=recipeW(r);return{name:r.name,recipe:r,W,gml:r.gml,per:{k:r.whole.k/W*100,c:r.whole.c/W*100,f:r.whole.f/W*100,p:r.whole.p/W*100},m:r.parts.map(([d,fr])=>[d,Math.round(fr*W)])}};
