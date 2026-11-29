@@ -427,16 +427,16 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .fctips{border-radius:14px;background:linear-gradient(150deg,#065F46,#064E3B);color:#fff;padding:12px 14px}
 .fctips summary{font-weight:800;font-size:1.05rem;cursor:pointer;min-height:32px;display:flex;align-items:center}
 .fctips[open] summary{margin-bottom:8px}.fctip{padding:8px 0;border-top:1px solid rgba(255,255,255,.18)}.fctip b{font-weight:800}.fctip p{margin:3px 0 0;font-size:.88rem;line-height:1.5;opacity:.95}
-#coachList .coachcard{display:block;padding:0;overflow:hidden}
-#coachList .chead{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;width:100%;padding:12px 14px;cursor:pointer;color:#fff;min-height:56px}
-#coachList .chead b{font-size:1.05rem;font-weight:700}#coachList .chead:focus-visible{outline:3px solid #fff;outline-offset:-4px;border-radius:14px}
-#coachList .chev{font-size:1.1rem;transition:transform .2s}#coachList .open .chev{transform:rotate(180deg)}
-#coachList .cbody{padding:0 14px 14px 60px}#coachList .cbody p{margin:0}
-#coachList .cnew .chead b{font-weight:900}
-#coachList .newtag{font-size:.7rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;background:#FDE047;color:#111827;padding:3px 8px;border-radius:99px}
-#coachList .cnew{animation:cflash 1.4s ease-in-out infinite;box-shadow:0 0 0 3px #FDE047}
+.coachfold .coachcard{display:block;padding:0;overflow:hidden}
+.coachfold .chead{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;width:100%;padding:12px 14px;cursor:pointer;color:#fff;min-height:56px}
+.coachfold .chead b{font-size:1.05rem;font-weight:700}.coachfold .chead:focus-visible{outline:3px solid #fff;outline-offset:-4px;border-radius:14px}
+.coachfold .chev{font-size:1.1rem;transition:transform .2s}.coachfold .open .chev{transform:rotate(180deg)}
+.coachfold .cbody{padding:0 14px 14px 60px}.coachfold .cbody p{margin:0}
+.coachfold .cnew .chead b{font-weight:900}
+.coachfold .newtag{font-size:.7rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;background:#FDE047;color:#111827;padding:3px 8px;border-radius:99px}
+.coachfold .cnew{animation:cflash 1.4s ease-in-out infinite;box-shadow:0 0 0 3px #FDE047}
 @keyframes cflash{0%,100%{box-shadow:0 0 0 3px #FDE047,0 0 0 0 rgba(253,224,71,.6)}50%{box-shadow:0 0 0 3px #FDE047,0 0 18px 6px rgba(253,224,71,.75)}}
-@media (prefers-reduced-motion:reduce){#coachList .cnew{animation:none}}
+@media (prefers-reduced-motion:reduce){.coachfold .cnew{animation:none}}
 .qrecent{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.qrecent:empty{display:none}
 .qrl{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;color:var(--muted)}
 .qrc{min-height:38px;font-weight:700;font-size:.88rem}.qrc[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -709,8 +709,8 @@ button.ghost{font-weight:800}
     </div>
     <div class="panel"><div><div class="eyebrow">Meals</div><h2 id="fdMealsH">Today's food</h2></div><div id="fdMeals"></div></div>
     <div class="panel"><div><div class="eyebrow">Totals</div><h2>Day, week and month</h2></div><div class="lowslot"></div><div id="fdTotals" style="display:grid;gap:14px"></div></div>
-    <div class="panel" id="fcPanel"><div><div class="eyebrow">Food coach</div><h2 id="fcH">How you're eating</h2></div>
-      <div id="fcDay" class="coachlist"></div><div id="fcWeek" class="coachlist"></div>
+    <div class="panel" id="fcPanel"><div><div class="eyebrow">Food coach</div><h2 id="fcH">How you're eating</h2><p class="muted" data-newcount style="margin:4px 0 0;font-size:.82rem">Tap a topic to read it.</p></div>
+      <div id="fcDay" class="coachlist coachfold"></div><div id="fcWeek" class="coachlist coachfold"></div>
       <details class="fctips"><summary>Healthy eating guide</summary><div id="fcTips"></div></details>
       <p class="muted" style="margin:0;font-size:.76rem;line-height:1.5">Based on your food log and published guidance: Canada's Food Guide (Health Canada, 2019); Dietary Reference Intakes for macronutrient ranges and fibre (Institute of Medicine); International Society of Sports Nutrition protein position stand (2017); Helms et al. on dieting for lifters (2014). General guidance only, not medical or dietitian advice.</p></div>
     <div class="panel"><div><div class="eyebrow">Your target</div><h2>How much you should eat</h2></div>
@@ -811,7 +811,7 @@ button.ghost{font-weight:800}
       <h2>Cardio</h2>
       <div class="tablewrap" id="cardioTable"></div>
     </div>
-    <div class="panel" id="coachPanel"><div><div class="eyebrow">Your coach</div><h2>What to do next</h2><p class="muted" id="coachNew" style="margin:4px 0 0;font-size:.82rem">Tap a topic to read it.</p></div><div id="coachList" class="coachlist"></div>
+    <div class="panel" id="coachPanel"><div><div class="eyebrow">Your coach</div><h2>What to do next</h2><p class="muted" id="coachNew" data-newcount style="margin:4px 0 0;font-size:.82rem">Tap a topic to read it.</p></div><div id="coachList" class="coachlist coachfold"></div>
       <p class="muted" style="margin:0;font-size:.76rem;line-height:1.5">Based on your own logs and published guidance: International Society of Sports Nutrition protein position stand (2017); Helms, Aragon &amp; Fitschen, rate of weight loss for lifters (2014); Schoenfeld et al., weekly sets and training frequency meta-analyses (2016–2017); Paluch et al., daily steps (Lancet Public Health, 2022); Silbernagel's pain-monitoring model for tendon pain. General guidance only, not medical advice.</p></div>
   </section>
 
@@ -2320,8 +2320,8 @@ const FOOD_TIPS=[["Fill half your plate with vegetables and fruit","Canada's Foo
   ["Eat mindfully","Eat slowly, without screens, and stop when comfortably full. Fullness signals take about 20 minutes to arrive."]];
 function renderFoodCoach(){const d=st.fday||today();const dc=$("fcDay"),wc=$("fcWeek");if(!dc)return;
   const dr=dayReview(d);const ord={pain:0,warn:1,tip:2,good:3};dr.sort((a,b)=>ord[a.lvl]-ord[b.lvl]);
-  dc.innerHTML=`<div class="fcsub">${d===today()?"Today":esc(longD(d))}</div>`+(dr.length?dr.map(cardH).join(""):`<div class="empty">Add food to ${d===today()?"today":"this day"} to see a review.</div>`);
-  const wr=weekReview(7);wr.sort((a,b)=>ord[a.lvl]-ord[b.lvl]);wc.innerHTML=`<div class="fcsub">Last 7 days</div>`+wr.map(cardH).join("");
+  dc.innerHTML=`<div class="fcsub">${d===today()?"Today":esc(longD(d))}</div>`+(dr.length?foldCards(dr,"fd:").html:`<div class="empty">Add food to ${d===today()?"today":"this day"} to see a review.</div>`);
+  const wr=weekReview(7);wr.sort((a,b)=>ord[a.lvl]-ord[b.lvl]);wc.innerHTML=`<div class="fcsub">Last 7 days</div>`+foldCards(wr,"fw:").html;paintNewCount("fcPanel");
   const tp=$("fcTips");if(tp&&!tp.childElementCount)tp.innerHTML=FOOD_TIPS.map(([h,b])=>`<div class="fctip"><b>${esc(h)}</b><p>${esc(b)}</p></div>`).join("")}
 function renderFoodTarget(){
   renderGoals();const T=fdTarget();const p=st.profile||{};
@@ -2488,10 +2488,15 @@ $("bmList").addEventListener("click",ev=>{const a=ev.target.closest("[data-bmall
 /* Coach cards fold to their title. A card is "new" until opened: its signature is the advice text without numbers, so it doesn't flash just because a daily average moved. */
 function coachSeen(){try{return JSON.parse(localStorage.getItem("tlog-coach-seen")||"{}")}catch(_){return{}}}
 const coachSig=c=>(c.lvl+"|"+c.title+"|"+String(c.body).replace(/<[^>]+>/g,"").replace(/[\d.,−+%]+/g,"#")).split("").reduce((h,ch)=>(h*31+ch.charCodeAt(0))|0,7).toString(36);
-document.addEventListener("click",ev=>{const h=ev.target.closest("#coachList .chead");if(!h)return;const card=h.closest(".coachcard");const key=card.dataset.ck;st.coachOpen=st.coachOpen||new Set();
+function foldCards(C,pre){const seen=coachSeen();let n=0;const icon={pain:"⚠",warn:"!",tip:"➜",good:"✓"};
+  const html=C.map(c=>{const fw=!pre&&c.title.startsWith("Food: ");const key=fw?"fw:"+c.title.slice(6):pre+c.title;const sig=coachSig(fw?Object.assign({},c,{title:c.title.slice(6)}):c);const isNew=seen[key]!==sig;if(isNew)n++;const open=st.coachOpen&&st.coachOpen.has(key);
+    return `<div class="coachcard c-${c.lvl}${isNew?" cnew":""}${open?" open":""}" data-ck="${esc(key)}" data-sig="${esc(sig)}"><button type="button" class="chead" aria-expanded="${open}"><span class="ci" aria-hidden="true">${icon[c.lvl]}</span><b>${esc(c.title)}</b>${isNew?`<span class="newtag">New</span>`:""}<span class="chev" aria-hidden="true">▾</span></button><div class="cbody"${open?"":" hidden"}><p>${c.body}</p></div></div>`}).join("");
+  return{html,n}}
+function paintNewCount(panel){const pn=$(panel);if(!pn)return;const n=pn.querySelectorAll(".cnew").length;const el=pn.querySelector("[data-newcount]");if(el)el.textContent=n?`${n} new or updated · tap a topic to read it`:"Tap a topic to read it."}
+document.addEventListener("click",ev=>{const h=ev.target.closest(".coachfold .chead");if(!h)return;const card=h.closest(".coachcard");const key=card.dataset.ck;st.coachOpen=st.coachOpen||new Set();
   const open=!card.classList.contains("open");card.classList.toggle("open",open);h.setAttribute("aria-expanded",String(open));card.querySelector(".cbody").hidden=!open;
   if(open){st.coachOpen.add(key);if(card.classList.contains("cnew")){card.classList.remove("cnew");const t=card.querySelector(".newtag");if(t)t.remove();const sn=coachSeen();sn[key]=card.dataset.sig;try{localStorage.setItem("tlog-coach-seen",JSON.stringify(sn))}catch(_){}
-    const n=document.querySelectorAll("#coachList .cnew").length;const cn=$("coachNew");if(cn)cn.textContent=n?`${n} new or updated · tap a topic to read it`:"Tap a topic to read it."}}
+    const pn=card.closest(".panel");if(pn)paintNewCount(pn.id)}}
   else st.coachOpen.delete(key)});
 function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];const add=(lvl,title,body)=>C.push({lvl,title,body});
   const p=st.profile||{};const t=today();const u=unit();
@@ -2539,11 +2544,8 @@ function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];c
   for(const c of weekReview(7)){if(c.title==="Protein low this week"&&C.some(x=>x.title==="Protein is low"))continue;if(c.title==="Log more days"||c.lvl!=="good"||c.title==="Weekly calories on track")add(c.lvl,"Food: "+c.title,c.body)}
   const order={pain:0,warn:1,tip:2,good:3};C.sort((a,b)=>order[a.lvl]-order[b.lvl]);
   const icon={pain:"⚠",warn:"!",tip:"➜",good:"✓"};
-  const cSeen=coachSeen();let nNew=0;
-  const rows=C.map(c=>{const key=c.title.replace(/^(Food: )?/,"$1");const sig=coachSig(c);const isNew=cSeen[key]!==sig;if(isNew)nNew++;const open=st.coachOpen&&st.coachOpen.has(key);
-    return `<div class="coachcard c-${c.lvl}${isNew?" cnew":""}${open?" open":""}" data-ck="${esc(key)}" data-sig="${esc(sig)}"><button type="button" class="chead" aria-expanded="${open}"><span class="ci" aria-hidden="true">${icon[c.lvl]}</span><b>${esc(c.title)}</b>${isNew?`<span class="newtag">New</span>`:""}<span class="chev" aria-hidden="true">▾</span></button><div class="cbody"${open?"":" hidden"}><p>${c.body}</p></div></div>`});
-  const cn=$("coachNew");if(cn)cn.textContent=nNew?`${nNew} new or updated · tap a topic to read it`:"Tap a topic to read it.";
-  box.innerHTML=C.length?rows.join(""):`<div class="empty">Log a few workouts, meals and weigh-ins, and personalised advice will appear here.</div>`}
+  const F=foldCards(C,"");
+  box.innerHTML=C.length?F.html:`<div class="empty">Log a few workouts, meals and weigh-ins, and personalised advice will appear here.</div>`;paintNewCount("coachPanel")}
 function renderBalance(){paintLow();const box=$("balPanel");if(!box)return;const t=today();
   if(!bmr(st.profile)){box.innerHTML=`<div class="bl">Calorie balance</div><div class="bsub">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories in minus calories out for each day.</div>`;return}
   const B=balanceFor(t);const word=n=>n<0?"under what you burned":n>0?"over what you burned":"even";
@@ -2588,7 +2590,9 @@ function go(v){if(!["log","food","progress","library","profile"].includes(v))v="
   for(const a of document.querySelectorAll("nav.tabs a"))a.setAttribute("aria-current",a.dataset.v===v?"page":"false");
   for(const s of document.querySelectorAll("section.view"))s.hidden=s.id!=="v-"+v;
   if(location.hash!=="#"+v)try{history.replaceState(null,"","#"+v)}catch(_){}
-  if(v==="library"&&!was)renderLibrary();if(typeof tmPaint==="function"&&$("timerbar"))tmPaint(true)}
+  if(v==="library"&&!was)renderLibrary();
+  if((v==="progress"||v==="food")&&!was)setTimeout(()=>{const n=[...$("v-"+v).querySelectorAll(".coachfold .cnew")];st.jumped=st.jumped||new Set();const fresh=n.find(x=>!st.jumped.has(x.dataset.ck+x.dataset.sig));
+    if(fresh){for(const x of n)st.jumped.add(x.dataset.ck+x.dataset.sig);fresh.scrollIntoView({behavior:"smooth",block:"center"})}},120);if(typeof tmPaint==="function"&&$("timerbar"))tmPaint(true)}
 window.addEventListener("hashchange",()=>go(location.hash.slice(1)));
 document.querySelector("nav.tabs").addEventListener("click",ev=>{const a=ev.target.closest("a");if(!a)return;ev.preventDefault();go(a.dataset.v);window.scrollTo({top:0})});
 $("unitSel").onchange=async()=>{st.settings.unit=$("unitSel").value;st.ui={};renderAll();await guard(saveSettings,null)};
