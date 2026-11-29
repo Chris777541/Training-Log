@@ -475,8 +475,11 @@ button.sm{padding:6px 10px;font-size:.85rem}
 .fitem>div{min-width:0}.fitem b{display:block;font-weight:600;overflow-wrap:anywhere}.fitem small{color:var(--muted);font-size:.78rem}
 .fqty{display:flex;align-items:center;gap:4px;font-size:.8rem;color:var(--muted)}.fqty input{width:64px;padding:6px}
 .famt{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
-#fdForm.recipe .funitl,#fdForm.recipe .fservrow,#fdForm.recipe .fnumhint,#fdForm.recipe .macro4,#fdForm.recipe #fHint{display:none}
-#fdForm.recipe .famt{grid-template-columns:1fr}
+#fdForm.picked .fservrow,#fdForm.picked .fnumhint,#fdForm.picked .macro4,#fdForm.picked #fHint{display:none}
+#fdForm.picked.shownums .fservrow,#fdForm.picked.shownums .fnumhint{display:grid}#fdForm.picked.shownums .macro4{display:grid}
+.fshownum{display:none;justify-self:start;font-size:.85rem}#fdForm.picked .fshownum{display:inline}
+.ftgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.ftgrid div{background:var(--surface);border-radius:10px;padding:8px 4px;display:grid;justify-items:center;gap:2px}
+.ftgrid b{font-family:var(--display);font-size:1.5rem;line-height:1;font-variant-numeric:tabular-nums}.ftgrid b small{font-size:.8rem;font-weight:600;margin-left:1px}.ftgrid span{font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .fikcal{font-family:var(--display);font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
 .fchart svg{width:100%;height:auto;display:block}
 .fact{display:flex;gap:16px;margin-top:3px}.fact .linkbtn{font-size:.85rem;padding:2px 0}.linkbtn.danger{color:var(--over)}
@@ -582,7 +585,6 @@ button.sm{padding:6px 10px;font-size:.85rem}
         <label>Serving size<input id="fServ" maxlength="40" placeholder="e.g. 1 cup or 1 bar"></label>
         <label>1 serving weighs (g)<input id="fSg" type="number" inputmode="decimal" min="0" step="any" placeholder="from the label"></label>
       </div>
-      <label id="fRecWL" hidden>Whole dish weighs (grams, without the pan)<input id="fRecW" type="number" inputmode="decimal" min="100" step="1"><small class="muted" style="font-weight:400">Weigh it once after baking for the most accurate numbers. Until then it uses an estimate.</small></label>
       <p class="muted fhint fnumhint" style="margin-bottom:-4px"><b>Numbers for 1 serving</b> (as on the label)</p>
       <div class="macro4">
         <label>Calories<input id="fK" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
@@ -590,7 +592,8 @@ button.sm{padding:6px 10px;font-size:.85rem}
         <label>Fat (g)<input id="fF" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
         <label>Protein (g)<input id="fP" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
       </div>
-      <p class="ftot" id="fTot" hidden></p>
+      <div class="ftot" id="fTot" hidden></div>
+      <button class="linkbtn fshownum" type="button" id="fShowNum">Show or change the label numbers</button>
       <p class="muted fhint" id="fHint">Start typing to search your foods and the Canadian Nutrient File (about 5,700 foods from Health Canada)<span class="pwaonly">, or search packaged and brand-name foods online with Open Food Facts</span>. Or enter the numbers for one serving, as they appear on the label. Leave Calories blank and it's worked out from carbs, fat and protein (4, 9 and 4 calories per gram).</p>
       <label class="toggle"><input type="checkbox" id="fSave" checked><span>Save to My foods, so it's quick to add next time</span></label>
       <div class="row"><button class="primary" id="fAdd">Add to breakfast</button><button class="ghost" id="fClear">Clear</button><button class="ghost" id="fDelEd" hidden style="color:var(--over)">Remove</button><span class="status" id="fStatus"></span></div>
@@ -1739,11 +1742,11 @@ $("pfSave").onclick=async()=>{
 const MEALS=[["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snack","Snacks"]];
 const GOALS=[["lose2","Lose about 2 lb (0.9 kg) a week",-1000],["lose1","Lose about 1 lb (0.45 kg) a week",-500],["lose05","Lose about ½ lb (0.23 kg) a week",-250],["maintain","Stay at my current weight",0],["gain","Build muscle with a slow gain",250]];
 /* Built-in recipes: "whole" = the entire dish; each portion is a fraction of it. Nutrition from the Canadian Nutrient File 2015 (Health Canada). */
-const RECIPES=[{key:"r-chicken-casserole",name:"Chicken Casserole (Mary E. Coultes)",yield:"6 servings",grams:1550,
+const RECIPES=[{key:"r-chicken-casserole",name:"Chicken Casserole (Mary E. Coultes)",yield:"6 servings",grams:1550,gml:0.9,
   whole:{k:2021,c:183.6,f:74.8,p:148.8},
   parts:[["1 serving (1/6 of the casserole)",1/6],["1 small serving (1/8)",1/8],["1 large serving (1/4)",1/4],["Half the casserole",1/2],["The whole casserole",1]],
   note:"2 cups cooked chicken, 1 medium onion, 1 cup celery, 3/4 cup grated cheddar, 1 1/2 cups elbow macaroni (dry), 1 tin mushrooms, 1 tin cream of mushroom soup, 1 1/2 cups skim (0%) milk. No French fried onions."},
- {key:"r-cracker-cake",name:"Cracker Cake",yield:"12 servings",grams:1390,
+ {key:"r-cracker-cake",name:"Cracker Cake",yield:"12 servings",grams:1390,gml:0.85,
   whole:{k:3301,c:355.1,f:192.3,p:44.3},
   parts:[["1 serving (1/12 of the cake)",1/12],["1 small serving (1/16)",1/16],["1 large serving (1/8)",1/8],["Quarter of the cake",1/4],["The whole cake",1]],
   note:"500 mL 35% whipping cream, 2 cups skim (0%) milk, 2 boxes vanilla instant pudding mix (102 g each), 1 1/2 sleeves salted soda crackers (about 170 g)."}];
@@ -1773,7 +1776,7 @@ const LABEL_FOODS=[
   {key:"l-pc-bm-chicken-breast",name:"PC Blue Menu chicken breast",serv:"1 chicken breast",g:136,k:110,c:0,f:2,p:23}];
 const labelRef=L=>({name:L.name,builtin:true,per:{k:L.k/L.g*100,c:L.c/L.g*100,f:L.f/L.g*100,p:L.p/L.g*100},m:[[L.serv,L.g]]});
 const recipeW=r=>{const w=Number(((st.settings||{}).recipeWt||{})[r.key]);return w>0?w:r.grams};
-const recipeRef=r=>{const W=recipeW(r);return{name:r.name,recipe:r,W,per:{k:r.whole.k/W*100,c:r.whole.c/W*100,f:r.whole.f/W*100,p:r.whole.p/W*100},m:r.parts.map(([d,fr])=>[d,Math.round(fr*W)])}};
+const recipeRef=r=>{const W=recipeW(r);return{name:r.name,recipe:r,W,gml:r.gml,per:{k:r.whole.k/W*100,c:r.whole.c/W*100,f:r.whole.f/W*100,p:r.whole.p/W*100},m:r.parts.map(([d,fr])=>[d,Math.round(fr*W)])}};
 st.food={};st.foods={};st.fday=null;st.fmeal=null;
 const pendF={},chainF={},pendFd={},chainFd={};
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -1844,11 +1847,10 @@ const CHAIN_NAMES={t:"Tim Hortons",m:"McDonald's"};
 function loadChains(){if(CHAINS||chainLoad)return chainLoad;chainLoad=fetch("chains.json").then(r=>r.ok?r.json():null).then(d=>{CHAINS=d&&Array.isArray(d.f)?d.f.map(r=>({key:r[0],ch:r[1],cat:r[2],name:r[3],serv:r[4],g:r[5],k:r[6],c:r[7],f:r[8],p:r[9],l:(CHAIN_NAMES[r[1]]+" "+r[3]).toLowerCase()})):[];const L=$("fSavedL");if(L&&!L.hidden)renderSavedList();if(document.activeElement===$("fName"))renderSug()}).catch(()=>{CHAINS=[]});return chainLoad}
 const visChains=()=>{const h=hiddenF();return (CHAINS||[]).filter(x=>!h.has("c:"+x.key))};
 const chainSub=x=>`${x.serv}${x.g&&!/g$/.test(x.serv)?` (${x.g} g)`:""} · ${fmtK(x.k)} cal${x.c==null?" · calories only":""}`;
-function pickChain(x){recipeMode(false);st.fsel=x.g?{name:x.name,builtin:true,per:{k:x.k/x.g*100,c:(x.c||0)/x.g*100,f:(x.f||0)/x.g*100,p:(x.p||0)/x.g*100},m:[[x.serv,x.g]]}:{name:x.name,builtin:true,per:{k:0,c:0,f:0,p:0},m:[]};
-  const nm=`${CHAIN_NAMES[x.ch]} ${x.name}`.slice(0,80);$("fName").value=nm;st.fsel.name=nm;$("fSug").hidden=true;$("fRecWL").hidden=true;
+function pickChain(x){st.fsel=x.g?{name:x.name,builtin:true,per:{k:x.k/x.g*100,c:(x.c||0)/x.g*100,f:(x.f||0)/x.g*100,p:(x.p||0)/x.g*100},m:[[x.serv,x.g]]}:{name:x.name,builtin:true,per:{k:0,c:0,f:0,p:0},m:[]};
+  const nm=`${CHAIN_NAMES[x.ch]} ${x.name}`.slice(0,80);$("fName").value=nm;st.fsel.name=nm;$("fSug").hidden=true;
   $("fServ").value=/^\d+(\.\d+)?g$/.test(x.serv)?"1 serving":x.serv;$("fSg").value=x.g||"";$("fK").value=r2(x.k);$("fC").value=x.c!=null?r2(x.c):"";$("fF").value=x.f!=null?r2(x.f):"";$("fP").value=x.p!=null?r2(x.p):"";
-  paintUnits("s");$("fUnit").value="s";$("fQty").value=1;
-  setStatus("fStatus",x.ch==="m"?"From the McDonald's guide you sent (Saudi Arabia menu). It lists calories only, so carbs, fat and protein are blank; add them if you know them.":"From the Tim Hortons Canada nutrition guide (July 2026).");fTotPaint();setTimeout(()=>{$("fQty").focus()},30)}
+  startPicked("s",1,x.ch==="m"?"From the McDonald's guide you sent (Saudi Arabia menu). It lists calories only, so carbs, fat and protein are blank; add them if you know them.":"From the Tim Hortons Canada nutrition guide (July 2026).")}
 function savedEntries(){
   const out=[];for(const r of visRecipes())out.push({id:"r:"+r.key,grp:"Recipes",name:r.name,sub:`${fmtK(r.whole.k*r.parts[0][1])} cal a serving`});
   for(const L of visLabels().slice().sort((a,b)=>a.name.localeCompare(b.name)))out.push({id:"l:"+L.key,grp:"Your foods",name:L.name,sub:`${L.serv} · ${fmtK(L.k)} cal`});
@@ -1912,37 +1914,49 @@ async function offSearch(){const q=$("fName").value.trim().toLowerCase();if(!q||
     st.offQ=q}
   catch(_){toast("Couldn't reach Open Food Facts. Check your connection and try again.",true)}
   finally{st.offBusy=false;renderSug()}}
-/* Amount + unit. The form's numbers are for 1 serving (fServ, weighing fSg grams); each unit says how many servings one of it is. */
+/* Amount + unit. The form's numbers are for 1 serving (fServ, weighing fSg grams); each unit says how many servings one of it is.
+   Picked foods offer grams, cups (250 mL), tablespoons (15 mL) and litres when their density is known, plus a countable serving (1 bagel, 3 slices). */
 const OZ=28.3495;
-function fUnits(extra){const sg=nn($("fSg").value);if(st.fsel&&st.fsel.recipe&&sg)return [{v:"g",label:"grams (g)",short:"g",f:1/sg}];const serv=$("fServ").value.trim();const u=[{v:"s",label:serv?`serving (${serv})`:"serving",short:serv||"serving",f:1}];
-  if(sg){u.push({v:"g",label:"grams (g)",short:"g",f:1/sg},{v:"oz",label:"ounces (oz)",short:"oz",f:OZ/sg})}
-  const r=st.fsel;if(r&&sg)r.m.forEach(([d,g],i)=>{const lab=tidyM(d);if(lab.toLowerCase()===serv.toLowerCase()||/^[\d.]+\s?g$/.test(lab)||Math.abs(g-sg)<0.5)return;u.push({v:"m"+i,label:`${lab} (${Math.round(g)} g)`,short:lab,f:g/sg})});
+const FRAC=t=>{t=t.trim();let m=t.match(/^(\d+)\s+(\d+)\/(\d+)/);if(m)return +m[1]+m[2]/m[3];m=t.match(/^(\d+)\/(\d+)/);if(m)return m[1]/m[2];m=t.match(/^(\d+(?:\.\d+)?)/);return m?+m[1]:1};
+function servMl(serv){const t=String(serv||"").toLowerCase();let m=t.match(/(\d+(?:\.\d+)?)\s*ml\b/);if(m)return +m[1];m=t.match(/(\d+(?:\.\d+)?)\s*l\b/);if(m&&!/ml/.test(t))return m[1]*1000;
+  if(/\bcups?\b/.test(t))return FRAC(t)*250;if(/\btbsp\b|tablespoon/.test(t))return FRAC(t)*15;if(/\btsp\b|teaspoon/.test(t))return FRAC(t)*5;return 0}
+function gPerMl(){const r=st.fsel;if(r&&r.gml)return r.gml;const sg=nn($("fSg").value);const ml=servMl($("fServ").value);if(sg&&ml)return sg/ml;
+  if(r&&r.m)for(const [d,g] of r.m){const ml2=servMl(d);if(ml2&&g)return g/ml2}return 0}
+function fUnits(extra){const sg=nn($("fSg").value);const serv=$("fServ").value.trim();const r=st.fsel;const u=[];
+  if(r){const d=gPerMl();const isG=/^[\d.]+\s?g$/.test(serv);
+    if(!r.recipe&&serv&&!isG&&!servMl(serv))u.push({v:"s",label:serv,short:serv,f:1});
+    if(r.m&&!r.recipe&&sg)r.m.forEach(([dd,g],i)=>{const lab=tidyM(dd);if(lab.toLowerCase()===serv.toLowerCase()||/^[\d.]+\s?g$/.test(lab)||servMl(lab)||Math.abs(g-sg)<0.5)return;u.push({v:"m"+i,label:`${lab}`,short:lab,f:g/sg})});
+    if(sg)u.push({v:"g",label:"grams (g)",short:"g",f:1/sg});
+    if(sg&&d)u.push({v:"cup",label:"cups",short:"cup",f:250*d/sg},{v:"tbsp",label:"tablespoons",short:"tbsp",f:15*d/sg},{v:"L",label:"litres",short:"L",f:1000*d/sg});
+    if(!u.length)u.push({v:"s",label:serv||"serving",short:serv||"serving",f:1})}
+  else{u.push({v:"s",label:serv?`serving (${serv})`:"serving",short:serv||"serving",f:1});
+    if(sg){u.push({v:"g",label:"grams (g)",short:"g",f:1/sg},{v:"oz",label:"ounces (oz)",short:"oz",f:OZ/sg})}}
   if(extra&&!u.some(x=>x.v===extra.v))u.push(extra);return u}
 function paintUnits(keep,extra){const sel=$("fUnit");const cur=keep||sel.value;st.funits=fUnits(extra);
-  sel.innerHTML=st.funits.map(x=>`<option value="${x.v}">${esc(x.label)}</option>`).join("");sel.value=st.funits.some(x=>x.v===cur)?cur:"s"}
+  sel.innerHTML=st.funits.map(x=>`<option value="${x.v}">${esc(x.label)}</option>`).join("");sel.value=st.funits.some(x=>x.v===cur)?cur:st.funits[0].v}
 const curUnit=()=>(st.funits||[]).find(x=>x.v===$("fUnit").value)||{v:"s",short:"serving",f:1};
 function setServing(serv,sg,per){ // per = values per 100 g
   $("fServ").value=String(serv).slice(0,40);$("fSg").value=sg?r2(Math.round(sg*10)/10):"";const x=(sg||100)/100;
   $("fK").value=Math.round(per.k*x);$("fC").value=r2(Math.round(per.c*x*10)/10);$("fF").value=r2(Math.round(per.f*x*10)/10);$("fP").value=r2(Math.round(per.p*x*10)/10)}
-function recipeMode(on){$("fdForm").classList.toggle("recipe",!!on);$("fQtyL").textContent=on?"Grams eaten":"Amount eaten";$("fQty").placeholder=on?"e.g. 250":""}
-function pickRef(ref,label){recipeMode(ref.recipe);st.fsel=ref;$("fName").value=ref.name.slice(0,80);$("fSug").hidden=true;$("fRecWL").hidden=!ref.recipe;
+function pickedMode(on){$("fdForm").classList.toggle("picked",!!on);$("fdForm").classList.remove("shownums");$("fQtyL").textContent=on?"How much you ate":"Amount eaten"}
+function recipeMode(on){pickedMode(on)}
+function startPicked(unit,amt,msg){paintUnits(unit);$("fQty").value=amt;st.fprevU=$("fUnit").value;pickedMode(true);setStatus("fStatus",msg);fTotPaint();setTimeout(()=>{$("fQty").focus();$("fQty").select&&$("fQty").select()},30)}
+function pickRef(ref,label){st.fsel=ref;$("fName").value=ref.name.slice(0,80);$("fSug").hidden=true;
   let unit="s",amt=1;
-  if(ref.recipe){setServing("100 g",100,ref.per);$("fRecW").value=ref.W;unit="g";amt=""}
-  else if(ref.builtin){const [d,g]=ref.m[0];setServing(d,g,ref.per)}
-  else{setServing("100 g",100,ref.per);if(ref.m.length){unit="m0"}else{unit="g";amt=100}}
-  paintUnits(unit);$("fUnit").value=unit;$("fQty").value=amt;
-  setStatus("fStatus",ref.recipe?`Weigh your plate (or bowl, then subtract the empty bowl) and enter the grams. Whole ${ref.recipe.name.toLowerCase().includes("cake")?"cake":"casserole"}: about ${fmtK(ref.recipe.whole.k)} calories in ${fmtK(ref.W)} g.`:`From ${label}. Enter how much you ate in any unit; the totals adjust as you type.`);
-  fTotPaint();setTimeout(()=>{$("fQty").focus();$("fQty").select&&$("fQty").select()},30)}
+  if(ref.recipe){setServing("100 g",100,ref.per);unit="g";amt=""}
+  else if(ref.builtin){const [d,g]=ref.m[0];setServing(d,g,ref.per);if(servMl(d)){unit="g";amt=Math.round(g)}}
+  else{setServing("100 g",100,ref.per);unit="g";amt=100;const cm=ref.m.findIndex(([d])=>!servMl(d)&&!/^[\d.]+\s?g$/.test(tidyM(d)));if(cm>=0){unit="m"+cm;amt=1}}
+  startPicked(unit,amt,ref.recipe?"Type the grams on your plate, or switch to cups or tablespoons.":`From ${label}. Type how much you ate; the totals below update as you type.`)}
 function fTotPaint(){const a=nn($("fQty").value);const u=curUnit();const q=a*u.f;const c=nn($("fC").value),f=nn($("fF").value),p=nn($("fP").value);let k=nn($("fK").value)||Math.round(c*4+f*9+p*4);
   const el=$("fTot");if(!k){el.hidden=true;return}el.hidden=false;
-  if(!a){el.innerHTML=`Enter the amount you ate to see the totals.`;return}
-  el.innerHTML=`You'll log <b>${fmtK(k*q)} calories</b>${c||f||p?` · carbs ${g1(c*q)} g · fat ${g1(f*q)} g · protein ${g1(p*q)} g`:""} <span class="muted">(${esc(amtTxt(a,u.v,u.short))})</span>`}
-function amtTxt(a,v,short){a=g1(a);return v==="g"?`${a} g`:v==="oz"?`${a} oz`:`${a} × ${short}`}
-function fillFood(k){const f=st.foods[k];if(!f)return;st.fsel=null;recipeMode(false);$("fRecWL").hidden=true;
+  if(!a){el.innerHTML=`Type how much you ate to see the calories, carbs, fat and protein.`;return}
+  el.innerHTML=`<div><b>${esc(amtTxt(a,u.v,u.short))}</b> works out to:</div><div class="ftgrid"><div><b>${fmtK(k*q)}</b><span>Calories</span></div><div><b>${c||f||p?g1(c*q)+"<small>g</small>":"—"}</b><span>Carbs</span></div><div><b>${c||f||p?g1(f*q)+"<small>g</small>":"—"}</b><span>Fat</span></div><div><b>${c||f||p?g1(p*q)+"<small>g</small>":"—"}</b><span>Protein</span></div></div>`}
+function amtTxt(a,v,short){a=g1(a);return v==="g"?`${a} g`:v==="oz"?`${a} oz`:v==="cup"?`${a} cup${a==1?"":"s"}`:v==="tbsp"?`${a} tbsp`:v==="L"?`${a} L`:`${a} × ${short}`}
+function fillFood(k){const f=st.foods[k];if(!f)return;st.fsel={name:f.name,saved:true,m:[]};
   $("fName").value=f.name;$("fServ").value=f.serv||"";$("fSg").value=f.sg||"";$("fQty").value=1;
   $("fK").value=f.kcal?r2(f.kcal):"";$("fC").value=f.c?r2(f.c):"";$("fF").value=f.f?r2(f.f):"";$("fP").value=f.p?r2(f.p):"";
-  paintUnits("s");$("fSug").hidden=true;setStatus("fStatus",f.sg?"Filled in from My foods. Enter how much you ate in any unit.":"Filled in from My foods. Add what 1 serving weighs to log it in grams or ounces too.");fTotPaint()}
-function clearFoodForm(){st.fsel=null;recipeMode(false);$("fRecWL").hidden=true;for(const id of ["fName","fServ","fSg","fK","fC","fF","fP"])$(id).value="";$("fQty").value=1;paintUnits("s");$("fSug").hidden=true;fTotPaint()}
+  $("fSug").hidden=true;startPicked(servMl(f.serv)&&f.sg?"g":"s",servMl(f.serv)&&f.sg?Math.round(f.sg):1,"From My foods. Type how much you ate; the totals below update as you type.")}
+function clearFoodForm(){st.fsel=null;recipeMode(false);for(const id of ["fName","fServ","fSg","fK","fC","fF","fP"])$(id).value="";$("fQty").value=1;paintUnits("s");$("fSug").hidden=true;fTotPaint()}
 function addFood(){
   if(!canEdit())return;const name=$("fName").value.trim().replace(/\s+/g," ");
   if(!name){setStatus("fStatus","Type what you ate.",true);$("fName").focus();return}
@@ -2020,17 +2034,14 @@ function startEdit(id){const it=fdItems(st.fday).find(i=>i.id===id);if(!it||!can
 function removeItem(date,id){const day=st.food[date];const it=day&&day.items.find(i=>i.id===id);if(!it)return;day.items=day.items.filter(i=>i.id!==id);persistFoodDay(date);
   if(st.fedit&&st.fedit.id===id){st.fedit=null;st.fmeal=defMeal();clearFoodForm();setStatus("fStatus","")}st.confirm=null;renderFood();toast(`${it.name} removed`)}
 $("fDelEd").onclick=()=>{if(!st.fedit||!canEdit())return;if(st.confirm!=="f:"+st.fedit.id){st.confirm="f:"+st.fedit.id;renderFood();return}removeItem(st.fedit.date,st.fedit.id)};
-$("fName").addEventListener("input",()=>{if(st.fsel){st.fsel=null;recipeMode(false);$("fRecWL").hidden=true;paintUnits()}renderSug()});
+$("fName").addEventListener("input",()=>{if(st.fsel){st.fsel=null;recipeMode(false);paintUnits()}renderSug()});
 $("fName").addEventListener("focus",()=>{loadCNF()});
 $("fUnit").onchange=()=>{const was=st.fprevU||"s";const a=nn($("fQty").value);const o=(st.funits||[]).find(x=>x.v===was),n=curUnit();
   if(a&&o&&n&&o.v!==n.v){const v=a*o.f/n.f;$("fQty").value=n.v==="g"?Math.round(v):r2(Math.round(v*100)/100)}st.fprevU=n.v;fTotPaint()};
 $("fUnit").addEventListener("focus",()=>{st.fprevU=$("fUnit").value});
 paintUnits("s");st.fprevU="s";
 for(const id of ["fSg","fServ"])$(id).addEventListener("input",()=>{paintUnits();fTotPaint()});
-$("fRecW").addEventListener("change",async()=>{const r=st.fsel&&st.fsel.recipe;const w=nn($("fRecW").value);if(!r)return;if(w<100){$("fRecW").value=recipeW(r);return}
-  st.settings.recipeWt=Object.assign({},st.settings.recipeWt,{[r.key]:Math.round(w)});const keepU=$("fUnit").value,a=$("fQty").value;
-  const ref=recipeRef(r);st.fsel=ref;setServing("100 g",100,ref.per);paintUnits(keepU);$("fQty").value=a;fTotPaint();
-  setStatus("fStatus",`Saved: the whole dish weighs ${fmtK(w)} g. Numbers updated.`);renderFoodQuick();await guard(saveSettings,null)});
+$("fShowNum").onclick=()=>{$("fdForm").classList.toggle("shownums")};
 for(const id of ["fQty","fK","fC","fF","fP","fServ"])$(id).addEventListener("input",fTotPaint);
 $("fName").addEventListener("keydown",ev=>{if(ev.key==="Escape")$("fSug").hidden=true});
 for(const id of ["fK","fC","fF","fP","fQty","fServ","fSg"])$(id).addEventListener("keydown",ev=>{if(ev.key==="Enter")addFood()});
