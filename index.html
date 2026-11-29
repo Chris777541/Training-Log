@@ -891,7 +891,7 @@ const PARTS=[
 const PARTCOLOR=Object.fromEntries(PARTS);
 const LIB={
  "Chest":["Bench press","Incline bench press","Incline dumbbell press","Dumbbell bench press","Cable chest fly","Pec deck","Push-up","Chest dip"],
- "Back":["Deadlift","Barbell row","Lat pulldown","Pull-up","Seated cable row","One-arm dumbbell row","T-bar row","Face pull"],
+ "Back":["Deadlift","Barbell row","Lat pulldown","Lat pulldown, machine","Pull-up","Seated cable row","One-arm dumbbell row","T-bar row","Face pull"],
  "Shoulders":["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Front raise","Rear delt fly","Upright row","Shrug"],
  "Biceps":["Barbell curl","Dumbbell curl","Hammer curl","Preacher curl","Cable curl","Incline dumbbell curl"],
  "Triceps":["Triceps pushdown","Overhead triceps extension","Skull crusher","Close-grip bench press","Triceps dip","Triceps kickback"],
@@ -901,7 +901,7 @@ const LIB={
  "Calves":["Standing calf raise","Seated calf raise"],
  "Core":["Plank","Side plank","Hanging leg raise","Cable crunch","Ab wheel rollout","Russian twist","Dead bug"],
  "Full body":["Kettlebell swing","Power clean","Thruster","Farmer's carry","Burpee"],
- "Cardio":["Incline walk","Treadmill run","Stationary bike","Rowing machine","Elliptical","Stair climber","Jump rope","Interval session","Outdoor walk","Outdoor run","Swimming"]};
+ "Cardio":["Treadmill walk","Incline walk","Treadmill run","Stationary bike","Recumbent bike","Rowing machine","Elliptical","Stair climber","Step mill","Jump rope","Interval session","Outdoor walk","Outdoor run","Outdoor cycling","Swimming"]};
 const TIMED=new Set(["Plank","Side plank","Farmer's carry"]);
 const TARGETS=["3–5","4–6","5–8","6–8","6–10","8–10","8–12","10–12","10–15","12–15","15–20"];
 const TIME_TARGETS=["20 sec","30 sec","45 sec","60 sec","90 sec"];
@@ -1172,6 +1172,10 @@ const CARDIO_LV={
  "Outdoor walk":{def:"moderate",l:[["light",3.0,"2.5 mph, easy"],["moderate",4.3,"3.5 mph, brisk"],["hard",5.0,"4 mph, very brisk"],["vhard",7.0,"4.5 mph, fast as you can walk"]]},
  "Treadmill run":{def:"moderate",l:[["light",7.0,"jogging"],["moderate",8.3,"5 mph (12 min/mile)"],["hard",9.8,"6 mph (10 min/mile)"],["vhard",11.0,"7 mph (8.5 min/mile)"]]},
  "Outdoor run":{def:"moderate",l:[["light",7.0,"jogging"],["moderate",8.3,"5 mph (12 min/mile)"],["hard",9.8,"6 mph (10 min/mile)"],["vhard",11.0,"7 mph (8.5 min/mile)"]]},
+ "Treadmill walk":{def:"moderate",l:[["light",3.0,"2.5 mph, easy"],["moderate",4.3,"3.5 mph, brisk"],["hard",5.0,"4 mph, very brisk"],["vhard",7.0,"4.5 mph, fast as you can walk"]]},
+ "Recumbent bike":{def:"moderate",l:[["light",3.5,"30–50 watts"],["moderate",6.8,"90–100 watts"],["hard",8.8,"101–160 watts"],["vhard",11.0,"161–200 watts"]]},
+ "Step mill":{def:"hard",l:[["hard",9.3,"general"]]},
+ "Outdoor cycling":{def:"moderate",l:[["light",4.0,"leisurely, under 10 mph"],["moderate",6.8,"10–11.9 mph"],["hard",8.0,"12–13.9 mph"],["vhard",10.0,"14–15.9 mph"]]},
  "Swimming":{def:"moderate",l:[["moderate",5.8,"freestyle laps, slow"],["hard",9.8,"freestyle laps, fast"]]}};
 const GENERIC_LV={def:"moderate",l:[["light",3.0,"general"],["moderate",4.5,"general"],["hard",7.0,"general"],["vhard",9.0,"general"]]};
 const cardioLv=e=>CARDIO_LV[e.exercise]||GENERIC_LV;
@@ -1684,6 +1688,7 @@ async function loadEx(){try{const r=await fetch("exercises.json");if(!r.ok)throw
 function loadJSON(cache,key,url){if(!cache[key])cache[key]=fetch(url).then(r=>r.ok?r.json():{}).catch(()=>({}));return cache[key]}
 function listWords(a){a=a.map(mn);return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]}
 function describe(e){
+  if(e.cat==="cardio")return (e.d||"Cardio exercise.")+(e.pm.length?` It mainly works your ${listWords(e.pm)}${e.sm.length?`, with help from your ${listWords(e.sm)}`:""}.`:"")+" Pick a level of effort in your log and the app estimates calories burned.";
   let s=e.me==="compound"?"A compound ":e.me==="isolation"?"An isolation ":"";
   s+=e.fo==="static"?"hold":e.fo?e.fo+" exercise":"exercise";if(!e.me)s=(/^[aeiou]/i.test(s)?"An ":"A ")+s;
   if(e.eq&&EQS[e.eq])s+=` using ${EQS[e.eq]}`;
@@ -1722,12 +1727,13 @@ function libAll(){
 }
 function libMatches(){
   const q=$("lQ").value.trim().toLowerCase(),mu=$("lMus").value,eq=$("lEq").value;const words=q.split(/\s+/).filter(Boolean);
-  return libAll().filter(e=>(!mu||e.pm.includes(mu)||e.sm.includes(mu))&&(!eq||e.eq===eq)&&words.every(w=>(e.n+" "+(e.o||"")+" "+e.pm.map(mn).join(" ")+" "+e.sm.map(mn).join(" ")+" "+(e.eq||"")+" "+e.p).toLowerCase().includes(w)))
-    .sort((a,b)=>{const ap=mu&&!a.pm.includes(mu)?1:0,bp=mu&&!b.pm.includes(mu)?1:0;if(ap!==bp)return ap-bp;const ac=COMMON.has(a.n)?0:1,bc=COMMON.has(b.n)?0:1;if(ac!==bc)return ac-bc;return a.n.localeCompare(b.n)});
+  const card=mu==="@cardio";
+  return libAll().filter(e=>(!mu||(card?e.p==="Cardio":(e.pm.includes(mu)||e.sm.includes(mu))))&&(!eq||e.eq===eq)&&words.every(w=>(e.n+" "+(e.o||"")+" "+e.pm.map(mn).join(" ")+" "+e.sm.map(mn).join(" ")+" "+(e.eq||"")+" "+e.p).toLowerCase().includes(w)))
+    .sort((a,b)=>{const ap=mu&&!card&&!a.pm.includes(mu)?1:0,bp=mu&&!card&&!b.pm.includes(mu)?1:0;if(ap!==bp)return ap-bp;const ac=COMMON.has(a.n)?0:1,bc=COMMON.has(b.n)?0:1;if(ac!==bc)return ac-bc;return a.n.localeCompare(b.n)});
 }
 function fillLibFilters(){
   if($("lMus").options.length)return;
-  $("lMus").innerHTML=`<option value="">All muscles</option>`+Object.keys(MUS).sort((a,b)=>mn(a).localeCompare(mn(b))).map(m=>`<option value="${esc(m)}">${esc(cap(mn(m)))}</option>`).join("");
+  $("lMus").innerHTML=`<option value="">All muscles</option><option value="@cardio">Cardio</option>`+Object.keys(MUS).sort((a,b)=>mn(a).localeCompare(mn(b))).map(m=>`<option value="${esc(m)}">${esc(cap(mn(m)))}</option>`).join("");
   $("lEq").innerHTML=`<option value="">Any equipment</option>`+Object.keys(EQS).map(q=>`<option value="${esc(q)}">${esc(cap(eqName(q)))}</option>`).join("");
 }
 function renderLibrary(){
@@ -1771,10 +1777,11 @@ async function openDetail(name){
     h+=`<figure class="photo"><div class="ph" id="shPhoto">${e.nf?`<span class="muted">Loading photos…</span>`:`<span class="muted">No photo available for this exercise.</span>`}</div>${e.nf?`<figcaption><span>${e.nf>1?"Start":"Position"}</span><span>${e.nf>1?"Finish":""}</span></figcaption>`:""}</figure>`;
     h+=`<section><h3>What it does</h3><p>${esc(describe(e))}</p></section>`;
     h+=`<section><h3>Muscles worked</h3><div class="mmap">${muscleMap(e.pm,e.sm)}</div><div class="legend mlegend"><span><i style="background:var(--m-pri)"></i>Main: ${esc(cap(listWords(e.pm))||"none listed")}</span>${e.sm.length?`<span><i style="background:var(--m-sec)"></i>Also works: ${esc(cap(listWords(e.sm)))}</span>`:""}</div></section>`;
-    h+=`<dl class="facts">${fact("Equipment",e.eq?cap(eqName(e.eq)):"None listed")}${fact("Type",e.me?cap(e.me):"—")}${fact("Movement",e.fo?cap(e.fo):"—")}${fact("Level",e.lv?cap(e.lv):"—")}</dl>`;
+    h+=`<dl class="facts">${fact("Equipment",e.eq?cap(eqName(e.eq)):"None listed")}${e.cat==="cardio"?fact("Type","Cardio"):fact("Type",e.me?cap(e.me):"—")+fact("Movement",e.fo?cap(e.fo):"—")}${fact("Level",e.lv?cap(e.lv):"—")}</dl>`;
+    if(e.cat==="cardio"&&e.id==="Cardio_Swimming")h=h.replace(/<figcaption>.*?<\/figcaption>/,"");
     h+=`<section><h3>How to do it</h3><ol class="steps">${e.st.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></section>`;
   }else h+=`<p class="muted">There's no photo or step-by-step guide for this exercise in the library yet.</p>`;
-  h+=`<div class="shact"><button class="primary" id="shAdd">Add to ${st.day===today()?"today's":"this day's"} workout</button></div>${e?`<p class="credit muted">Photos and instructions: Free Exercise DB (public domain).</p>`:""}`;
+  h+=`<div class="shact"><button class="primary" id="shAdd">Add to ${st.day===today()?"today's":"this day's"} workout</button></div>${e?`<p class="credit muted">${e.id==="Cardio_Swimming"?"Illustration drawn for this app.":"Photos: Free Exercise DB (public domain)."}${e.cat==="cardio"||e.id==="Machine_Lat_Pulldown"?"":" Instructions: Free Exercise DB."}</p>`:""}`;
   $("shBody").innerHTML=h;$("sheet").hidden=false;document.body.style.overflow="hidden";$("shBody").scrollTop=0;$("shClose").focus();
   $("shAdd").onclick=async()=>{if(!canEdit())return;closeDetail();const x=await addExercise(part,name);renderAll();persist(x.id);go("log");toast(`Added ${name}`);
     setTimeout(()=>{const el=document.querySelector(`[data-id="${CSS.escape(x.id)}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},50)};
@@ -2553,8 +2560,15 @@ function go(v){if(!["log","food","progress","library","profile"].includes(v))v="
 window.addEventListener("hashchange",()=>go(location.hash.slice(1)));
 document.querySelector("nav.tabs").addEventListener("click",ev=>{const a=ev.target.closest("a");if(!a)return;ev.preventDefault();go(a.dataset.v);window.scrollTo({top:0})});
 $("unitSel").onchange=async()=>{st.settings.unit=$("unitSel").value;st.ui={};renderAll();await guard(saveSettings,null)};
+/* A custom exercise that now has a built-in twin (same words, any order or case) moves into the library: drop it from "My exercises" and rename its log entries to the built-in name. */
+const nameKey=n=>String(n||"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(Boolean).sort().join(" ");
+function migrateBuiltins(){if(st.ro||!ready.settings||!ready.log)return;const B={};for(const[p] of PARTS)for(const n of (LIB[p]||[]))B[nameKey(n)]=n;
+  const c=st.settings.custom||{};let ch=false;
+  for(const p of Object.keys(c)){const keep=(c[p]||[]).filter(n=>!B[nameKey(n)]||LIB[p]&&LIB[p].includes(n)&&false);if(keep.length!==(c[p]||[]).length){c[p]=keep;ch=true}}
+  if(ch)guard(saveSettings,null);
+  for(const e of st.log){const b=B[nameKey(e.exercise)];if(b&&b!==e.exercise){e.exercise=b;e.part=partOf(b);persist(e.id)}}}
 function renderAll(){
-  maybeSeed();
+  maybeSeed();migrateBuiltins();
   $("unitSel").value=unit();
   renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();renderInOut();renderBodyForm();renderBodyCharts();renderCoachPanel();paintDayNote();
 }
