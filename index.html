@@ -414,6 +414,7 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .gsends{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);font-weight:600}
 .calexp{display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:var(--sunk);font-size:.82rem;line-height:1.45}
 .calexp b{display:block;font-size:.85rem}.calexp span{color:var(--muted)}
+.pexl{margin-top:-2px}
 .fdone{display:grid;gap:10px;padding:12px;border-radius:14px;border:2px solid}
 .fdone.is-on{background:color-mix(in srgb,#16A34A 14%,var(--surface));border-color:#16A34A}.fdone.is-off{background:color-mix(in srgb,#64748B 14%,var(--surface));border-color:#64748B}
 .fdone b{display:block;font-size:1rem}.fdone span{font-size:.82rem;color:var(--fg);opacity:.85;font-weight:500}
@@ -735,7 +736,10 @@ button.ghost{font-weight:800}
     <div class="panel">
       <div class="spread">
         <h2>Lift progress</h2>
-        <label style="min-width:200px;flex:1;max-width:320px">Exercise<select id="pEx"></select></label>
+        <div class="pexbox" style="min-width:200px;flex:1;max-width:360px;display:grid;gap:6px">
+          <label>Find an exercise<input id="pExQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Type, e.g. bench"></label>
+          <div id="pExL" class="fsug pexl" hidden></div>
+          <label>Or choose from the list<select id="pEx"></select></label></div>
       </div>
       <div class="stats" id="pStats"></div>
       <div class="chart" id="pChart"></div>
@@ -1505,6 +1509,14 @@ function renderProgress(){
   $("cardioTable").innerHTML=cs.length?`<table><thead><tr><th>Activity</th><th class="n">Sessions</th><th class="n">Minutes</th><th class="n">Km</th><th>Last done</th></tr></thead><tbody>${cs.map(c=>`<tr><td class="wrapcell">${esc(c.name)}</td><td class="n">${c.n}</td><td class="n">${c.min}</td><td class="n">${c.km?fmtW(c.km):"—"}</td><td>${short(c.last)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">No cardio logged yet.</div>`;
 }
 $("pEx").onchange=()=>{st.pickedEx=$("pEx").value;renderProgress()};
+function renderPexList(){const q=$("pExQ").value.trim().toLowerCase();const L=$("pExL");const ws=q.split(/\s+/).filter(Boolean);
+  const lifts=liftStats();if(!ws.length||!lifts.length){L.hidden=true;return}
+  const m=lifts.filter(l=>ws.every(w=>l.name.toLowerCase().includes(w))).sort((a,b)=>(b.name.toLowerCase().startsWith(ws[0]))-(a.name.toLowerCase().startsWith(ws[0]))||a.name.localeCompare(b.name)).slice(0,10);
+  L.innerHTML=m.length?m.map(l=>`<button type="button" data-pex="${esc(l.name)}"><span>${esc(l.name)}</span><small>last ${esc(short(l.latest.date))}</small></button>`).join(""):`<div class="fsrc">No logged exercise matches "${esc(q)}"</div>`;L.hidden=false}
+$("pExQ").addEventListener("input",renderPexList);$("pExQ").addEventListener("focus",renderPexList);
+$("pExQ").addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();const f=$("pExL").querySelector("[data-pex]");if(f)f.click()}if(ev.key==="Escape")$("pExL").hidden=true});
+$("pExL").addEventListener("click",ev=>{const b=ev.target.closest("[data-pex]");if(!b)return;st.pickedEx=b.dataset.pex;$("pExQ").value="";$("pExL").hidden=true;$("pExQ").blur();renderProgress()});
+document.addEventListener("click",ev=>{const L=$("pExL");if(L&&!L.hidden&&ev.target.isConnected&&!ev.target.closest(".pexbox"))L.hidden=true});
 $("v-progress").addEventListener("click",ev=>{const ka=ev.target.closest("[data-kall]");if(ka){st.kAll=!st.kAll;renderCharts();return}const dv=ev.target.closest("[data-dv]");if(dv){st.dView=dv.dataset.dv;renderDailyChart();return}const dr=ev.target.closest("[data-dr]");if(dr){st.dRange=Number(dr.dataset.dr);renderDailyChart();return}if(ev.target.closest("[data-dall]")){st.dAll=!st.dAll;renderDailyChart();return}const kv=ev.target.closest("[data-kv]");if(kv){st.kView=kv.dataset.kv;renderCharts();return}const io=ev.target.closest("[data-io]");if(io){st.ioView=io.dataset.io;renderInOut();return}const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go);window.scrollTo({top:0})}});
 function niceStep(r){if(r<=0)return 5;const p=Math.pow(10,Math.floor(Math.log10(r)));const f=r/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
 function drawChart(s){
