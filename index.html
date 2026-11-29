@@ -454,9 +454,12 @@ nav.tabs a[data-v="food"]{color:#9A6B00}nav.tabs a[data-v="food"][aria-current="
 @media (max-width:440px){.macro4{grid-template-columns:repeat(2,1fr)}}
 .fhint{margin:0;font-size:.8rem}
 .fsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.fbig{background:var(--sunk);border-radius:12px;padding:10px 12px;display:grid;min-width:0}
-.fbig b{font-family:var(--display);font-size:2rem;line-height:1.05;font-variant-numeric:tabular-nums}
-.fbig span{font-size:.78rem;color:var(--muted)}.fbig.over b{color:var(--over)}
+.fbig{background:linear-gradient(135deg,#F59E0B,#EA580C);color:#fff;border-radius:18px;padding:16px 10px;display:grid;justify-items:center;text-align:center;gap:4px;min-width:0;box-shadow:0 8px 20px rgba(234,88,12,.32)}
+.fbig b{font-family:var(--display);font-size:2.6rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.fbig span{font-size:.8rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#fff;opacity:.95}
+.fbig.fb-left{background:linear-gradient(135deg,#22C55E,#0E9F6E);box-shadow:0 8px 20px rgba(14,159,110,.32)}
+.fbig.fb-over{background:linear-gradient(135deg,#EF4444,#B91C1C);box-shadow:0 8px 20px rgba(185,28,28,.35)}
+.fbig.fb-target{background:linear-gradient(135deg,#6366F1,#2563EB);box-shadow:0 8px 20px rgba(37,99,235,.32)}
 .fbar{height:12px;border-radius:999px;background:var(--sunk);overflow:hidden}
 .fbar i{display:block;height:100%;background:var(--g-food);border-radius:999px}
 .fbar.over i{background:linear-gradient(90deg,#F2A900,#E2531F)}
@@ -493,7 +496,7 @@ button.sm{padding:6px 10px;font-size:.85rem}
 .frow>div{min-width:0}.frow b{overflow-wrap:anywhere}.frow small{display:block;color:var(--muted);font-size:.78rem}
 .fbtns{display:flex;gap:4px}
 .fgoal{display:grid;gap:6px}
-@media (max-width:440px){.fbig b{font-size:1.55rem}.fbig{padding:8px 10px}}
+@media (max-width:440px){.fbig b{font-size:2rem}.fbig{padding:14px 6px}.fbig span{font-size:.68rem}}
 </style>
 </head>
 <body>
@@ -1819,7 +1822,7 @@ function renderFood(){
 function renderFoodSum(){
   const T=fdTarget(),x=fdTot(st.fday);let h="";
   if(T){const left=T.kcal-x.kcal;const over=left<0;
-    h+=`<div class="fsum"><div class="fbig"><b>${fmtK(x.kcal)}</b><span>Calories eaten</span></div><div class="fbig"><b>${fmtK(T.kcal)}</b><span>Your daily target</span></div><div class="fbig${over?" over":""}"><b>${fmtK(Math.abs(left))}</b><span>${over?"Over target":"Left to eat"}</span></div></div>
+    h+=`<div class="fsum"><div class="fbig fb-eat"><b>${fmtK(x.kcal)}</b><span>Calories eaten</span></div><div class="fbig ${over?"fb-over":"fb-left"}"><b>${fmtK(Math.abs(left))}</b><span>${over?"Over target":"Left to eat"}</span></div><div class="fbig fb-target"><b>${fmtK(T.kcal)}</b><span>Your daily target</span></div></div>
       <div class="fbar${over?" over":""}" role="img" aria-label="${Math.round(x.kcal/T.kcal*100)}% of your daily target"><i style="width:${Math.min(100,x.kcal/T.kcal*100)}%"></i></div>`}
   else h+=`<div class="fsum"><div class="fbig"><b>${fmtK(x.kcal)}</b><span>Calories eaten</span></div></div><p class="muted" style="margin:0;font-size:.85rem">Add your age, sex, weight and activity on the <a href="#profile" data-go="profile">Profile</a> tab to see how much you should eat each day.</p>`;
   const kc=x.c*4,kf=x.f*9,kp=x.p*4,km=kc+kf+kp;const pc=v=>km?Math.round(v/km*100):0;
