@@ -436,7 +436,19 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .coachfold .newtag{font-size:.7rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;background:#FDE047;color:#111827;padding:3px 8px;border-radius:99px}
 .coachfold .cnew{animation:cflash 1.4s ease-in-out infinite;box-shadow:0 0 0 3px #FDE047}
 @keyframes cflash{0%,100%{box-shadow:0 0 0 3px #FDE047,0 0 0 0 rgba(253,224,71,.6)}50%{box-shadow:0 0 0 3px #FDE047,0 0 18px 6px rgba(253,224,71,.75)}}
-@media (prefers-reduced-motion:reduce){.coachfold .cnew{animation:none}}
+/* Electric border on unread coach notes: a fast-spinning spark ring that flickers; removed with .cnew once read. */
+@property --zap{syntax:"<angle>";inherits:false;initial-value:0deg}
+.coachfold .coachcard{position:relative}
+.coachfold .cnew::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:4px;pointer-events:none;z-index:2;
+  background:conic-gradient(from var(--zap),transparent 0deg,#FDE047 14deg,#fff 20deg,#22D3EE 28deg,transparent 46deg,transparent 110deg,#A5F3FC 124deg,#fff 130deg,#FDE047 138deg,transparent 156deg,transparent 220deg,#FDE047 232deg,#fff 238deg,#22D3EE 246deg,transparent 262deg,transparent 300deg,#fff 312deg,#FDE047 318deg,transparent 334deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:zapspin 1.1s linear infinite,zapflick 1.7s steps(1) infinite;filter:drop-shadow(0 0 4px #FDE047) drop-shadow(0 0 8px #22D3EE)}
+.coachfold .cnew .chead{position:relative;z-index:3}
+@keyframes zapspin{to{--zap:360deg}}
+@keyframes zapflick{0%{opacity:1}8%{opacity:.35}10%{opacity:1}31%{opacity:.6}33%{opacity:1}57%{opacity:.25}58%{opacity:1}60%{opacity:.7}62%{opacity:1}100%{opacity:1}}
+.coachfold .cnew .newtag{animation:zaptag 1.7s steps(1) infinite}
+@keyframes zaptag{0%,100%{box-shadow:0 0 6px 1px #FDE047}9%{box-shadow:0 0 14px 4px #22D3EE}11%{box-shadow:0 0 6px 1px #FDE047}56%{box-shadow:0 0 16px 5px #fff}59%{box-shadow:0 0 6px 1px #FDE047}}
+@media (prefers-reduced-motion:reduce){.coachfold .cnew,.coachfold .cnew::before,.coachfold .cnew .newtag{animation:none}}
 .qrecent{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.qrecent:empty{display:none}
 .qrl{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;color:var(--muted)}
 .qrc{min-height:38px;font-weight:700;font-size:.88rem}.qrc[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
