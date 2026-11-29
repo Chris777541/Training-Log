@@ -418,6 +418,12 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .fdone{display:grid;gap:10px;padding:12px;border-radius:14px;border:2px solid}
 .fdone.is-on{background:color-mix(in srgb,#16A34A 14%,var(--surface));border-color:#16A34A}.fdone.is-off{background:color-mix(in srgb,#64748B 14%,var(--surface));border-color:#64748B}
 .fdone b{display:block;font-size:1rem}.fdone span{font-size:.82rem;color:var(--fg);opacity:.85;font-weight:500}
+.coachlist{display:grid;gap:10px}
+.coachcard{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:12px 14px;border-radius:14px;color:#fff;align-items:start}
+.coachcard b{display:block;font-size:1.05rem;font-weight:800;color:#fff}.coachcard p{margin:4px 0 0;font-size:.88rem;line-height:1.5;color:#fff;opacity:.95;font-weight:500}.coachcard p b{display:inline;font-size:inherit}
+.coachcard .ci{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);font-weight:900;font-size:1.1rem}
+.c-pain{background:linear-gradient(150deg,#B91C1C,#7F1D1D)}.c-warn{background:linear-gradient(150deg,#C2410C,#7C2D12)}.c-tip{background:linear-gradient(150deg,#1D4ED8,#1E3A8A)}.c-good{background:linear-gradient(150deg,#047857,#064E3B)}
+.daynote textarea{resize:vertical;font-size:16px}
 .fdbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fdbtns button{padding:11px 8px;font-weight:800}
 .fdbtns button[data-fdone="1"][aria-pressed="true"]{background:#16A34A;color:#fff;border-color:#16A34A}
 .fdbtns button[data-fdone="0"][aria-pressed="true"]{background:#475569;color:#fff;border-color:#475569}
@@ -619,6 +625,7 @@ button.ghost{font-weight:800}
         <button class="ghost" id="dayToday">Today</button>
       </div>
       <div class="donebanner" id="doneBanner" hidden role="status"></div>
+      <label class="daynote">Workout notes<textarea id="dayNote" rows="2" maxlength="400" placeholder="How did today feel? Any aches or pain (e.g. right biceps tendon sore on curls)?"></textarea></label>
       <div class="stats" id="daySum"></div>
       <div class="tip"><b>Before you lift</b> 5–10 minutes of easy cardio (bike, rower or incline walk) to warm up your body. Then do the warm-up sets shown for each exercise.</div>
     </div>
@@ -694,6 +701,8 @@ button.ghost{font-weight:800}
 
   <section class="view" id="v-progress" hidden>
     <div class="balance" id="balPanel"></div>
+    <div class="panel" id="coachPanel"><div><div class="eyebrow">Your coach</div><h2>What to do next</h2></div><div id="coachList" class="coachlist"></div>
+      <p class="muted" style="margin:0;font-size:.76rem;line-height:1.5">Based on your own logs and published guidance: International Society of Sports Nutrition protein position stand (2017); Helms, Aragon &amp; Fitschen, rate of weight loss for lifters (2014); Schoenfeld et al., weekly sets and training frequency meta-analyses (2016–2017); Paluch et al., daily steps (Lancet Public Health, 2022); Silbernagel's pain-monitoring model for tendon pain. General guidance only, not medical advice.</p></div>
     <div class="panel" id="ioPanel">
       <div><div class="eyebrow">Calories in and out</div><h2>Burned vs eaten</h2></div>
       <div class="seg" role="group" aria-label="Period"><button class="chip" data-io="day" aria-pressed="true">By day</button><button class="chip" data-io="week" aria-pressed="false">By week</button><button class="chip" data-io="month" aria-pressed="false">By month</button><button class="chip" data-io="year" aria-pressed="false">By year</button></div>
@@ -957,7 +966,22 @@ function setsOf(e){return (e.setList||[]).filter(s=>!s.drop).map(s=>({w:roundTo(
 function histFor(name,ex){return st.log.filter(e=>e.exercise===name&&e.id!==(ex&&ex.id)&&hasWork(e)&&(!ex||e.date<=ex.date)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0))}
 function lastFor(name,ex){return histFor(name,ex)[0]||null}
 function lastTarget(name){const h=st.log.filter(e=>e.exercise===name&&e.target).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));return h[0]?h[0].target:null}
-function coach(e){
+/* Pain/discomfort notes: an exercise whose recent notes mention pain is held, not pushed. */
+const PAIN_RX=/\b(pain\w*|hurt\w*|sore\w*|ach(e|es|ing|y)|tweak\w*|twinge\w*|strain\w*|tendon\w*|tendin\w*|tendon[io]\w*|sharp|pinch\w*|injur\w*|swell\w*|swollen|numb\w*|tingl\w*|pop(ped)?|clicking|inflam\w*|sprain\w*|pulled)\b/i;
+const AREAS=[["biceps / elbow",/bicep|elbow|forearm/i,["Biceps","Forearms","Back"]],["shoulder",/shoulder|rotator|delt/i,["Shoulders","Chest","Back"]],["knee",/knee|patell/i,["Quads","Hamstrings & glutes"]],
+  ["lower back",/back|spine|lumbar/i,["Back","Hamstrings & glutes","Quads"]],["wrist",/wrist/i,["Forearms","Biceps","Triceps","Chest"]],["hip",/hip|groin/i,["Hamstrings & glutes","Quads"]],["neck",/neck|trap/i,["Back","Shoulders"]],
+  ["ankle / Achilles",/ankle|achilles|calf|calves/i,["Calves"]],["triceps",/tricep/i,["Triceps","Chest"]],["chest",/\bchest|\bpec/i,["Chest"]]];
+function painNotes(days){const from=addDays(today(),-(days||21));const out=[];
+  for(const e of st.log){if(e.date<from||!e.notes||!PAIN_RX.test(e.notes))continue;out.push({date:e.date,text:e.notes,ex:e.exercise,part:e.part||partOf(e.exercise)})}
+  for(const[d,D] of Object.entries(st.days)){if(d<from||!D||!D.note||!PAIN_RX.test(D.note))continue;out.push({date:d,text:D.note,ex:null,part:null})}
+  for(const n of out){const a=AREAS.find(x=>x[1].test(n.text)||(n.ex&&x[1].test(n.ex)&&false));n.area=a?a[0]:null;n.parts=a?a[2]:(n.part?[n.part]:[])}
+  return out.sort((a,b)=>b.date.localeCompare(a.date))}
+function painFor(e){if(!e||e.type==="Cardio")return null;const pn=painNotes(14);const part=e.part||partOf(e.exercise);
+  return pn.find(n=>n.ex===e.exercise&&n.date<st.day)||pn.find(n=>!n.ex&&n.area&&n.parts.includes(part)&&n.date<st.day&&n.date>=addDays(st.day,-7))||null}
+function coach(e){const c0=coachBase(e);const pn=painFor(e);if(!c0||!pn)return c0;
+  const W=c0.w;const hold=c0.up&&c0.w?Math.max(0,c0.w-incFor(e.exercise)):W;
+  return Object.assign({},c0,{w:hold,up:false,pain:true,msg:`You noted “${pn.text.slice(0,70)}” on ${short(pn.date)}. Don't add weight this time: keep it at ${fmtW(hold)} ${unit()} or lighter. If it hurts during the set, drop the weight 20–30% or swap to a pain-free variation. Pain up to about 3–5 out of 10 that settles by the next morning is usually OK; sharper pain, swelling, or pain that's worse each week means stop and see a physiotherapist or doctor.`})}
+function coachBase(e){
   if(e.type==="Cardio"||isTimed(e))return null;const rr=repRange(e.target);if(!rr)return null;const[lo,hi]=rr;const u=unit();
   const hist=histFor(e.exercise,e);const n=hist[0]?Math.max(1,setsOf(hist[0]).length):3;
   if(!hist.length)return{first:true,w:"",reps:Array(n).fill(lo),msg:`First time logging this. Choose a weight you could lift about 2 more reps past ${hi}, and aim for ${lo===hi?lo:lo+"–"+hi} reps on each set.`};
@@ -1025,6 +1049,8 @@ function persist(id){
   chain[id]=(chain[id]||Promise.resolve()).then(job);return chain[id];
 }
 const pendD={},chainD={};
+function paintDayNote(){const t=$("dayNote");if(!t||document.activeElement===t)return;t.value=(st.days[st.day]||{}).note||""}
+let dnT=null;document.addEventListener("input",ev=>{if(ev.target.id!=="dayNote"||!canEdit())return;const d=st.day;const D=st.days[d]||{};st.days[d]=Object.assign({},D,{note:ev.target.value.slice(0,400)});clearTimeout(dnT);dnT=setTimeout(()=>{persistDay(d);if(typeof renderCoachPanel==="function")renderCoachPanel()},600)});
 function persistDay(date){if(!st.db)return Promise.resolve();pendD[date]=(pendD[date]||0)+1;
   const job=async()=>{try{const d=st.days[date];if(d)await st.db.collection("days").doc(date).set(JSON.parse(JSON.stringify(d)))}catch(err){handleErr(err)}finally{pendD[date]--}};
   chainD[date]=(chainD[date]||Promise.resolve()).then(job);return chainD[date]}
@@ -2365,6 +2391,52 @@ $("bmSave").onclick=()=>{if(!canEdit())return;const d=$("bmDate").value;if(!/^\d
 $("bmWU").onchange=()=>{st.settings.waistUnit=$("bmWU").value;renderAll();guard(saveSettings,null)};
 $("bmList").addEventListener("click",ev=>{const a=ev.target.closest("[data-bmall]");if(a){st.bmAll=!st.bmAll;renderBodyForm();return}
   const b=ev.target.closest("[data-bmdel]");if(!b||!canEdit())return;const d=b.dataset.bmdel;if(st.confirm!=="bm:"+d){st.confirm="bm:"+d;renderBodyForm();return}st.confirm=null;delete st.body[d];persistBody();syncProfileWeight();renderAll()});
+function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];const add=(lvl,title,body)=>C.push({lvl,title,body});
+  const p=st.profile||{};const t=today();const u=unit();
+  // 1) pain notes
+  const pn=painNotes(21);const seen=new Set();
+  for(const n of pn){const key=(n.area||n.ex||"general");if(seen.has(key))continue;seen.add(key);
+    let tip="";if(n.area==="biceps / elbow")tip="Biceps tendon pain is usually aggravated by curls, underhand (chin-up) grips and heavy rows. For the next 1–2 weeks, try hammer or neutral grips, cut curl and row weight by 20–30%, slow the lowering phase, and stop sets 2–3 reps short of failure. ";
+    else if(n.area==="shoulder")tip="Shoulder pain is often aggravated by deep bench presses, dips and overhead pressing. Try a slightly narrower grip, a shorter range (e.g. floor or board press), and dumbbells over a barbell. ";
+    else if(n.area==="knee")tip="For knee pain, reduce depth or load on squats and lunges, and use slower, controlled reps; leg press with a shorter range is often tolerated better. ";
+    else if(n.area==="lower back")tip="For lower back pain, reduce load on deadlifts, rows and squats, keep a braced neutral spine, and favour supported movements (chest-supported row, leg press). ";
+    add("pain",`Pain noted${n.area?": "+n.area:""}${n.ex?` (${n.ex})`:""}`,`On ${short(n.date)} you wrote “${esc(n.text.slice(0,90))}”. ${tip}Tendons respond best to continued, lighter loading rather than complete rest: pain up to about 5/10 during exercise is acceptable if it settles by the next morning and isn't getting worse week to week. The app won't suggest adding weight to affected exercises until your notes are clear. <b>See a doctor or physiotherapist</b> if the pain is sharp, there's swelling, bruising, a visible bulge, weakness, numbness, or it keeps you up at night.`)}
+  // 2) weight trend
+  const w=bodyPts("wKg");const goal=st.settings.foodGoal||"maintain";const losing=goal.startsWith("lose")||(goal==="custom"&&fdTarget()&&fdTarget().kcal<fdTarget().tdee);
+  if(w.length>=2){const last=w[w.length-1];const ref=[...w].reverse().find(x=>(parse(last[0])-parse(x[0]))/864e5>=10);
+    if(ref){const days=(parse(last[0])-parse(ref[0]))/864e5;const perWk=(last[1]-ref[1])/days*7;const pct=perWk/ref[1]*100;const lb=Math.abs(perWk*KG).toFixed(1);
+      if(losing&&pct< -1.0)add("warn","Losing faster than ideal",`You're losing about ${lb} lb a week (${Math.abs(pct).toFixed(1)}% of body weight). Research on lifters suggests 0.5–1% a week keeps the most muscle. Consider adding 150–250 calories a day, and keep protein high.`);
+      else if(losing&&pct> -0.25)add("tip","Weight loss has slowed",`Over the last ${Math.round(days)} days your weight changed ${perWk>0?"+":"−"}${lb} lb a week. If this holds for 2–3 weeks, lower your daily calories by 100–200 or add 2,000 steps a day. Check that every snack and drink is logged.`);
+      else if(losing)add("good","Weight loss on track",`You're losing about ${lb} lb a week (${Math.abs(pct).toFixed(1)}% of body weight), inside the 0.5–1% a week range that best protects muscle. Keep going.`)}}
+  else add("tip","Track your weight",`Add a weigh-in on the Profile tab once or twice a week (same time, first thing in the morning) so the coach can check your rate of loss.`);
+  // 3) protein
+  if(p.wKg){const ds=[];for(let i=1;i<=7;i++){const d=addDays(t,-i);if(fdCounts(d))ds.push(fdTot(d).p)}
+    if(ds.length>=3){const avg=ds.reduce((a,v)=>a+v,0)/ds.length;const lo=Math.round(p.wKg*1.4),hi=Math.round(p.wKg*2.0);
+      if(avg<lo)add("warn","Protein is low",`You've averaged ${Math.round(avg)} g of protein a day; aim for ${lo}–${hi} g (1.4–2.0 g per kg of body weight) to build and keep muscle${losing?", especially while losing weight":""}. Easy adds from your saved foods: a scoop of IsoWhey (24 g), Oikos 0% yogurt (13 g per ½ cup), protein milk (20 g per cup), or a chicken breast (23 g).`);
+      else add("good","Protein on target",`You've averaged ${Math.round(avg)} g of protein a day, within the ${lo}–${hi} g range for people who train.`)}}
+  // 4) weekly sets per muscle + frequency
+  const wk0=addDays(t,-6);const recent=st.log.filter(e=>e.date>=wk0&&e.date<=t&&e.type!=="Cardio"&&hasWork(e));
+  if(recent.length){const sets={},days={};for(const e of recent){const pt=e.part||partOf(e.exercise);if(["Cardio","Full body"].includes(pt))continue;sets[pt]=(sets[pt]||0)+mainSets(e).length;(days[pt]=days[pt]||new Set()).add(e.date)}
+    const low=Object.entries(sets).filter(([,v])=>v<10).map(([k,v])=>`${k} (${v})`);const once=Object.keys(days).filter(k=>days[k].size<2&&sets[k]>=4);
+    if(low.length)add("tip","Add a few sets",`In the last 7 days these muscles got fewer than 10 hard sets: ${low.join(", ")}. About 10 or more sets per muscle a week is a common minimum for muscle growth; add 2–4 sets where you can${pn.length?", except where you've noted pain":""}.`);
+    else add("good","Training volume is solid","Every muscle you trained this week got 10 or more hard sets.");
+    if(once.length)add("tip","Train each muscle twice a week",`${once.join(", ")} ${once.length===1?"was":"were"} only trained once in the last 7 days. Research suggests hitting each muscle at least twice a week for better growth; split the same sets over two days.`)}
+  // 5) stalled lifts
+  const stalled=[];const by={};for(const e of st.log)if(e.type!=="Cardio"&&!isTimed(e)&&hasWork(e))(by[e.exercise]=by[e.exercise]||[]).push(e);
+  for(const[name,arr] of Object.entries(by)){arr.sort((a,b)=>a.date.localeCompare(b.date));if(arr.length<4)continue;const l4=arr.slice(-4);if(l4[0].date<addDays(t,-42))continue;
+    const best=e=>Math.max(...(e.setList||[]).map(s=>conv(s.w,e.unit)*(1+s.r/30)));if(best(l4[3])<=best(l4[0])*1.005)stalled.push(name)}
+  if(stalled.length)add("tip","Some lifts have stalled",`No progress over your last 4 sessions on: ${stalled.slice(0,4).join(", ")}. Try a deload (about 10% lighter for a week), then build back up; or swap to a similar exercise for 4–6 weeks. ${losing?"Some stalling is normal while eating below maintenance.":"Check you're eating enough and sleeping 7+ hours."}`);
+  // 6) steps
+  const sd=[];for(let i=1;i<=7;i++){const D=(st.days[addDays(t,-i)]||{}).daily;if(D&&D.steps)sd.push(Number(D.steps))}
+  if(sd.length>=3){const avg=sd.reduce((a,v)=>a+v,0)/sd.length;const target=p.age&&p.age>=60?"6,000–8,000":"8,000–10,000";
+    if(avg<(p.age>=60?6000:8000))add("tip","Walk a bit more",`You've averaged ${Math.round(avg).toLocaleString()} steps a day. For adults ${p.age>=60?"60 and over":"under 60"}, health benefits keep rising up to about ${target} steps a day. Adding steps also helps fat loss without hurting your lifting.`);
+    else add("good","Steps are great",`You've averaged ${Math.round(avg).toLocaleString()} steps a day, in the range linked with the biggest health benefits.`)}
+  // 7) waist
+  const ws=bodyPts("waistCm");if(ws.length>=2&&w.length>=2){const dw=ws[ws.length-1][1]-ws[0][1],dW=w[w.length-1][1]-w[0][1];
+    if(dw<0&&dW>=-0.5)add("good","Waist is shrinking",`Your waist is down ${Math.abs(dw/(waistU()==="cm"?1:2.54)).toFixed(1)} ${waistU()} even though the scale has barely moved, a sign you're losing fat while keeping or gaining muscle.`)}
+  const order={pain:0,warn:1,tip:2,good:3};C.sort((a,b)=>order[a.lvl]-order[b.lvl]);
+  const icon={pain:"⚠",warn:"!",tip:"➜",good:"✓"};
+  box.innerHTML=C.length?C.map(c=>`<div class="coachcard c-${c.lvl}"><span class="ci" aria-hidden="true">${icon[c.lvl]}</span><div><b>${esc(c.title)}</b><p>${c.body}</p></div></div>`).join(""):`<div class="empty">Log a few workouts, meals and weigh-ins, and personalised advice will appear here.</div>`}
 function renderBalance(){paintLow();const box=$("balPanel");if(!box)return;const t=today();
   if(!bmr(st.profile)){box.innerHTML=`<div class="bl">Calorie balance</div><div class="bsub">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories in minus calories out for each day.</div>`;return}
   const B=balanceFor(t);const word=n=>n<0?"under what you burned":n>0?"over what you burned":"even";
@@ -2416,7 +2488,7 @@ $("unitSel").onchange=async()=>{st.settings.unit=$("unitSel").value;st.ui={};ren
 function renderAll(){
   maybeSeed();
   $("unitSel").value=unit();
-  renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();renderInOut();renderBodyForm();renderBodyCharts();
+  renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();renderInOut();renderBodyForm();renderBodyCharts();renderCoachPanel();paintDayNote();
 }
 function scheduleRender(){const a=document.activeElement;
   if(a&&a.closest&&a.closest("#v-log,#v-food")&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){st.pending=true;return}renderAll()}
