@@ -758,7 +758,7 @@ button.ghost{font-weight:800}
       <label>Weight goal<select id="fGoal"></select></label>
       <div class="gslide" id="gSlideWrap" hidden>
         <div class="gsval"><b id="gsKcal">—</b><span>calories a day</span><em id="gsLb"></em></div>
-        <input type="range" id="gSlider" min="1200" max="4000" step="10" aria-label="Daily calories. Slide left to eat less and lose faster, right to eat more.">
+        <input type="range" id="gSlider" min="1500" max="4000" step="10" aria-label="Daily calories. Slide left to eat less and lose faster, right to eat more.">
         <div class="gsticks" id="gTicks"></div>
         <div class="gsends"><span>◀ Eat less · lose faster</span><span>Eat more · gain ▶</span></div>
       </div>
@@ -1904,7 +1904,7 @@ function goalBase(){const p=st.profile||{};const b=bmr(p);const act=ACTS.find(x=
 const r10=v=>Math.round(v/10)*10;
 function presetKcal(g,B){return Math.max(r10(B.tdee+g[2]),B.floor)}
 function paintSlider(){const w=$("gSlideWrap");const B=goalBase();if(!B){w.hidden=true;return}w.hidden=false;const sl=$("gSlider");
-  const min=Math.max(1000,r10(B.tdee-1300)),max=r10(B.tdee+800);sl.min=min;sl.max=max;
+  const min=1500,max=4000;sl.min=min;sl.max=max;
   const T=fdTarget();if(!st.gDrag&&T)sl.value=T.kcal;const v=Number(sl.value);
   $("gsKcal").textContent=v.toLocaleString();const diff=B.tdee-v,wk=diff*7/3500;
   $("gsLb").textContent=Math.abs(diff)<10?"Keeps your weight steady":`${diff>0?"Lose":"Gain"} about ${Math.round(Math.abs(diff)/3500*100)/100} lb a day · ${Math.round(Math.abs(wk)*100)/100} lb a week`;
