@@ -397,6 +397,11 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .timerbar.z2{background:linear-gradient(115deg,#FF9500,#FF6A2B)}
 .timerbar.z3{background:linear-gradient(115deg,#E5243B,#C2185B)}
 .timerbar.paused{background:linear-gradient(115deg,#5D6877,#454E5C)}
+.donebanner{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#22C55E,#0E9F6E);color:#fff;box-shadow:0 8px 20px rgba(14,159,110,.3)}
+.donebanner .dbtick{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;color:#0E9F6E;font-size:1.5rem;font-weight:800}
+.donebanner b{display:block;font-family:var(--display);font-size:1.45rem;letter-spacing:.02em;text-transform:uppercase;color:#fff;line-height:1.1}
+.donebanner span{font-size:.85rem;color:#fff;opacity:.95}.donebanner>div{min-width:0}
+.donebanner .dbgo{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.55);padding:8px 12px;border-radius:10px;font-weight:700}
 .timerbar.idle{background:linear-gradient(115deg,#05070B,#1A1F29)}
 .tmmain{display:grid;line-height:1;min-width:0}
 .tmlabel{font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -538,6 +543,7 @@ button.sm{padding:6px 10px;font-size:.85rem}
         <button class="icon" id="dayNext" aria-label="Next day">›</button>
         <button class="ghost" id="dayToday">Today</button>
       </div>
+      <div class="donebanner" id="doneBanner" hidden role="status"></div>
       <div class="stats" id="daySum"></div>
       <div class="tip"><b>Before you lift</b> 5–10 minutes of easy cardio (bike, rower or incline walk) to warm up your body. Then do the warm-up sets shown for each exercise.</div>
     </div>
@@ -787,7 +793,7 @@ const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const parse=s=>{const[y,m,d]=String(s).split("-").map(Number);return new Date(y,(m||1)-1,d||1)};
 const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
 const today=()=>iso(new Date());
-const weekStart=s=>{const d=parse(s);const diff=(d.getDay()-6+7)%7;d.setDate(d.getDate()-diff);return iso(d)};
+const weekStart=s=>{const d=parse(s);const diff=d.getDay();d.setDate(d.getDate()-diff);return iso(d)};
 const DOWL=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const short=s=>{const d=parse(s);return MON[d.getMonth()]+" "+d.getDate()};
@@ -1276,8 +1282,9 @@ function timedSpan(date){
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 function defaultLen(date){const sp=timedSpan(date);return sp&&sp.min>=5?sp.min:null}
 function renderFinish(){
-  const items=dayItems();const box=$("finishPanel");if(!items.length){box.hidden=true;return}box.hidden=false;
+  const items=dayItems();const box=$("finishPanel");const bn=$("doneBanner");if(!items.length){box.hidden=true;bn.hidden=true;return}box.hidden=false;
   const D=st.days[st.day]||{};const calc=dayCalc(st.day,D.closed?D.minutes:(st.finishMin||null));
+  bn.hidden=!D.closed;if(D.closed)bn.innerHTML=`<span class="dbtick" aria-hidden="true">✓</span><div><b>Workout finished</b><span>${calc.minutes} min${calc.kcal!=null?` · ≈ ${calc.kcal.toLocaleString()} calories burned`:""} · counted in Progress</span></div><button class="dbgo" type="button" data-seefin="1">Details</button>`;
   const k=calc.kcal;const noProf=k===null;
   if(D.closed){
     box.innerHTML=`<div class="done-hero"><div class="eyebrow">Workout complete</div><div class="kcal"><b>${noProf?"—":"≈ "+k.toLocaleString()}</b><span>calories burned${calc.watch?` · from your watch${calc.watch.hr?`, avg ${calc.watch.hr} bpm`:""}`:""}${calc.net!==null?` · ${calc.net.toLocaleString()} above resting ≈ ${fatLong(calc.net)} of body fat`:""}</span></div>
@@ -2051,6 +2058,7 @@ $("fUnit").onchange=()=>{const was=st.fprevU||"s";const a=nn($("fQty").value);co
 $("fUnit").addEventListener("focus",()=>{st.fprevU=$("fUnit").value});
 paintUnits("s");st.fprevU="s";pickedMode();
 for(const id of ["fSg","fServ"])$(id).addEventListener("input",()=>{paintUnits();fTotPaint()});
+$("doneBanner").addEventListener("click",ev=>{if(ev.target.closest("[data-seefin]"))$("finishPanel").scrollIntoView({behavior:"smooth",block:"center"})});
 $("fShowNum").onclick=()=>{$("fdForm").classList.toggle("shownums")};
 for(const id of ["fQty","fK","fC","fF","fP","fServ"])$(id).addEventListener("input",fTotPaint);
 $("fName").addEventListener("keydown",ev=>{if(ev.key==="Escape")$("fSug").hidden=true});
