@@ -809,7 +809,7 @@ button.ghost{font-weight:800}
       <div class="grid2">
         <label>Age<input id="pfAge" type="number" inputmode="numeric" min="18" max="110" placeholder="e.g. 42"></label>
         <label>Sex<select id="pfSex"><option value="">Choose…</option><option value="male">Male</option><option value="female">Female</option></select></label>
-        <label><span id="pfWL">Body weight</span><input id="pfW" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 185"></label>
+        <label><span id="pfWL">Body weight</span><input id="pfW" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 185"><small id="pfWNote" class="muted" style="font-size:.74rem;font-weight:500"></small></label>
         <div class="hfield"><span class="hlbl" id="pfHL">Height</span><div class="hin" id="pfHImp"><label class="sr">Feet<input id="pfFt" type="number" inputmode="numeric" min="3" max="8" placeholder="ft" aria-label="Height, feet"></label><span>ft</span><label class="sr">Inches<input id="pfIn" type="number" inputmode="decimal" min="0" max="11.9" step="any" placeholder="in" aria-label="Height, inches"></label><span>in</span></div><div class="hin" id="pfHMet" hidden><input id="pfCm" type="number" inputmode="decimal" min="90" max="250" step="any" placeholder="e.g. 178" aria-label="Height in centimetres"><span>cm</span></div></div>
         <label style="grid-column:1/-1">Physical activity per week<select id="pfAct"></select></label>
       </div>
@@ -1916,6 +1916,7 @@ function renderProfile(){if(typeof renderGoals==="function")setTimeout(renderGoa
   if(!$("pfAct").options.length)$("pfAct").innerHTML=`<option value="">Choose…</option>`+ACTS.map(a=>`<option value="${a[0]}">${esc(a[1])}</option>`).join("");
   const a=document.activeElement;const editing=a&&a.closest&&a.closest("#pfForm");
   $("pfHImp").hidden=u==="kg";$("pfHMet").hidden=u!=="kg";$("pfHL").textContent=u==="kg"?"Height (cm)":"Height (feet and inches)";
+  {const w=bodyPts("wKg");const n=$("pfWNote");if(n)n.textContent=w.length&&Math.abs(w[w.length-1][1]-(p.wKg||0))<0.02?`From your weigh-in on ${longD(w[w.length-1][0])}`:""}
   if(!editing){$("pfAge").value=p.age||"";$("pfSex").value=p.sex||"";$("pfW").value=p.wKg?Math.round((u==="kg"?p.wKg:p.wKg*KG)*10)/10:"";$("pfAct").value=p.act||"";
     const ti=p.hCm?p.hCm/2.54:0;let ft=Math.floor(ti/12),inch=Math.round((ti-ft*12)*10)/10;if(inch>=12){ft++;inch=0}
     $("pfFt").value=p.hCm?ft:"";$("pfIn").value=p.hCm?inch:"";$("pfCm").value=p.hCm?Math.round(p.hCm):""}
@@ -2420,8 +2421,12 @@ const waistU=()=>(st.settings&&st.settings.waistUnit)==="cm"?"cm":"in";
 function persistBody(){if(!(st.db&&st.uid))return;bodyPend++;const snap=JSON.parse(JSON.stringify({entries:st.body}));
   bodyChain=bodyChain.then(async()=>{try{await st.db.doc("data/users/"+st.uid+"/body").set(snap)}catch(err){handleErr(err)}finally{bodyPend--}})}
 function bodyPts(key){return Object.keys(st.body).filter(d=>st.body[d]&&Number(st.body[d][key])>0).sort().map(d=>[d,Number(st.body[d][key])])}
-function syncProfileWeight(){const w=bodyPts("wKg");if(!w.length)return;const last=w[w.length-1];const p=st.profile||{};
-  if(Math.abs((p.wKg||0)-last[1])>0.01){st.profile=Object.assign({},p,{wKg:r2(last[1])});try{if(st.db&&st.uid)st.db.doc("data/users/"+st.uid+"/profile").set(st.profile)}catch(_){}}}
+/* The newest weigh-in is always the profile's body weight. Returns true when the profile changed. */
+function syncProfileWeight(){const w=bodyPts("wKg");if(!w.length)return false;const last=w[w.length-1];const p=st.profile||{};let ch=false;
+  if(Math.abs((p.wKg||0)-last[1])>0.01){st.profile=Object.assign({},p,{wKg:r2(last[1])});ch=true;
+    if(st.db&&st.uid)Promise.resolve().then(()=>st.db.doc("data/users/"+st.uid+"/profile").set(st.profile)).catch(handleErr)}
+  const f=$("pfW");if(f)f.value=Math.round(conv(st.profile.wKg,"kg")*10)/10;
+  const n=$("pfWNote");if(n)n.textContent=`From your weigh-in on ${longD(last[0])}`;return ch}
 function renderBodyForm(){const el=$("bmDate");if(!el)return;if(!el.value)el.value=today();$("bmWL").textContent=`Weight (${unit()})`;const wu=$("bmWU");if(document.activeElement!==wu)wu.value=waistU();
   const ds=Object.keys(st.body).sort().reverse();
   $("bmList").innerHTML=ds.length?`<div class="tablewrap"><table class="klist"><thead><tr><th>Date</th><th class="n">Weight (${unit()})</th><th class="n">Waist (${waistU()})</th><th></th></tr></thead><tbody>${ds.slice(0,st.bmAll?ds.length:8).map(d=>{const e=st.body[d];
@@ -2448,7 +2453,8 @@ $("bmSave").onclick=()=>{if(!canEdit())return;const d=$("bmDate").value;if(!/^\d
   const w=Number($("bmW").value),wa=Number($("bmWaist").value);if(!(w>0)&&!(wa>0)){setStatus("bmStatus","Enter your weight, your waist, or both.",true);return}
   const e=Object.assign({},st.body[d]);if(w>0)e.wKg=r2(unit()==="kg"?w:w/KG);if(wa>0)e.waistCm=r2(waistU()==="cm"?wa:wa*2.54);
   if(e.wKg&&(e.wKg<25||e.wKg>350)){setStatus("bmStatus","Check the weight.",true);return}if(e.waistCm&&(e.waistCm<40||e.waistCm>250)){setStatus("bmStatus","Check the waist measurement and its unit.",true);return}
-  st.body[d]=e;persistBody();syncProfileWeight();$("bmW").value="";$("bmWaist").value="";setStatus("bmStatus","Saved.");renderAll();toast("Measurement saved")};
+  st.body[d]=e;persistBody();const pc=syncProfileWeight();if(pc)setTimeout(()=>toast(`Profile weight updated to ${fmtW(conv(st.profile.wKg,"kg"))} ${unit()}`),900);$("bmW").value="";$("bmWaist").value="";setStatus("bmStatus","Saved.");renderAll();toast("Measurement saved")};
+for(const id of ["bmW","bmWaist"])$(id).addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();$("bmSave").click()}});
 $("bmWU").onchange=()=>{st.settings.waistUnit=$("bmWU").value;renderAll();guard(saveSettings,null)};
 $("bmList").addEventListener("click",ev=>{const a=ev.target.closest("[data-bmall]");if(a){st.bmAll=!st.bmAll;renderBodyForm();return}
   const b=ev.target.closest("[data-bmdel]");if(!b||!canEdit())return;const d=b.dataset.bmdel;if(st.confirm!=="bm:"+d){st.confirm="bm:"+d;renderBodyForm();return}st.confirm=null;delete st.body[d];persistBody();syncProfileWeight();renderAll()});
@@ -2571,8 +2577,8 @@ async function connect(){
     st.log=server.filter(e=>!(pend[e.id]>0)).concat(local).filter((e,i,a)=>!keep.has(e.id)||a.indexOf(e)===a.findIndex(x=>x.id===e.id));
     ready.log=true;scheduleRender()},()=>showBanner("Lost connection to your saved workouts. Reload to try again."));
   try{const user=await window.claude.use("user");const id=user&&typeof user.id==="function"?await user.id():null;if(id){st.uid=id;
-    db.doc("data/users/"+id+"/profile").onSnapshot(s=>{if(s.exists)st.profile=JSON.parse(JSON.stringify(s.data()));renderProfile();scheduleRender()},()=>{});
-    db.doc("data/users/"+id+"/body").onSnapshot(s=>{if(bodyPend>0)return;const d=s.exists?s.data():null;st.body=d&&d.entries?JSON.parse(JSON.stringify(d.entries)):{};scheduleRender()},()=>{})}}catch(_){}
+    db.doc("data/users/"+id+"/profile").onSnapshot(s=>{if(s.exists)st.profile=JSON.parse(JSON.stringify(s.data()));st.pfLoaded=true;if(st.bodyLoaded)syncProfileWeight();renderProfile();scheduleRender()},()=>{});
+    db.doc("data/users/"+id+"/body").onSnapshot(s=>{if(bodyPend>0)return;const d=s.exists?s.data():null;st.body=d&&d.entries?JSON.parse(JSON.stringify(d.entries)):{};st.bodyLoaded=true;if(st.pfLoaded&&st.profile&&st.profile.wKg)syncProfileWeight();scheduleRender()},()=>{})}}catch(_){}
   db.collection("days").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.days))if(pendD[k]>0)m[k]=st.days[k];st.days=m;ready.days=true;scheduleRender()},()=>{});
   db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender()},()=>{});
   db.collection("foods").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.foods))if(pendFd[k]>0)m[k]=st.foods[k];for(const k of Object.keys(pendFd))if(pendFd[k]>0&&!st.foods[k])delete m[k];st.foods=m;scheduleRender()},()=>{});
