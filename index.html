@@ -1221,6 +1221,10 @@ function parseDaily(t){t=String(t||"");if(!/steps\s*=|day\s*=\s*1/i.test(t))retu
   const steps=g("steps"),active=g("kcal"),hr=g("hr");
   const d={steps:steps&&steps>0&&steps<200000?Math.round(steps):null,active:active&&active>0&&active<10000?Math.round(active):null,hr:hr&&hr>25&&hr<230?Math.round(hr):null};
   return d.steps||d.active||d.hr?d:null}
+/* Steps → active calories: stride from height (0.415 × height for men, 0.413 for women), distance walked at an ordinary 4.8 km/h,
+   walking at that pace = 3.5 METs (Compendium of Physical Activities); active calories count only what's above resting (MET − 1). */
+function stepsKcal(steps,p){const b=bmr(p);if(!b||!steps)return null;const h=p.hCm||(p.sex==="female"?163:177);const stride=h*(p.sex==="female"?0.413:0.415)/100;
+  const min=steps*stride/1000/4.8*60;return Math.round(2.5*b/1440*min)}
 function saveDaily(d,src){if(!canEdit())return;const D=st.days[st.day]||{};st.days[st.day]=Object.assign({},D,{daily:Object.assign({src,at:Date.now()},d)});persistDay(st.day);st.dOpen=false;renderAll();
   toast(`Daily activity saved${d.steps?` · ${d.steps.toLocaleString()} steps`:""}`)}
 function renderDaily(){
@@ -1229,10 +1233,10 @@ function renderDaily(){
   box.innerHTML=`<div class="spread"><div><div class="eyebrow">⌚ From your watch</div><h2>Daily activity</h2></div>${D?`<span class="muted" style="font-size:.76rem">Updated ${hm(D.at)}${D.src?` · ${esc(D.src)}`:""}</span>`:""}</div>
     ${D?`<div class="stats dstats">${tile(D.steps!=null?D.steps.toLocaleString():"—","Steps","#2B5BFF")}${tile(D.active!=null?D.active.toLocaleString():"—","Active calories","#FF6A2B")}
       ${tile(D.active!=null&&b?Math.round(b+D.active).toLocaleString():"—",b?"Total calories today":"Total (add profile)","#C2185B")}${tile(D.hr!=null?D.hr:"—","Avg heart rate (bpm)","#E5243B")}</div>
-      <p class="muted" style="margin:0;font-size:.78rem">Total = your resting calories for the day plus active calories. Active calories already include your workout, so they're shown separately from workout calories.</p>`
+      ${D.src&&D.src.includes("from steps")?`<p class="muted" style="margin:0;font-size:.78rem"><b>Active calories were worked out from your steps</b> (stride from your height, an ordinary walking pace, and your resting calories). Walking only: workouts aren't included in this number.</p>`:""}<p class="muted" style="margin:0;font-size:.78rem">Total = your resting calories for the day plus active calories.${D.src&&D.src.includes("from steps")?"":" Active calories already include your workout, so they're shown separately from workout calories."}</p>`
     :`<p class="muted" style="margin:0;font-size:.85rem">Run your "Daily activity" Shortcut in the evening, then tap Paste to bring in today's steps, active calories and heart rate from Apple Health.</p>`}
     <div class="row"><button class="primary" id="dPaste">Paste from Apple Health</button><button class="ghost" id="dManual">${st.dOpen?"Hide":"Type them in"}</button>${D?`<button class="ghost danger" id="dClear">${st.confirm==="daily"?"Tap again to clear":"Clear"}</button>`:""}</div>
-    ${st.dOpen?`<div class="grid3"><label>Steps<input id="dSteps" type="number" inputmode="numeric" min="0" value="${D&&D.steps!=null?D.steps:""}"></label><label>Active calories<input id="dKcal" type="number" inputmode="numeric" min="0" value="${D&&D.active!=null?D.active:""}"></label><label>Avg heart rate<input id="dHr" type="number" inputmode="numeric" min="25" max="230" value="${D&&D.hr!=null?D.hr:""}"></label></div>
+    ${st.dOpen?`<div class="grid3"><label>Steps<input id="dSteps" type="number" inputmode="numeric" min="0" value="${D&&D.steps!=null?D.steps:""}"></label><label>Active calories<input id="dKcal" type="number" inputmode="numeric" min="0" value="${D&&D.active!=null?D.active:""}" placeholder="worked out from steps"></label><label>Avg heart rate<input id="dHr" type="number" inputmode="numeric" min="25" max="230" value="${D&&D.hr!=null?D.hr:""}"></label></div>
       <label>Or paste the text your Shortcut copied<input id="dText" placeholder="TL1;day=1;steps=8450;kcal=520;hr=76" autocomplete="off"></label><div class="row"><button class="primary" id="dSave">Save</button></div>`:""}
     <p class="muted wmsg" id="dMsg"></p>`;
 }
@@ -1240,12 +1244,20 @@ $("dailyPanel").addEventListener("click",async ev=>{const b=ev.target.closest("b
   if(b.id==="dManual"){st.dOpen=!st.dOpen;renderDaily();return}
   if(b.id==="dClear"){if(st.confirm!=="daily"){st.confirm="daily";renderDaily();return}st.confirm=null;if(!canEdit())return;const D=st.days[st.day];if(D){delete D.daily;persistDay(st.day)}renderAll();return}
   if(b.id==="dSave"){const n=id=>{const v=$(id).value;return v===""?null:Number(v)};const d={steps:n("dSteps"),active:n("dKcal"),hr:n("dHr")};
-    if(d.steps==null&&d.active==null&&d.hr==null){$("dMsg").textContent="Enter at least one number.";return}saveDaily(d,"typed in");return}
+    if(d.steps==null&&d.active==null&&d.hr==null){$("dMsg").textContent="Enter at least one number.";return}
+    let src="typed in";if(d.steps!=null&&$("dKcal").dataset.auto==="1"){src="typed in · calories from steps"}
+    else if(d.steps!=null&&d.active==null){const k=stepsKcal(d.steps,st.profile);if(k!=null){d.active=k;src="typed in · calories from steps"}}
+    saveDaily(d,src);return}
   if(b.id==="dPaste"){let t="";try{t=await navigator.clipboard.readText()}catch(_){}
     const d=parseDaily(t);if(d){saveDaily(d,"Apple Health");return}
     st.dOpen=true;renderDaily();$("dMsg").textContent=t?"That copied text isn't from the Daily activity Shortcut. Run it again, or type the numbers in.":"Couldn't read the clipboard here. Paste the Shortcut's text into the box below, or type the numbers in.";}
 });
-$("dailyPanel").addEventListener("input",ev=>{if(ev.target.id==="dText"){const d=parseDaily(ev.target.value);if(d)saveDaily(d,"Apple Health")}});
+$("dailyPanel").addEventListener("input",ev=>{
+  if(ev.target.id==="dKcal"){ev.target.dataset.auto=""}
+  if(ev.target.id==="dSteps"){const k=$("dKcal");const est=stepsKcal(Number(ev.target.value)||0,st.profile);
+    if(k&&(k.value===""||k.dataset.auto==="1")){k.value=est!=null?est:"";k.dataset.auto=est!=null?"1":""}
+    $("dMsg").textContent=est!=null?`≈ ${est.toLocaleString()} active calories from ${Number(ev.target.value).toLocaleString()} steps, worked out from your height, weight, age and sex. You can change it.`:(bmr(st.profile)?"":"Add your age, sex and weight on the Profile tab so calories can be worked out from your steps.")}
+  if(ev.target.id==="dText"){const d=parseDaily(ev.target.value);if(d)saveDaily(d,"Apple Health")}});
 /* progress chart */
 function renderDailyChart(){
   const n=st.dRange||14;const view=st.dView||"steps";const b=bmr(st.profile);
@@ -2104,7 +2116,8 @@ document.addEventListener("click",ev=>{if(ev.target.isConnected&&!ev.target.clos
 /* ---------- CALORIE BALANCE (eaten minus burned) ---------- */
 function balanceFor(d){const p=st.profile||{};const b=bmr(p);if(!b)return null;const E=fdTot(d);const dd=st.days[d]||{};const D=dd.daily;
   const c=dayCalc(d,dd.minutes);const w=st.log.some(e=>e.date===d&&hasWork(e))?Math.max(0,(c&&c.net)||0):0;let burned,src;
-  if(D&&D.active!=null&&Number(D.active)>=0){const a=Number(D.active);burned=b+Math.max(a,w);src=w>a?"resting + workouts (more than your tracker recorded)":"resting + fitness tracker (includes workouts)"}
+  if(D&&D.active!=null&&Number(D.active)>=0&&D.src&&D.src.includes("from steps")){const a=Number(D.active);burned=b+a+w;src=w?"resting + walking (from your steps) + workouts":"resting + walking (from your steps)"}
+  else if(D&&D.active!=null&&Number(D.active)>=0){const a=Number(D.active);burned=b+Math.max(a,w);src=w>a?"resting + workouts (more than your tracker recorded)":"resting + fitness tracker (includes workouts)"}
   else{const act=ACTS.find(x=>x[0]===p.act);if(act){burned=b*act[2];src="profile estimate (includes workouts)"}else{burned=b+w;src=w?"resting + workouts":"resting only"}}
   burned=Math.round(burned);return{eat:Math.round(E.kcal),n:E.n,burned,net:Math.round(E.kcal)-burned,src,tracker:!!(D&&D.active!=null)}}
 const sgn=n=>(n>0?"+":n<0?"−":"")+Math.abs(n).toLocaleString();
