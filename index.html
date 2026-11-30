@@ -1584,7 +1584,7 @@ $("dayInput").onchange=()=>setDay($("dayInput").value);
 const MLONG=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function openCal(inp){const t=today();let cur=/^\d{4}-\d{2}-\d{2}$/.test(inp.value)?inp.value:t;let view=cur.slice(0,7);
   const wrap=document.createElement("div");wrap.className="calsheet";wrap.innerHTML=`<div class="calback"></div><div class="calcard" role="dialog" aria-modal="true" aria-label="Choose a date"></div>`;document.body.appendChild(wrap);
-  const card=wrap.querySelector(".calcard");const close=()=>{wrap.remove();document.removeEventListener("keydown",esc_);inp.focus({preventScroll:true})};const esc_=ev=>{if(ev.key==="Escape")close()};document.addEventListener("keydown",esc_);
+  const card=wrap.querySelector(".calcard");const close=()=>{wrap.remove();document.removeEventListener("keydown",esc_);const ov=inp.parentNode.querySelector(".calover");if(ov)ov.focus({preventScroll:true})};const esc_=ev=>{if(ev.key==="Escape")close()};document.addEventListener("keydown",esc_);
   const pick=d=>{inp.value=d;inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}));close()};
   const draw=()=>{const[y,m]=view.split("-").map(Number);const first=new Date(y,m-1,1);const n=new Date(y,m,0).getDate();const lead=first.getDay();let cells="";
     for(let i=0;i<lead;i++)cells+=`<span></span>`;for(let d=1;d<=n;d++){const iso=`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;cells+=`<button type="button" data-cd="${iso}" class="${iso===cur?"sel":""}${iso===t?" tod":""}" aria-label="${esc(longD(iso))}${iso===t?", today":""}">${d}</button>`}
@@ -1597,7 +1597,10 @@ function openCal(inp){const t=today();let cur=/^\d{4}-\d{2}-\d{2}$/.test(inp.val
   setTimeout(()=>{const b=card.querySelector(".sel")||card.querySelector("[data-ctoday]");if(b)b.focus()},30)}
 for(const id of ["dayInput","fdInput","bmDate"]){const inp=$(id);if(!inp)continue;const box=document.createElement("span");box.className="calwrap";inp.parentNode.insertBefore(box,inp);box.appendChild(inp);
   const ov=document.createElement("button");ov.type="button";ov.className="calover";ov.setAttribute("aria-label",(inp.getAttribute("aria-label")||"Date")+": open calendar");box.appendChild(ov);
-  ov.addEventListener("click",ev=>{ev.preventDefault();openCal(inp)});inp.tabIndex=-1}
+  ov.addEventListener("click",ev=>{ev.preventDefault();ev.stopPropagation();openCal(inp)});inp.tabIndex=-1;
+  /* if anything else would open the phone's own picker (tapping the "Date" label, or focus), open ours instead */
+  inp.addEventListener("focus",()=>{inp.blur();if(!document.querySelector(".calsheet"))openCal(inp)});
+  const lab=inp.closest("label");if(lab)lab.addEventListener("click",ev=>{if(ev.target.closest(".calover"))return;ev.preventDefault();if(!document.querySelector(".calsheet"))openCal(inp)})}
 
 /* ---------- LOG: add one exercise ---------- */
 function fillPartSelect(sel,val){sel.innerHTML=PARTS.map(p=>`<option${p[0]===val?" selected":""}>${esc(p[0])}</option>`).join("")}
