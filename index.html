@@ -451,10 +451,6 @@ details.bnote summary{cursor:pointer;font-weight:700;min-height:32px;display:fle
 #siderail button.on{background:var(--railc,#475569);color:#fff;border-color:var(--railc,#475569)}
 #siderail button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 body:has(#v-log:not([hidden])) #siderail{--railc:#7B2FF7}body:has(#v-food:not([hidden])) #siderail{--railc:#B7791F}body:has(#v-progress:not([hidden])) #siderail{--railc:#E8590C}body:has(#v-library:not([hidden])) #siderail{--railc:#0A9B72}body:has(#v-profile:not([hidden])) #siderail{--railc:#B0186E}
-.vitals{display:grid;gap:8px;padding:12px;border-radius:12px;background:color-mix(in srgb,#E5243B 7%,var(--surface,#fff));border:1px solid color-mix(in srgb,#E5243B 25%,transparent)}
-.vhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.vhead span{font-size:.8rem}
-.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end}.vgrid label{font-size:.74rem;min-width:0}.vgrid input{font-size:1.05rem;font-weight:700;width:100%}
-@media (max-width:420px){.vgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.vgrid button{grid-column:1/-1}}
 .daynote{display:grid;gap:6px}.daynote>label{font-weight:700}.dnrow{display:flex;gap:12px;align-items:center}.dnrow span{font-weight:700;color:var(--good,#047857)}
 .daynote textarea{resize:vertical;font-size:16px}
 .fdbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fdbtns button{padding:11px 8px;font-weight:800}
@@ -753,7 +749,7 @@ button.ghost{font-weight:800}
     <div class="panel" id="healthPanel">
       <div><div class="eyebrow">⌚ From Apple Health</div><h2>Health data</h2></div>
       <div class="seg" role="group" aria-label="Period"><button class="chip" data-dr="14" aria-pressed="true">2 weeks</button><button class="chip" data-dr="30" aria-pressed="false">30 days</button><button class="chip" data-dr="90" aria-pressed="false">90 days</button></div>
-      <div class="seg" role="group" aria-label="Daily measure"><button class="chip" data-dv="steps" aria-pressed="true">Steps</button><button class="chip" data-dv="active" aria-pressed="false">Active calories</button><button class="chip" data-dv="total" aria-pressed="false">Total burned</button><button class="chip" data-dv="hr" aria-pressed="false">Heart rate</button><button class="chip" data-dv="bp" aria-pressed="false">Blood pressure</button><button class="chip" data-dv="spo2" aria-pressed="false">Blood oxygen</button></div>
+      <div class="seg" role="group" aria-label="Daily measure"><button class="chip" data-dv="steps" aria-pressed="true">Steps</button><button class="chip" data-dv="active" aria-pressed="false">Active calories</button><button class="chip" data-dv="total" aria-pressed="false">Total burned</button></div>
       <div class="stats" id="dStats"></div>
       <div class="chart" id="cDaily"></div>
       <div id="dTable"></div>
@@ -1260,9 +1256,9 @@ function parseWatch(t){t=String(t||"");const g=k=>{const m=t.match(new RegExp(k+
   const active=g("kcal"),hr=g("hr"),min=g("min");return active&&active>0&&active<5000?{active:Math.round(active),hr:hr&&hr>30&&hr<230?Math.round(hr):null,min:min&&min>0&&min<600?Math.round(min):null}:null}
 function watchBlock(){
   const D=st.days[st.day]||{};const W=D.watch;
-  return `<div class="watch"><div class="whead"><b>⌚ From your watch</b><span>${W?`Using your watch: <strong>${W.active.toLocaleString()} active calories</strong>${W.hr?` · avg ${W.hr} bpm`:""}${W.src?` (${esc(W.src)})`:""}`:"Optional: use your watch's calories instead of the estimate."}</span></div>
+  return `<div class="watch"><div class="whead"><b>⌚ From your watch</b><span>${W?`Using your watch: <strong>${W.active.toLocaleString()} active calories</strong>${W.src?` (${esc(W.src)})`:""}`:"Optional: use your watch's calories instead of the estimate."}</span></div>
     <div class="row"><button id="wPaste">Paste from Apple Health</button><button class="ghost" id="wManual">${st.wOpen?"Hide":"Type them in"}</button>${W?`<button class="ghost danger" id="wClear">Use the estimate instead</button>`:""}</div>
-    ${st.wOpen?`<div class="grid3 wform"><label>Active calories<input id="wKcal" type="number" inputmode="numeric" min="1" max="5000" value="${W?W.active:""}" placeholder="e.g. 310"></label><label>Avg heart rate<input id="wHr" type="number" inputmode="numeric" min="30" max="230" value="${W&&W.hr?W.hr:""}" placeholder="optional"></label><label>&nbsp;<button class="primary" id="wSave">Save</button></label>
+    ${st.wOpen?`<div class="grid3 wform"><label>Active calories<input id="wKcal" type="number" inputmode="numeric" min="1" max="5000" value="${W?W.active:""}" placeholder="e.g. 310"></label><label>&nbsp;<button class="primary" id="wSave">Save</button></label>
       <label style="grid-column:1/-1">Or paste the text your Shortcut copied<input id="wText" placeholder="TL1;kcal=310;hr=128;min=52" autocomplete="off"></label></div>`:""}
     <p class="muted wmsg" id="wMsg"></p></div>`;
 }
@@ -1450,14 +1446,6 @@ function saveQuickSteps(silent){const i=$("qSteps");if(!i||!canEdit())return fal
   const src=watchKcal?P.src:(k!=null?"typed in · calories from steps":"typed in");
   const D=st.days[st.day]||{};st.days[st.day]=Object.assign({},D,{daily:Object.assign({src,at:Date.now()},d)});persistDay(st.day);
   if(!silent){renderAll();toast(`Steps updated · ${n.toLocaleString()}`)}return true}
-/* Blood pressure and blood oxygen are typed in from FitCloudPro (it doesn't send them to Apple Health). One reading per day; saving again replaces it. */
-function saveVitals(){if(!canEdit())return;const n=id=>{const v=$(id).value.trim();return v===""?null:Math.round(Number(v))};const sys=n("vSys"),dia=n("vDia"),o2=n("vO2");
-  if(sys==null&&dia==null&&o2==null){toast("Type at least one reading",true);return}
-  if((sys==null)!==(dia==null)){toast("Blood pressure needs both numbers, top and bottom",true);return}
-  if(sys!=null&&!(sys>=60&&sys<=250&&dia>=30&&dia<=160&&sys>dia)){toast("Check the blood pressure numbers",true);return}
-  if(o2!=null&&!(o2>=70&&o2<=100)){toast("Oxygen should be between 70 and 100%",true);return}
-  const D=st.days[st.day]||{};const P=D.vitals||{};st.days[st.day]=Object.assign({},D,{vitals:{sys:sys??P.sys??null,dia:dia??P.dia??null,spo2:o2??P.spo2??null,at:Date.now()}});persistDay(st.day);renderAll();
-  toast(`Saved${sys!=null?` · ${sys}/${dia}`:""}${o2!=null?` · ${o2}% oxygen`:""}`)}
 function saveDaily(d,src){if(!canEdit())return;const D=st.days[st.day]||{};st.days[st.day]=Object.assign({},D,{daily:Object.assign({src,at:Date.now()},d)});persistDay(st.day);st.dOpen=false;renderAll();
   toast(`Daily activity saved${d.steps?` · ${d.steps.toLocaleString()} steps`:""}`)}
 function renderDaily(){
@@ -1465,26 +1453,23 @@ function renderDaily(){
   const tile=(v,l,c)=>`<div class="stat" style="--c:${c}"><b>${v}</b><span>${l}</span></div>`;
   box.innerHTML=`<div class="spread"><div><div class="eyebrow">⌚ From your watch</div><h2>Daily activity</h2></div>${D?`<span class="muted" style="font-size:.76rem">Updated ${hm(D.at)}${D.src?` · ${esc(D.src)}`:""}</span>`:""}</div>
     ${st.dOpen?"":`<div class="qsteps"><label>Steps today<input id="qSteps" type="number" inputmode="numeric" min="0" enterkeyhint="done" value="${D&&D.steps!=null?D.steps:""}" placeholder="e.g. 8500"></label><button class="primary" id="qStepsSave" type="button">${D&&D.steps!=null?"Update steps":"Save steps"}</button></div>`}
-    ${(()=>{const V=(st.days[st.day]||{}).vitals;return `<div class="vitals"><div class="vhead"><b>Blood pressure &amp; oxygen</b><span class="muted">${V?`Saved ${V.sys&&V.dia?`${V.sys}/${V.dia}`:""}${V.sys&&V.spo2?" · ":""}${V.spo2?`${V.spo2}% oxygen`:""} at ${hm(V.at)}`:"From your watch's FitCloudPro app"}</span></div>
-      <div class="vgrid"><label>BP top<input id="vSys" type="number" inputmode="numeric" min="60" max="250" enterkeyhint="next" value="${V&&V.sys||""}" placeholder="e.g. 120"></label><label>BP bottom<input id="vDia" type="number" inputmode="numeric" min="30" max="160" enterkeyhint="next" value="${V&&V.dia||""}" placeholder="e.g. 80"></label><label>Oxygen %<input id="vO2" type="number" inputmode="numeric" min="70" max="100" enterkeyhint="done" value="${V&&V.spo2||""}" placeholder="e.g. 98"></label><button class="primary" id="vSave" type="button">Save</button></div></div>`})()}
     ${D?`<div class="stats dstats">${tile(D.steps!=null?D.steps.toLocaleString():"—","Steps","#2B5BFF")}${tile(D.active!=null?D.active.toLocaleString():"—","Active calories","#FF6A2B")}
-      ${tile(D.active!=null&&b?Math.round(b+D.active).toLocaleString():"—",b?"Total calories today":"Total (add profile)","#C2185B")}${tile(D.hr!=null?D.hr:"—","Avg heart rate (bpm)","#E5243B")}</div>
+      ${tile(D.active!=null&&b?Math.round(b+D.active).toLocaleString():"—",b?"Total calories today":"Total (add profile)","#C2185B")}</div>
       ${D.src&&D.src.includes("from steps")?`<p class="muted" style="margin:0;font-size:.78rem"><b>Active calories were worked out from your steps</b> (stride from your height, an ordinary walking pace, and your resting calories). Walking only: workouts aren't included in this number.</p>`:""}<div class="calexp"><div><b>Resting calories${b?` · about ${Math.round(b).toLocaleString()} a day`:""}</b><span>What your body burns just staying alive: breathing, your heartbeat, keeping warm, even while you sleep. It's worked out from your age, sex, height and weight on the Profile tab.</span></div>
       <div><b>Active calories</b><span>The extra calories movement adds on top of resting: walking, stairs, chores and exercise. ${D.src&&D.src.includes("from steps")?"Today's number is estimated from your steps (how far they carried you, using your height and weight), so it covers walking only. Logged workouts are added separately in your calorie balance.":"From your watch, this already includes workouts you wore it for, so it isn't added to your workout calories."}</span></div>
       <div><b>Total calories today</b><span>Resting + active. This is what your food is compared with in the calorie balance on the Progress tab.</span></div></div>`
-    :`<p class="muted" style="margin:0;font-size:.85rem">Run your "Daily activity" Shortcut in the evening, then tap Paste to bring in today's steps, active calories and heart rate from Apple Health.</p>`}
+    :`<p class="muted" style="margin:0;font-size:.85rem">Run your "Daily activity" Shortcut in the evening, then tap Paste to bring in today's steps and active calories from Apple Health.</p>`}
     <div class="row"><button class="primary" id="dPaste">Paste from Apple Health</button><button class="ghost" id="dManual">${st.dOpen?"Hide":"Type them in"}</button>${D?`<button class="ghost danger" id="dClear">${st.confirm==="daily"?"Tap again to clear":"Clear"}</button>`:""}</div>
-    ${st.dOpen?`<div class="grid3"><label>Steps<input id="dSteps" type="number" inputmode="numeric" min="0" value="${D&&D.steps!=null?D.steps:""}"></label><label>Active calories<input id="dKcal" type="number" inputmode="numeric" min="0" value="${D&&D.active!=null?D.active:""}" placeholder="worked out from steps"></label><label>Avg heart rate<input id="dHr" type="number" inputmode="numeric" min="25" max="230" value="${D&&D.hr!=null?D.hr:""}"></label></div>
+    ${st.dOpen?`<div class="grid3"><label>Steps<input id="dSteps" type="number" inputmode="numeric" min="0" value="${D&&D.steps!=null?D.steps:""}"></label><label>Active calories<input id="dKcal" type="number" inputmode="numeric" min="0" value="${D&&D.active!=null?D.active:""}" placeholder="worked out from steps"></label></div>
       <label>Or paste the text your Shortcut copied<input id="dText" placeholder="TL1;day=1;steps=8450;kcal=520;hr=76" autocomplete="off"></label><div class="row"><button class="primary" id="dSave">Save</button></div>`:""}
     <p class="muted wmsg" id="dMsg"></p>`;
 }
 $("dailyPanel").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;
   if(b.id==="qStepsSave"){if(!saveQuickSteps())toast("Type your step count first");return}
-  if(b.id==="vSave"){saveVitals();return}
   if(b.id==="dManual"){st.dOpen=!st.dOpen;renderDaily();return}
   if(b.id==="dClear"){if(st.confirm!=="daily"){st.confirm="daily";renderDaily();return}st.confirm=null;if(!canEdit())return;const D=st.days[st.day];if(D){delete D.daily;persistDay(st.day)}renderAll();return}
-  if(b.id==="dSave"){const n=id=>{const v=$(id).value;return v===""?null:Number(v)};const d={steps:n("dSteps"),active:n("dKcal"),hr:n("dHr")};
-    if(d.steps==null&&d.active==null&&d.hr==null){$("dMsg").textContent="Enter at least one number.";return}
+  if(b.id==="dSave"){const n=id=>{const v=$(id).value;return v===""?null:Number(v)};const d={steps:n("dSteps"),active:n("dKcal")};
+    if(d.steps==null&&d.active==null){$("dMsg").textContent="Enter at least one number.";return}
     let src="typed in";if(d.steps!=null&&$("dKcal").dataset.auto==="1"&&$("dSteps").dataset.changed==="1"){src="typed in · calories from steps"}
     else if($("dSteps").dataset.changed!=="1"&&$("dKcal").dataset.user!=="1"){const P=(st.days[st.day]||{}).daily;if(P&&P.src)src=P.src}
     else if(d.steps!=null&&d.active==null){const k=stepsKcal(d.steps,st.profile);if(k!=null){d.active=k;src="typed in · calories from steps"}}
@@ -1493,8 +1478,7 @@ $("dailyPanel").addEventListener("click",async ev=>{const b=ev.target.closest("b
     const d=parseDaily(t);if(d){saveDaily(d,"Apple Health");return}
     st.dOpen=true;renderDaily();$("dMsg").textContent=t?"That copied text isn't from the Daily activity Shortcut. Run it again, or type the numbers in.":"Couldn't read the clipboard here. Paste the Shortcut's text into the box below, or type the numbers in.";}
 });
-$("dailyPanel").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id==="qSteps"){ev.preventDefault();ev.target.blur();saveQuickSteps()}
-  if(ev.key==="Enter"&&/^(vSys|vDia|vO2)$/.test(ev.target.id)){ev.preventDefault();const nx={vSys:"vDia",vDia:"vO2"}[ev.target.id];if(nx)$(nx).focus();else{ev.target.blur();saveVitals()}}});
+$("dailyPanel").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id==="qSteps"){ev.preventDefault();ev.target.blur();saveQuickSteps()}});
 /* saved on blur too, but the redraw waits so a tap on another button (like Finish workout) isn't swallowed by the panel being rebuilt under the finger */
 $("dailyPanel").addEventListener("change",ev=>{if(ev.target.id==="qSteps"&&saveQuickSteps(true)){toast(`Steps updated · ${Number(ev.target.value).toLocaleString()}`);setTimeout(()=>scheduleRender(),400)}});
 $("dailyPanel").addEventListener("input",ev=>{
@@ -1504,26 +1488,14 @@ $("dailyPanel").addEventListener("input",ev=>{
     $("dMsg").textContent=est!=null?`≈ ${est.toLocaleString()} active calories from ${Number(ev.target.value).toLocaleString()} steps, worked out from your height, weight, age and sex. You can change it.`:(bmr(st.profile)?"":"Add your age, sex and weight on the Profile tab so calories can be worked out from your steps.")}
   if(ev.target.id==="dText"){const d=parseDaily(ev.target.value);if(d)saveDaily(d,"Apple Health")}});
 /* progress chart */
-function renderVitalsChart(days,n,view){const V=d=>(st.days[d]||{}).vitals;const lab=d=>{const x=parse(d);return (x.getMonth()+1)+"/"+x.getDate()};
-  const rows=days.filter(d=>{const v=V(d);return v&&(view==="bp"?v.sys:v.spo2)});
-  if(!rows.length){$("dStats").innerHTML="";$("cDaily").innerHTML=`<div class="empty">No ${view==="bp"?"blood pressure":"blood oxygen"} readings in this period. Type them in under <b>Blood pressure &amp; oxygen</b> in Daily activity on the <a href="#log" data-go="log">Log</a> tab.</div>`;}
-  else if(view==="bp"){const S=rows.map(d=>V(d).sys),Di=rows.map(d=>V(d).dia);const av=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length);const hi=rows.reduce((a,d)=>V(d).sys>V(a).sys?d:a,rows[0]),lo=rows.reduce((a,d)=>V(d).sys<V(a).sys?d:a,rows[0]);
-    $("dStats").innerHTML=`<div class="stat"><b>${av(S)}/${av(Di)}</b><span>Average</span></div><div class="stat"><b>${V(hi).sys}/${V(hi).dia}</b><span>Highest</span></div><div class="stat"><b>${V(lo).sys}/${V(lo).dia}</b><span>Lowest</span></div><div class="stat"><b>${rows.length}</b><span>Days recorded</span></div>`;
-    vbars($("cDaily"),{labels:days.map(lab),series:[{name:"Top (systolic)",values:days.map(d=>V(d)&&V(d).sys||0),color:"#E5243B"},{name:"Bottom (diastolic)",values:days.map(d=>V(d)&&V(d).dia||0),color:"#2B5BFF"}],fmt:v=>Math.round(v),emptyMsg:"No readings in this period."})}
-  else{const O=rows.map(d=>V(d).spo2);$("dStats").innerHTML=`<div class="stat"><b>${Math.round(O.reduce((a,v)=>a+v,0)/O.length)}%</b><span>Average</span></div><div class="stat"><b>${Math.min(...O)}%</b><span>Lowest</span></div><div class="stat"><b>${Math.max(...O)}%</b><span>Highest</span></div><div class="stat"><b>${rows.length}</b><span>Days recorded</span></div>`;
-    lineChart($("cDaily"),rows.map(d=>[d,V(d).spo2]),{color:"#0EA5E9",fmt:v=>Math.round(v)+"%",unitLbl:"%",label:"Blood oxygen"})}
-  const tr=days.slice().reverse().filter(d=>V(d));
-  $("dTable").innerHTML=tr.length?`<div class="eyebrow" style="margin:4px 0 6px">Day by day</div><div class="tablewrap"><table class="klist"><thead><tr><th>Day</th><th class="n">Blood pressure</th><th class="n">Oxygen</th><th class="n">Avg HR</th></tr></thead><tbody>${tr.slice(0,st.dAll?999:7).map(d=>{const v=V(d),x=(st.days[d]||{}).daily||{};return `<tr><td>${esc(longD(d))}</td><td class="n"><b>${v.sys?`${v.sys}/${v.dia}`:"—"}</b></td><td class="n">${v.spo2?v.spo2+"%":"—"}</td><td class="n">${x.hr!=null?x.hr:"—"}</td></tr>`}).join("")}</tbody></table></div>
-    <p class="muted" style="margin:6px 0 0;font-size:.78rem">Watch readings, typed in from FitCloudPro. Blood pressure from a watch without a cuff is a rough guide only: check high or unusual readings with an arm-cuff monitor and talk to your doctor.</p>`:""}
 function renderDailyChart(){
-  const n=st.dRange||14;const view=st.dView||"steps";const b=bmr(st.profile);
+  const n=st.dRange||14;if(st.dView==="hr")st.dView="steps";const view=st.dView||"steps";const b=bmr(st.profile);
   for(const x of document.querySelectorAll("[data-dv]"))x.setAttribute("aria-pressed",String(x.dataset.dv===view));
   for(const x of document.querySelectorAll("[data-dr]"))x.setAttribute("aria-pressed",String(Number(x.dataset.dr)===n));
   const days=Array.from({length:n},(_,i)=>addDays(today(),i-(n-1)));
   const D=d=>(st.days[d]||{}).daily;
   const val=d=>{const x=D(d);if(!x)return 0;return view==="steps"?x.steps||0:view==="active"?x.active||0:view==="total"?(b&&x.active!=null?b+Number(x.active):0):x.hr||0};
-  if(view==="bp"||view==="spo2"){renderVitalsChart(days,n,view);return}
-  if(!Object.values(st.days).some(X=>X&&X.daily)){$("dStats").innerHTML="";$("dTable").innerHTML="";$("cDaily").innerHTML=`<div class="empty">Your steps, active calories and heart rate from Apple Health appear here once you bring them in with <b>Paste from Apple Health</b> on the <a href="#log" data-go="log">Log</a> tab.</div>`;return}
+  if(!Object.values(st.days).some(X=>X&&X.daily)){$("dStats").innerHTML="";$("dTable").innerHTML="";$("cDaily").innerHTML=`<div class="empty">Your steps and active calories from Apple Health appear here once you bring them in with <b>Paste from Apple Health</b> on the <a href="#log" data-go="log">Log</a> tab.</div>`;return}
   if(view==="total"&&!b){$("dStats").innerHTML="";$("cDaily").innerHTML=`<div class="empty">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see total calories burned.</div>`}
   const vals=days.map(val);const have=vals.filter(v=>v>0);
   const fmt=v=>Math.round(v).toLocaleString();const avg=have.length?have.reduce((a,v)=>a+v,0)/have.length:0;
@@ -1536,7 +1508,7 @@ function renderDailyChart(){
   else{const wk=[];for(let i=0;i<days.length;i+=7){const ch=vals.slice(i,i+7).filter(v=>v>0);wk.push([days[i],ch.length?ch.reduce((a,v)=>a+v,0)/ch.length:0])}
     vbars($("cDaily"),{labels:wk.map(([d])=>{const x=parse(d);return (x.getMonth()+1)+"/"+x.getDate()}),series:[{name:unitW+" (weekly average)",values:wk.map(w=>w[1]),color:col}],fmt,emptyMsg:"No days recorded in this period."})}}
   const rows=days.slice().reverse().filter(d=>D(d));const show=st.dAll?rows:rows.slice(0,7);
-  $("dTable").innerHTML=rows.length?`<div class="eyebrow" style="margin:4px 0 6px">Day by day${n>30?" · chart shows weekly averages":""}</div><div class="tablewrap"><table class="klist"><thead><tr><th>Day</th><th class="n">Steps</th><th class="n">Active cal</th><th class="n">Total burned</th><th class="n">Avg HR</th></tr></thead><tbody>${show.map(d=>{const x=D(d);return `<tr><td>${esc(longD(d))}</td><td class="n">${x.steps!=null?Number(x.steps).toLocaleString():"—"}</td><td class="n">${x.active!=null?Number(x.active).toLocaleString():"—"}</td><td class="n"><b>${b&&x.active!=null?fmt(b+Number(x.active)):"—"}</b></td><td class="n">${x.hr!=null?x.hr:"—"}</td></tr>`}).join("")}</tbody></table></div>${rows.length>7?`<div class="row" style="justify-content:center;margin-top:6px"><button class="ghost" data-dall="1">${st.dAll?"Show fewer":`Show all ${rows.length} days`}</button></div>`:""}<p class="muted" style="margin:6px 0 0;font-size:.78rem">Total burned is your resting calories (from your profile) plus active calories from Apple Health.</p>`:"";
+  $("dTable").innerHTML=rows.length?`<div class="eyebrow" style="margin:4px 0 6px">Day by day${n>30?" · chart shows weekly averages":""}</div><div class="tablewrap"><table class="klist"><thead><tr><th>Day</th><th class="n">Steps</th><th class="n">Active cal</th><th class="n">Total burned</th></tr></thead><tbody>${show.map(d=>{const x=D(d);return `<tr><td>${esc(longD(d))}</td><td class="n">${x.steps!=null?Number(x.steps).toLocaleString():"—"}</td><td class="n">${x.active!=null?Number(x.active).toLocaleString():"—"}</td><td class="n"><b>${b&&x.active!=null?fmt(b+Number(x.active)):"—"}</b></td></tr>`}).join("")}</tbody></table></div>${rows.length>7?`<div class="row" style="justify-content:center;margin-top:6px"><button class="ghost" data-dall="1">${st.dAll?"Show fewer":`Show all ${rows.length} days`}</button></div>`:""}<p class="muted" style="margin:6px 0 0;font-size:.78rem">Total burned is your resting calories (from your profile) plus active calories from Apple Health.</p>`:"";
 }
 
 /* ---------- finish workout ---------- */
@@ -1557,7 +1529,7 @@ function renderFinish(){
   bn.hidden=!D.closed;if(D.closed)bn.innerHTML=`<span class="dbtick" aria-hidden="true">✓</span><div><b>Workout finished</b><span>${calc.minutes} min${calc.kcal!=null?` · ≈ ${calc.kcal.toLocaleString()} calories burned`:""} · counted in Progress</span></div><button class="dbgo" type="button" data-seefin="1">Details</button>`;
   const k=calc.kcal;const noProf=k===null;
   if(D.closed){
-    setFin(box,`<div class="done-hero"><div class="eyebrow">Workout complete</div><div class="kcal"><b>${noProf?"—":"≈ "+k.toLocaleString()}</b><span>calories burned${calc.watch?` · from your watch${calc.watch.hr?`, avg ${calc.watch.hr} bpm`:""}`:""}${calc.net!==null?` · ${calc.net.toLocaleString()} above resting ≈ ${fatLong(calc.net)} of body fat`:""}</span></div>
+    setFin(box,`<div class="done-hero"><div class="eyebrow">Workout complete</div><div class="kcal"><b>${noProf?"—":"≈ "+k.toLocaleString()}</b><span>calories burned${calc.watch?` · from your watch`:""}${calc.net!==null?` · ${calc.net.toLocaleString()} above resting ≈ ${fatLong(calc.net)} of body fat`:""}</span></div>
       <div class="stats"><div class="stat"><b>${calc.minutes}</b><span>Minutes${D.start&&!D.manual?` · ${hm(D.start)}–${hm(D.end)}`:""}</span></div><div class="stat"><b>${items.filter(hasWork).length}</b><span>Exercises</span></div><div class="stat"><b>${items.reduce((a,e)=>a+mainSets(e).length,0)}</b><span>Working sets</span></div><div class="stat"><b>${fmtW(items.reduce((a,e)=>a+vol(e),0))}</b><span>Volume (${unit()})</span></div></div>
       ${noProf?`<p class="muted" style="margin:0">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories.</p>`:`<p class="muted" style="margin:0;font-size:.8rem">Estimate based on your profile, the time you trained and published activity values. It includes the calories your body burns at rest during that time.</p>`}
       ${watchBlock()}<div class="row"><button id="reopen">Reopen workout</button></div></div>`);
@@ -1575,7 +1547,7 @@ $("finishPanel").addEventListener("click",async ev=>{
   if(b.id==="finAuto"){st.finishMin=null;renderFinish();return}
   if(b.id==="wManual"){st.wOpen=!st.wOpen;renderFinish();if(st.wOpen)setTimeout(()=>{const i=$("wKcal");if(i)i.focus()},50);return}
   if(b.id==="wClear"){const D=st.days[st.day];if(D){delete D.watch;persistDay(st.day)}renderAll();toast("Back to the estimate");return}
-  if(b.id==="wSave"){const a=Number($("wKcal").value),h=Number($("wHr").value);if(!(a>0&&a<5000)){$("wMsg").textContent="Enter your watch's active calories for this workout.";return}
+  if(b.id==="wSave"){const a=Number($("wKcal").value),h=0;if(!(a>0&&a<5000)){$("wMsg").textContent="Enter your watch's active calories for this workout.";return}
     saveWatch({active:Math.round(a),hr:h>30&&h<230?Math.round(h):null,min:null},"typed in");return}
   if(b.id==="wPaste"){let t="";try{t=await navigator.clipboard.readText()}catch(_){}
     if(parseDaily(t)){toast("That's your daily activity. Paste it in the Daily activity section at the top of the Log.",true);return}
@@ -2739,12 +2711,6 @@ function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];c
   // 7) waist
   const ws=bodyPts("waistCm");if(ws.length>=2&&w.length>=2){const dw=ws[ws.length-1][1]-ws[0][1],dW=w[w.length-1][1]-w[0][1];
     if(dw<0&&dW>=-0.5)add("good","Waist is shrinking",`Your waist is down ${Math.abs(dw/(waistU()==="cm"?1:2.54)).toFixed(1)} ${waistU()} even though the scale has barely moved, a sign you're losing fat while keeping or gaining muscle.`)}
-  // 8) vitals typed in from the watch
-  {const vs=[];for(let i=0;i<14;i++){const v=(st.days[addDays(t,-i)]||{}).vitals;if(v)vs.push(v)}const bp=vs.filter(v=>v.sys&&v.dia),ox=vs.filter(v=>v.spo2);
-    if(bp.length>=3){const S=Math.round(bp.reduce((a,v)=>a+v.sys,0)/bp.length),D=Math.round(bp.reduce((a,v)=>a+v.dia,0)/bp.length);
-      if(S>=135||D>=85)add("warn","Blood pressure readings are high",`Your watch's last ${bp.length} readings average <b>${S}/${D}</b>. Readings of 135/85 or more at home are considered high. Watches without a cuff aren't accurate enough to rely on, so check with an arm-cuff monitor (pharmacies often have one), and <b>talk to your doctor</b> if it stays high. Regular exercise, losing weight, less salt and less alcohol all help lower blood pressure.`);
-      else add("good","Blood pressure looks normal",`Your watch's last ${bp.length} readings average ${S}/${D}, under the 135/85 home threshold. Check with an arm cuff now and then, since watch readings are only a rough guide.`)}
-    if(ox.length>=3){const O=Math.round(ox.reduce((a,v)=>a+v.spo2,0)/ox.length);if(O<95)add("tip","Blood oxygen on the low side",`Your watch's last ${ox.length} oxygen readings average ${O}%. Healthy readings are usually 95% or higher. Wrist readings are easily thrown off by movement, cold hands or a loose strap, so retake it sitting still. If it stays low, or you feel short of breath, <b>talk to your doctor</b>.`)}}
   const order={pain:0,warn:1,tip:2,good:3};C.sort((a,b)=>order[a.lvl]-order[b.lvl]);
   const icon={pain:"⚠",warn:"!",tip:"➜",good:"✓"};
   const F=foldCards(C,"");
