@@ -2617,6 +2617,11 @@ function go(v){if(!["log","food","progress","library","profile"].includes(v))v="
   for(const s of document.querySelectorAll("section.view"))s.hidden=s.id!=="v-"+v;
   if(location.hash!=="#"+v)try{history.replaceState(null,"","#"+v)}catch(_){}
   if(v==="library"&&!was)renderLibrary();
+  /* back on Log mid-workout: jump to the first exercise that's still open and already has something entered */
+  if(v==="log"&&!was)setTimeout(()=>{const card=[...document.querySelectorAll("#dayBox article.day:not(.locked)")].find(a=>{const e=st.log.find(x=>x.id===a.dataset.id);
+      return e&&(hasWork(e)||(e.setList||[]).length>0||(e.warmups||[]).some(w=>w.done)||Number(e.minutes)>0)});
+    if(card){const hdr=document.querySelector("nav.tabs");const off=hdr&&getComputedStyle(hdr).position==="sticky"?hdr.offsetHeight+8:12;
+      window.scrollTo({top:Math.max(0,card.getBoundingClientRect().top+window.scrollY-off),behavior:"smooth"})}},120);
   if((v==="progress"||v==="food")&&!was)setTimeout(()=>{const n=[...$("v-"+v).querySelectorAll(".coachfold .cnew")];st.jumped=st.jumped||new Set();const fresh=n.find(x=>!st.jumped.has(x.dataset.ck+x.dataset.sig));
     if(fresh){for(const x of n)st.jumped.add(x.dataset.ck+x.dataset.sig);fresh.scrollIntoView({behavior:"smooth",block:"center"})}},120);if(typeof tmPaint==="function"&&$("timerbar"))tmPaint(true)}
 window.addEventListener("hashchange",()=>go(location.hash.slice(1)));
