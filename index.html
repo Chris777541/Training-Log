@@ -451,6 +451,18 @@ details.bnote summary{cursor:pointer;font-weight:700;min-height:32px;display:fle
 #siderail button.on{background:var(--railc,#475569);color:#fff;border-color:var(--railc,#475569)}
 #siderail button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 body:has(#v-log:not([hidden])) #siderail{--railc:#7B2FF7}body:has(#v-food:not([hidden])) #siderail{--railc:#B7791F}body:has(#v-progress:not([hidden])) #siderail{--railc:#E8590C}body:has(#v-library:not([hidden])) #siderail{--railc:#0A9B72}body:has(#v-profile:not([hidden])) #siderail{--railc:#B0186E}
+.calwrap{position:relative;display:inline-block;min-width:0}.calwrap>input{width:100%;pointer-events:none}.calover{all:unset;position:absolute;inset:0;cursor:pointer;border-radius:10px}.calover:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+label .calwrap{display:block}.daynav .calwrap{flex:1}
+.calsheet{position:fixed;inset:0;z-index:60;display:grid;place-items:end center}.calback{position:absolute;inset:0;background:rgba(10,12,30,.45)}
+.calcard{position:relative;width:min(420px,100%);background:var(--surface,#fff);color:var(--fg);border-radius:20px 20px 0 0;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.25);display:grid;gap:10px}
+@media (min-width:600px){.calsheet{place-items:center}.calcard{border-radius:20px}}
+.calhd{display:grid;grid-template-columns:auto 1fr auto;align-items:center;text-align:center}.calhd b{font-family:var(--display);font-size:1.3rem;font-weight:800}
+.calnav{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;font-size:1.6rem;font-weight:800;border-radius:12px;color:var(--accent)}.calnav:focus-visible{outline:2px solid var(--accent)}
+.calwk,.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.calwk span{font-size:.75rem;font-weight:800;color:var(--muted)}
+.calgrid button{all:unset;cursor:pointer;height:42px;display:grid;place-items:center;border-radius:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.calgrid button:hover{background:var(--sunk)}.calgrid button.tod{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}.calgrid button.sel{background:var(--accent);color:#fff;box-shadow:none}
+.calgrid button:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+.calact{display:grid;grid-template-columns:1fr 1fr;gap:10px}.calact button{min-height:48px;font-size:1.05rem}
 .daynote{display:grid;gap:6px}.daynote>label{font-weight:700}.dnrow{display:flex;gap:12px;align-items:center}.dnrow span{font-weight:700;color:var(--good,#047857)}
 .daynote textarea{resize:vertical;font-size:16px}
 .fdbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fdbtns button{padding:11px 8px;font-weight:800}
@@ -1568,6 +1580,24 @@ $("dayPrev").onclick=()=>setDay(addDays(st.day,-1));
 $("dayNext").onclick=()=>setDay(addDays(st.day,1));
 $("dayToday").onclick=()=>setDay(today());
 $("dayInput").onchange=()=>setDay($("dayInput").value);
+/* Our own calendar for every date field, so it can carry a Today button (the phone's built-in picker can't). */
+const MLONG=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function openCal(inp){const t=today();let cur=/^\d{4}-\d{2}-\d{2}$/.test(inp.value)?inp.value:t;let view=cur.slice(0,7);
+  const wrap=document.createElement("div");wrap.className="calsheet";wrap.innerHTML=`<div class="calback"></div><div class="calcard" role="dialog" aria-modal="true" aria-label="Choose a date"></div>`;document.body.appendChild(wrap);
+  const card=wrap.querySelector(".calcard");const close=()=>{wrap.remove();document.removeEventListener("keydown",esc_);inp.focus({preventScroll:true})};const esc_=ev=>{if(ev.key==="Escape")close()};document.addEventListener("keydown",esc_);
+  const pick=d=>{inp.value=d;inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}));close()};
+  const draw=()=>{const[y,m]=view.split("-").map(Number);const first=new Date(y,m-1,1);const n=new Date(y,m,0).getDate();const lead=first.getDay();let cells="";
+    for(let i=0;i<lead;i++)cells+=`<span></span>`;for(let d=1;d<=n;d++){const iso=`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;cells+=`<button type="button" data-cd="${iso}" class="${iso===cur?"sel":""}${iso===t?" tod":""}" aria-label="${esc(longD(iso))}${iso===t?", today":""}">${d}</button>`}
+    card.innerHTML=`<div class="calhd"><button type="button" class="calnav" data-cm="-1" aria-label="Previous month">‹</button><b>${MLONG[m-1]} ${y}</b><button type="button" class="calnav" data-cm="1" aria-label="Next month">›</button></div>
+      <div class="calwk">${["S","M","T","W","T","F","S"].map(x=>`<span>${x}</span>`).join("")}</div><div class="calgrid">${cells}</div>
+      <div class="calact"><button type="button" class="primary" data-ctoday="1">Today</button><button type="button" data-cclose="1">Cancel</button></div>`};
+  draw();wrap.addEventListener("click",ev=>{if(ev.target.classList.contains("calback")||ev.target.closest("[data-cclose]")){close();return}
+    if(ev.target.closest("[data-ctoday]")){pick(t);return}const d=ev.target.closest("[data-cd]");if(d){pick(d.dataset.cd);return}
+    const mv=ev.target.closest("[data-cm]");if(mv){const[y,m]=view.split("-").map(Number);const x=new Date(y,m-1+Number(mv.dataset.cm),1);view=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}`;draw()}});
+  setTimeout(()=>{const b=card.querySelector(".sel")||card.querySelector("[data-ctoday]");if(b)b.focus()},30)}
+for(const id of ["dayInput","fdInput","bmDate"]){const inp=$(id);if(!inp)continue;const box=document.createElement("span");box.className="calwrap";inp.parentNode.insertBefore(box,inp);box.appendChild(inp);
+  const ov=document.createElement("button");ov.type="button";ov.className="calover";ov.setAttribute("aria-label",(inp.getAttribute("aria-label")||"Date")+": open calendar");box.appendChild(ov);
+  ov.addEventListener("click",ev=>{ev.preventDefault();openCal(inp)});inp.tabIndex=-1}
 
 /* ---------- LOG: add one exercise ---------- */
 function fillPartSelect(sel,val){sel.innerHTML=PARTS.map(p=>`<option${p[0]===val?" selected":""}>${esc(p[0])}</option>`).join("")}
