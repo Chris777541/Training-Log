@@ -439,6 +439,7 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .qrecent{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.qrecent:empty{display:none}
 .qrl{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;color:var(--muted)}
 .qrc{min-height:38px;font-weight:700;font-size:.88rem}.qrc[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.qsteps{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.qsteps input{font-size:1.1rem;font-weight:700}
 .daynote{display:grid;gap:6px}.daynote>label{font-weight:700}.dnrow{display:flex;gap:12px;align-items:center}.dnrow span{font-weight:700;color:var(--good,#047857)}
 .daynote textarea{resize:vertical;font-size:16px}
 .fdbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fdbtns button{padding:11px 8px;font-weight:800}
@@ -1427,12 +1428,20 @@ function parseDaily(t){t=String(t||"");if(!/steps\s*=|day\s*=\s*1/i.test(t))retu
    walking at that pace = 3.5 METs (Compendium of Physical Activities); active calories count only what's above resting (MET − 1). */
 function stepsKcal(steps,p){const b=bmr(p);if(!b||!steps)return null;const h=p.hCm||(p.sex==="female"?163:177);const stride=h*(p.sex==="female"?0.413:0.415)/100;
   const min=steps*stride/1000/4.8*60;return Math.round(2.5*b/1440*min)}
+/* Quick steps entry: works any time, whether or not today's workout is finished. Active calories follow the steps unless they came from the watch. */
+function saveQuickSteps(silent){const i=$("qSteps");if(!i||!canEdit())return false;const v=i.value.trim();if(v==="")return false;const n=Math.round(Number(v));if(!(n>=0&&n<200000))return false;
+  const P=(st.days[st.day]||{}).daily||{};if(P.steps===n)return false;const watchKcal=P.active!=null&&P.src&&!P.src.includes("from steps")&&P.src!=="typed in";
+  const k=watchKcal?P.active:stepsKcal(n,st.profile);const d=Object.assign({},P,{steps:n,active:k!=null?k:P.active!=null&&watchKcal?P.active:null});delete d.src;delete d.at;
+  const src=watchKcal?P.src:(k!=null?"typed in · calories from steps":"typed in");
+  const D=st.days[st.day]||{};st.days[st.day]=Object.assign({},D,{daily:Object.assign({src,at:Date.now()},d)});persistDay(st.day);
+  if(!silent){renderAll();toast(`Steps updated · ${n.toLocaleString()}`)}return true}
 function saveDaily(d,src){if(!canEdit())return;const D=st.days[st.day]||{};st.days[st.day]=Object.assign({},D,{daily:Object.assign({src,at:Date.now()},d)});persistDay(st.day);st.dOpen=false;renderAll();
   toast(`Daily activity saved${d.steps?` · ${d.steps.toLocaleString()} steps`:""}`)}
 function renderDaily(){
   const box=$("dailyPanel");const D=(st.days[st.day]||{}).daily;const b=bmr(st.profile);
   const tile=(v,l,c)=>`<div class="stat" style="--c:${c}"><b>${v}</b><span>${l}</span></div>`;
   box.innerHTML=`<div class="spread"><div><div class="eyebrow">⌚ From your watch</div><h2>Daily activity</h2></div>${D?`<span class="muted" style="font-size:.76rem">Updated ${hm(D.at)}${D.src?` · ${esc(D.src)}`:""}</span>`:""}</div>
+    ${st.dOpen?"":`<div class="qsteps"><label>Steps today<input id="qSteps" type="number" inputmode="numeric" min="0" enterkeyhint="done" value="${D&&D.steps!=null?D.steps:""}" placeholder="e.g. 8500"></label><button class="primary" id="qStepsSave" type="button">${D&&D.steps!=null?"Update steps":"Save steps"}</button></div>`}
     ${D?`<div class="stats dstats">${tile(D.steps!=null?D.steps.toLocaleString():"—","Steps","#2B5BFF")}${tile(D.active!=null?D.active.toLocaleString():"—","Active calories","#FF6A2B")}
       ${tile(D.active!=null&&b?Math.round(b+D.active).toLocaleString():"—",b?"Total calories today":"Total (add profile)","#C2185B")}${tile(D.hr!=null?D.hr:"—","Avg heart rate (bpm)","#E5243B")}</div>
       ${D.src&&D.src.includes("from steps")?`<p class="muted" style="margin:0;font-size:.78rem"><b>Active calories were worked out from your steps</b> (stride from your height, an ordinary walking pace, and your resting calories). Walking only: workouts aren't included in this number.</p>`:""}<div class="calexp"><div><b>Resting calories${b?` · about ${Math.round(b).toLocaleString()} a day`:""}</b><span>What your body burns just staying alive: breathing, your heartbeat, keeping warm, even while you sleep. It's worked out from your age, sex, height and weight on the Profile tab.</span></div>
@@ -1445,6 +1454,7 @@ function renderDaily(){
     <p class="muted wmsg" id="dMsg"></p>`;
 }
 $("dailyPanel").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;
+  if(b.id==="qStepsSave"){if(!saveQuickSteps())toast("Type your step count first");return}
   if(b.id==="dManual"){st.dOpen=!st.dOpen;renderDaily();return}
   if(b.id==="dClear"){if(st.confirm!=="daily"){st.confirm="daily";renderDaily();return}st.confirm=null;if(!canEdit())return;const D=st.days[st.day];if(D){delete D.daily;persistDay(st.day)}renderAll();return}
   if(b.id==="dSave"){const n=id=>{const v=$(id).value;return v===""?null:Number(v)};const d={steps:n("dSteps"),active:n("dKcal"),hr:n("dHr")};
@@ -1457,6 +1467,9 @@ $("dailyPanel").addEventListener("click",async ev=>{const b=ev.target.closest("b
     const d=parseDaily(t);if(d){saveDaily(d,"Apple Health");return}
     st.dOpen=true;renderDaily();$("dMsg").textContent=t?"That copied text isn't from the Daily activity Shortcut. Run it again, or type the numbers in.":"Couldn't read the clipboard here. Paste the Shortcut's text into the box below, or type the numbers in.";}
 });
+$("dailyPanel").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id==="qSteps"){ev.preventDefault();ev.target.blur();saveQuickSteps()}});
+/* saved on blur too, but the redraw waits so a tap on another button (like Finish workout) isn't swallowed by the panel being rebuilt under the finger */
+$("dailyPanel").addEventListener("change",ev=>{if(ev.target.id==="qSteps"&&saveQuickSteps(true)){toast(`Steps updated · ${Number(ev.target.value).toLocaleString()}`);setTimeout(()=>scheduleRender(),400)}});
 $("dailyPanel").addEventListener("input",ev=>{
   if(ev.target.id==="dKcal"){ev.target.dataset.auto="";ev.target.dataset.user="1"}
   if(ev.target.id==="dSteps"){const k=$("dKcal");const est=stepsKcal(Number(ev.target.value)||0,st.profile);
@@ -1498,22 +1511,23 @@ function timedSpan(date){
 }
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 function defaultLen(date){const sp=timedSpan(date);return sp&&sp.min>=5?sp.min:null}
+const setFin=(box,h)=>{if(box._h!==h){box._h=h;box.innerHTML=h}};
 function renderFinish(){
   const items=dayItems();const box=$("finishPanel");const bn=$("doneBanner");if(!items.length){box.hidden=true;bn.hidden=true;return}box.hidden=false;
   const D=st.days[st.day]||{};const calc=dayCalc(st.day,D.closed?D.minutes:(st.finishMin||null));
   bn.hidden=!D.closed;if(D.closed)bn.innerHTML=`<span class="dbtick" aria-hidden="true">✓</span><div><b>Workout finished</b><span>${calc.minutes} min${calc.kcal!=null?` · ≈ ${calc.kcal.toLocaleString()} calories burned`:""} · counted in Progress</span></div><button class="dbgo" type="button" data-seefin="1">Details</button>`;
   const k=calc.kcal;const noProf=k===null;
   if(D.closed){
-    box.innerHTML=`<div class="done-hero"><div class="eyebrow">Workout complete</div><div class="kcal"><b>${noProf?"—":"≈ "+k.toLocaleString()}</b><span>calories burned${calc.watch?` · from your watch${calc.watch.hr?`, avg ${calc.watch.hr} bpm`:""}`:""}${calc.net!==null?` · ${calc.net.toLocaleString()} above resting ≈ ${fatLong(calc.net)} of body fat`:""}</span></div>
+    setFin(box,`<div class="done-hero"><div class="eyebrow">Workout complete</div><div class="kcal"><b>${noProf?"—":"≈ "+k.toLocaleString()}</b><span>calories burned${calc.watch?` · from your watch${calc.watch.hr?`, avg ${calc.watch.hr} bpm`:""}`:""}${calc.net!==null?` · ${calc.net.toLocaleString()} above resting ≈ ${fatLong(calc.net)} of body fat`:""}</span></div>
       <div class="stats"><div class="stat"><b>${calc.minutes}</b><span>Minutes${D.start&&!D.manual?` · ${hm(D.start)}–${hm(D.end)}`:""}</span></div><div class="stat"><b>${items.filter(hasWork).length}</b><span>Exercises</span></div><div class="stat"><b>${items.reduce((a,e)=>a+mainSets(e).length,0)}</b><span>Working sets</span></div><div class="stat"><b>${fmtW(items.reduce((a,e)=>a+vol(e),0))}</b><span>Volume (${unit()})</span></div></div>
       ${noProf?`<p class="muted" style="margin:0">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories.</p>`:`<p class="muted" style="margin:0;font-size:.8rem">Estimate based on your profile, the time you trained and published activity values. It includes the calories your body burns at rest during that time.</p>`}
-      ${watchBlock()}<div class="row"><button id="reopen">Reopen workout</button></div></div>`;
+      ${watchBlock()}<div class="row"><button id="reopen">Reopen workout</button></div></div>`);
   }else{
     const sp=timedSpan(st.day);const auto=defaultLen(st.day);const sel=st.finishMin||auto||calc.est;
-    box.innerHTML=`<div><div class="eyebrow">When you're done</div><h2>Finish workout</h2></div>
+    setFin(box,`<div><div class="eyebrow">When you're done</div><h2>Finish workout</h2></div>
       <div class="grid2"><label>Workout length (minutes)<input id="finMin" type="number" inputmode="numeric" min="1" max="600" step="1" value="${sel}"></label><div class="kcal small"><b>${noProf?"—":"≈ "+k.toLocaleString()}</b><span>calories so far</span></div></div>
       <p class="muted" style="margin:0;font-size:.82rem">${noProf?`Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories. `:""}${st.finishMin?`You set this by hand. <button class="linkbtn" id="finAuto">Use the timed length</button>`:auto?`Timed automatically from your first entry at ${hm(sp.start)} to your last at ${hm(sp.end)}. Type a different number to change it.`:"Estimated from your sets and rest times until you log a few sets. Type a different number to change it."}</p>
-      ${watchBlock()}<div class="row"><button class="primary" id="finish">Finish workout</button></div>`;
+      ${watchBlock()}<div class="row"><button class="primary" id="finish">Finish workout</button></div>`);
   }
 }
 $("finishPanel").addEventListener("click",async ev=>{
@@ -1528,7 +1542,9 @@ $("finishPanel").addEventListener("click",async ev=>{
     if(parseDaily(t)){toast("That's your daily activity. Paste it in the Daily activity section at the top of the Log.",true);return}
     const w=parseWatch(t);if(w){saveWatch(w,"Apple Health");return}
     st.wOpen=true;renderFinish();$("wMsg").textContent=t?"That copied text isn't from the Training Log Shortcut. Run the Shortcut again, or type the numbers in.":"Couldn't read the clipboard here. Paste the Shortcut's text into the box below, or type the numbers in.";return}
-  if(b.id==="finish"){const calc=dayCalc(st.day,st.finishMin||null);const auto=defaultLen(st.day);const minutes=st.finishMin||auto||calc.est;const sp=timedSpan(st.day);
+  if(b.id==="finish"){saveQuickSteps(true);const ds=$("dSteps");if(ds&&ds.dataset.changed==="1"&&ds.value!==""){const P=(st.days[st.day]||{}).daily||{};const n=Math.round(Number(ds.value));const k=stepsKcal(n,st.profile);
+      st.days[st.day]=Object.assign({},st.days[st.day]||{},{daily:Object.assign({},P,{steps:n,active:k!=null?k:P.active??null,src:"typed in · calories from steps",at:Date.now()})});st.dOpen=false}
+    const calc=dayCalc(st.day,st.finishMin||null);const auto=defaultLen(st.day);const minutes=st.finishMin||auto||calc.est;const sp=timedSpan(st.day);
     for(const e of dayItems())if(!e.done){e.done=true;persist(e.id)}
     st.days[st.day]=Object.assign({},st.days[st.day]||{},{closed:true,minutes,ts:Date.now(),manual:!!st.finishMin,start:sp?sp.start:null,end:sp?sp.end:null});st.finishMin=null;persistDay(st.day);renderAll();
     tmReset();const k=dayCalc(st.day,minutes).kcal;toast(k!==null?`Workout complete · ≈ ${k} calories`:"Workout complete");window.scrollTo({top:0,behavior:"smooth"});return}
@@ -2646,7 +2662,7 @@ function renderAll(){
 }
 function scheduleRender(){const a=document.activeElement;
   if(a&&a.closest&&a.closest("#v-log,#v-food")&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){st.pending=true;return}renderAll()}
-document.addEventListener("focusout",()=>{if(st.pending)setTimeout(()=>{if(!st.pending)return;const a=document.activeElement;if(a&&a.closest&&a.closest("#v-log,#v-food")&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return;st.pending=false;renderAll()},60)});
+document.addEventListener("focusout",()=>{if(st.pending)setTimeout(()=>{if(!st.pending)return;const a=document.activeElement;if(a&&a.closest&&a.closest("#v-log,#v-food")&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return;st.pending=false;renderAll()},400)});
 function init(){
   fillPartSelect($("qPart"),"Chest");fillPartSelect($("lPart"),"Chest");
   st.day=today();go(location.hash.slice(1)||"log");renderAll();tmPaint(true);
