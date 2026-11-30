@@ -970,10 +970,21 @@ let toastT=null;
 function toast(msg,err){const t=$("toast");t.textContent=msg;t.classList.toggle("err",!!err);t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},err?4000:2200)}
 function setStatus(id,msg,err){const el=$(id);if(!el)return;el.textContent=msg;el.classList.toggle("err",!!err);if(msg&&!err)setTimeout(()=>{if(el.textContent===msg)el.textContent=""},3500)}
 function wStep(){return unit()==="kg"?1.25:5}
+/* Selectorized machines whose pin stack doesn't follow even steps: the weight picker and the coach use these exact plates. */
+const LATSTACK={lb:[22,33,44,55,66,77,88,99,110,121,143,165,187,209,231,253,275,297],kg:[10,15,20,25,30,35,40,45,50,55,65,75,85,95,105,115,125,135]};
+const STACKS={"Lat pulldown":LATSTACK,"Lat pulldown, machine":LATSTACK};
+const stackOf=name=>{const S=name&&STACKS[name];return S?S[unit()==="kg"?"kg":"lb"]:null};
+/* nearest pin (dir 0), next heavier (dir 1) or next lighter (dir -1) than w */
+function snapStack(name,w,dir){const L=stackOf(name);if(!L||w===""||w===null||w===undefined)return w;w=Number(w);
+  if(dir>0)return L.find(x=>x>w+0.6)??L[L.length-1];if(dir<0){const b=L.filter(x=>x<w-0.6);return b.length?b[b.length-1]:L[0]}
+  return L.reduce((a,x)=>Math.abs(x-w)<Math.abs(a-w)?x:a,L[0])}
 function roundTo(v,s){return Math.max(0,Math.round(v/s)*s)}
 function roundW(v){return roundTo(v,wStep())}
 let wCache={};
-function wOpts(sel){
+function wOpts(sel,name){
+  const L=stackOf(name);if(L){const t=sel===""||sel===undefined||sel===null?null:r2(Number(sel));let h='<option value="">—</option><option value="0">Body wt</option>';
+    if(t!==null&&t!==0&&!L.includes(t))h+=`<option value="${t}" selected>${t}</option>`;
+    return h+L.map(v=>`<option value="${v}"${v===t?" selected":""}>${v}</option>`).join("")}
   const u=unit();if(!wCache[u]){const step=wStep(),max=u==="kg"?300:600;let h='<option value="">—</option><option value="0">Body wt</option>';
     for(let v=step;v<=max+1e-9;v+=step){const t=r2(v);h+=`<option value="${t}">${t}</option>`}wCache[u]=h}
   if(sel===""||sel===undefined||sel===null)return wCache[u];
@@ -985,7 +996,7 @@ function wOpts(sel){
 function defTarget(name){if(TIMED.has(name))return "45 sec";if(DEF_T[name])return DEF_T[name];if(UPPER_BIG.has(name)||LOWER_BIG.has(name)||isCompound(name))return "6–10";return "10–15"}
 function repRange(t){t=String(t||"");if(/sec|min|AMRAP/i.test(t))return null;const m=t.match(/(\d+)\s*[–-]\s*(\d+)/);if(m)return[Number(m[1]),Number(m[2])];const n=parseInt(t,10);return isNaN(n)?null:[n,n]}
 function incFor(name){const kg=unit()==="kg";const x=EXBY[name];if(LOWER_BIG.has(name)||(isCompound(name)&&["Quads","Hamstrings & glutes","Full body"].includes(x.p)&&!["body only","bands"].includes(x.eq)))return kg?5:10;if(UPPER_BIG.has(name)||isCompound(name))return kg?2.5:5;return kg?1.25:5}
-function setsOf(e){return (e.setList||[]).filter(s=>!s.drop).map(s=>({w:roundTo(conv(s.w,e.unit),unit()==="kg"?1.25:2.5),r:Number(s.r)||0}))}
+function setsOf(e){const st_=stackOf(e.exercise);return (e.setList||[]).filter(s=>!s.drop).map(s=>{const w=conv(s.w,e.unit);return{w:st_&&w>0?snapStack(e.exercise,w,0):roundTo(w,unit()==="kg"?1.25:2.5),r:Number(s.r)||0}})}
 function histFor(name,ex){return st.log.filter(e=>e.exercise===name&&e.id!==(ex&&ex.id)&&hasWork(e)&&(!ex||e.date<=ex.date)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0))}
 function lastFor(name,ex){return histFor(name,ex)[0]||null}
 function lastTarget(name){const h=st.log.filter(e=>e.exercise===name&&e.target).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));return h[0]?h[0].target:null}
@@ -1002,7 +1013,7 @@ function painNotes(days){const from=addDays(today(),-(days||21));const out=[];
 function painFor(e){if(!e||e.type==="Cardio")return null;const pn=painNotes(14);const part=e.part||partOf(e.exercise);
   return pn.find(n=>n.ex===e.exercise&&n.date<st.day)||pn.find(n=>!n.ex&&n.area&&n.parts.includes(part)&&n.date<st.day&&n.date>=addDays(st.day,-7))||null}
 function coach(e){const c0=coachBase(e);const pn=painFor(e);if(!c0||!pn)return c0;
-  const W=c0.w;const hold=c0.up&&c0.w?Math.max(0,c0.w-incFor(e.exercise)):W;
+  const W=c0.w;const hold=c0.up&&c0.w?(stackOf(e.exercise)?snapStack(e.exercise,c0.w,-1):Math.max(0,c0.w-incFor(e.exercise))):W;
   return Object.assign({},c0,{w:hold,up:false,pain:true,msg:`You noted “${pn.text.slice(0,70)}” on ${short(pn.date)}. Don't add weight this time: keep it at ${fmtW(hold)} ${unit()} or lighter. If it hurts during the set, drop the weight 20–30% or swap to a pain-free variation. Pain up to about 3–5 out of 10 that settles by the next morning is usually OK; sharper pain, swelling, or pain that's worse each week means stop and see a physiotherapist or doctor.`})}
 function coachBase(e){
   if(e.type==="Cardio"||isTimed(e))return null;const rr=repRange(e.target);if(!rr)return null;const[lo,hi]=rr;const u=unit();
@@ -1012,11 +1023,11 @@ function coachBase(e){
   const allTop=work.every(s=>s.r>=hi),miss=work.some(s=>s.r<lo);
   if(W===0){const nr=allTop?Math.min(30,hi+1):Math.min(30,Math.max(lo,Math.max(...work.map(s=>s.r))+1));
     return{w:0,reps:Array(n).fill(nr),msg:allTop?`You reached ${hi}+ reps on every set. Add a rep, or hold a dumbbell to make it harder.`:`Add one rep per set until every set reaches ${hi}.`}}
-  if(allTop){const nw=roundW(W+incFor(e.exercise));
+  if(allTop){const nw=stackOf(e.exercise)?snapStack(e.exercise,W,1):roundW(W+incFor(e.exercise));
     return{w:nw,reps:Array(n).fill(lo),up:true,msg:`Every set reached ${hi}+ reps at ${fmtW(W)} ${u} last time. Move up to ${fmtW(nw)} ${u} and aim for ${lo} reps, then build back up.`}}
   if(miss){const prev=hist[1]?setsOf(hist[1]):null;const prevW=prev&&prev.length?Math.max(...prev.map(s=>s.w)):null;
     const missedBefore=prev&&prevW===W&&prev.filter(s=>s.w===W).some(s=>s.r<lo);
-    if(missedBefore){const nw=roundW(W*0.9);return{w:nw,reps:Array(n).fill(lo),down:true,msg:`Two sessions in a row short of ${lo} reps at ${fmtW(W)} ${u}. Drop about 10% to ${fmtW(nw)} ${u} and build back up.`}}
+    if(missedBefore){const nw=stackOf(e.exercise)?snapStack(e.exercise,W,-1):roundW(W*0.9);return{w:nw,reps:Array(n).fill(lo),down:true,msg:`Two sessions in a row short of ${lo} reps at ${fmtW(W)} ${u}. Drop about 10% to ${fmtW(nw)} ${u} and build back up.`}}
     return{w:W,reps:Array(n).fill(lo),msg:`Some sets came in under ${lo} reps last time. Stay at ${fmtW(W)} ${u} and try to reach ${lo} on every set.`}}
   const reps=Array.from({length:n},(_,k)=>Math.min(hi,((work[k]||work[work.length-1]).r)+1));
   return{w:W,reps,msg:`Stay at ${fmtW(W)} ${u} and add a rep to each set. When every set reaches ${hi}, the weight goes up.`};
@@ -1034,7 +1045,8 @@ function suggestWarmups(name,target,W){
   if(lo>=8)scheme=scheme.filter(s=>s[0]<=.75).map(s=>[s[0],s[1]+2]);
   const bb=EXBY[name]&&EXBY[name].eq==="barbell";const step=(plate||bb)?(kg?2.5:5):wStep();const out=[];
   if(useBar&&W>bar)out.push({w:bar,r:BENCHLIKE.has(name)?12:10});
-  for(const[p,r] of scheme){const w=roundTo(W*p,step);if(w<=0||w>=W)continue;if(useBar&&w<=bar)continue;if(out.length&&w<=out[out.length-1].w)continue;out.push({w,r})}
+  const stk=stackOf(name);
+  for(const[p,r] of scheme){const w=stk?snapStack(name,W*p,0):roundTo(W*p,step);if(w<=0||w>=W)continue;if(useBar&&w<=bar)continue;if(out.length&&w<=out[out.length-1].w)continue;out.push({w,r})}
   return out;
 }
 function setsText(e){const s=e.setList||[];if(isTimed(e))return s.map(x=>x.r+"s").join(", ");
@@ -1244,8 +1256,8 @@ function fatLong(net){const lb=fmtFat(net/KCAL_LB),kg=fmtFat(net/KCAL_KG);return
 function fatShort(net){return unit()==="kg"?fmtFat(net/KCAL_KG)+" kg":fmtFat(net/KCAL_LB)+" lb"}
 const exKcal=e=>{const r=kcalPerMetMin();return r&&hasWork(e)?Math.round(metFor(e)*minutesFor(e)*r):null};
 /* ---------- weight field: type it or scroll ---------- */
-function wField(attr,val,label){const v=val===""||val===undefined||val===null?"":r2(Number(val));
-  return `<span class="wfield"><input type="number" inputmode="decimal" min="0" step="any" ${attr} value="${v}" placeholder="0 = BW" aria-label="${esc(label)}"><select class="wpick" ${attr} aria-label="Scroll to pick ${esc(label)}">${wOpts(v)}</select></span>`}
+function wField(attr,val,label,name){const v=val===""||val===undefined||val===null?"":r2(Number(val));
+  return `<span class="wfield"><input type="number" inputmode="decimal" min="0" step="any" ${attr} value="${v}" placeholder="0 = BW" aria-label="${esc(label)}"><select class="wpick" ${attr} aria-label="Scroll to pick ${esc(label)}">${wOpts(v,name)}</select></span>`}
 
 function lastBox(e,last){
   if(!last)return `<div class="lastbox"><span class="lbl">Last time</span><span>No previous record. This is your first time logging it.</span></div>`;
@@ -1297,16 +1309,16 @@ function card(e){
       else if(W===0)msg="Body-weight exercise: a few easy reps are enough to warm up.";
       else{rows=suggestWarmups(e.exercise,e.target,W).map(s=>({w:s.w,r:s.r,done:false}));if(!rows.length)msg="This weight is light enough that no warm-up sets are needed."}
       const n=rows?rows.length:0,dn=rows?rows.filter(r=>r.done).length:0;const open=!!ui.wuOpen;
-      wuHTML=`<div class="wu"><button class="wutoggle" data-act="wutoggle" aria-expanded="${open}"><span><b>Warm-up</b> ${n?`${dn} of ${n} done${saved?"":" · suggested"}`:W===null?"waiting for your weight":"none needed"}</span><span aria-hidden="true">${open?"▴":"▾"}</span></button>${open?`<div class="wubody">${msg?`<p class="muted wumsg">${esc(msg)}</p>`:""}${n?`<div class="wuh"><span>Done</span><span>Weight (${unit()})</span><span>Reps</span><span style="text-align:right">%</span><span></span></div>${rows.map((s,k)=>s.done&&ui.wuEdit!==k?`<button class="wurow ro done" data-act="editwu" data-k="${k}" aria-label="Edit warm-up set ${k+1}"><span class="okmark">✓</span><span class="rov">${s.w?fmtW(s.w)+" "+unit():"Body wt"}</span><span class="rov">${s.r} reps</span><span class="pct">${W?Math.round(s.w/W*100)+"%":""}</span><span class="pen" aria-hidden="true">✎</span></button>`:`<div class="wurow${s.done?" done editing":""}" data-k="${k}"><label class="check"><input type="checkbox" data-wu="done"${s.done?" checked":""} aria-label="Warm-up set ${k+1} done"></label>${wField('data-wu="w"',s.w,`warm-up set ${k+1} weight`)}<select data-wu="r" aria-label="Warm-up set ${k+1} reps">${opts(REPS,s.r)}</select><span class="pct">${W?Math.round(s.w/W*100)+"%":""}</span><button class="icon danger" data-act="rmwu" aria-label="Remove warm-up set ${k+1}">×</button>${s.done?`<div class="editbar"><span class="muted">Editing warm-up set ${k+1}</span><button class="primary" data-act="donewu">Done</button></div>`:""}</div>`).join("")}`:""}${W?`<button class="ghost addset" data-act="addwu">+ Add a warm-up set</button>`:""}</div>`:""}</div>`;
+      wuHTML=`<div class="wu"><button class="wutoggle" data-act="wutoggle" aria-expanded="${open}"><span><b>Warm-up</b> ${n?`${dn} of ${n} done${saved?"":" · suggested"}`:W===null?"waiting for your weight":"none needed"}</span><span aria-hidden="true">${open?"▴":"▾"}</span></button>${open?`<div class="wubody">${msg?`<p class="muted wumsg">${esc(msg)}</p>`:""}${n?`<div class="wuh"><span>Done</span><span>Weight (${unit()})</span><span>Reps</span><span style="text-align:right">%</span><span></span></div>${rows.map((s,k)=>s.done&&ui.wuEdit!==k?`<button class="wurow ro done" data-act="editwu" data-k="${k}" aria-label="Edit warm-up set ${k+1}"><span class="okmark">✓</span><span class="rov">${s.w?fmtW(s.w)+" "+unit():"Body wt"}</span><span class="rov">${s.r} reps</span><span class="pct">${W?Math.round(s.w/W*100)+"%":""}</span><span class="pen" aria-hidden="true">✎</span></button>`:`<div class="wurow${s.done?" done editing":""}" data-k="${k}"><label class="check"><input type="checkbox" data-wu="done"${s.done?" checked":""} aria-label="Warm-up set ${k+1} done"></label>${wField('data-wu="w"',s.w,`warm-up set ${k+1} weight`,e.exercise)}<select data-wu="r" aria-label="Warm-up set ${k+1} reps">${opts(REPS,s.r)}</select><span class="pct">${W?Math.round(s.w/W*100)+"%":""}</span><button class="icon danger" data-act="rmwu" aria-label="Remove warm-up set ${k+1}">×</button>${s.done?`<div class="editbar"><span class="muted">Editing warm-up set ${k+1}</span><button class="primary" data-act="donewu">Done</button></div>`:""}</div>`).join("")}`:""}${W?`<button class="ghost addset" data-act="addwu">+ Add a warm-up set</button>`:""}</div>`:""}</div>`;
     }
     let main=0;
     const rows=sets.map((s,k)=>{const lab=s.drop?"↳":String(++main);
       const nm=s.drop?"drop set":"set "+main;
       if(ui.edit!==k)return `<button class="setrow ro${s.drop?" drop":""}" data-act="editset" data-k="${k}" aria-label="Edit ${nm}"><span class="sn${s.drop?" d":""}">${lab}</span><span class="rov">${timed?"":Number(s.w)?fmtW(conv(s.w,e.unit))+" "+unit():"Body wt"}</span><span class="rov">${s.r} ${timed?"sec":"reps"}</span><span class="pen" aria-hidden="true">✎</span></button>`;
-      return `<div class="setrow editing${s.drop?" drop":""}" data-k="${k}"><span class="sn${s.drop?" d":""}" title="${s.drop?"Drop set":"Set "+main}">${lab}</span>${timed?"<span></span>":wField('data-s="w"',r2(conv(s.w,e.unit)),`${nm} weight`)}<select data-s="r" aria-label="${cap(nm)} ${timed?"seconds":"reps"}">${opts(timed?SECS:REPS,s.r)}</select><button class="icon danger" data-act="rmset" aria-label="Remove ${nm}">${st.confirm==="set:"+e.id+":"+k?"?":"×"}</button>
+      return `<div class="setrow editing${s.drop?" drop":""}" data-k="${k}"><span class="sn${s.drop?" d":""}" title="${s.drop?"Drop set":"Set "+main}">${lab}</span>${timed?"<span></span>":wField('data-s="w"',r2(conv(s.w,e.unit)),`${nm} weight`,e.exercise)}<select data-s="r" aria-label="${cap(nm)} ${timed?"seconds":"reps"}">${opts(timed?SECS:REPS,s.r)}</select><button class="icon danger" data-act="rmset" aria-label="Remove ${nm}">${st.confirm==="set:"+e.id+":"+k?"?":"×"}</button>
         <div class="editbar"><span class="muted">Editing ${esc(nm)}</span><button class="primary" data-act="doneedit">Done</button></div></div>`}).join("");
     const nx=ui.next;const drop=!!ui.drop&&sets.length>0&&!timed;const nextNo=mainSets(e).length+1;
-    const nextRow=`<div class="nextrow${timed?" t":""}${drop?" isdrop":""}"><span class="snx">${drop?"↳":nextNo}</span>${timed?"":`<label>${drop?"Drop weight":"Weight"} (${unit()})${wField('data-nx="w"',nx.w,drop?"drop set weight":"next set weight")}</label>`}<label>${timed?"Seconds":"Reps"}<select data-nx="r">${opts(timed?SECS:REPS,nx.r)}</select></label><button class="primary" data-act="logset">${drop?"Log drop":"Log set "+nextNo}</button></div>
+    const nextRow=`<div class="nextrow${timed?" t":""}${drop?" isdrop":""}"><span class="snx">${drop?"↳":nextNo}</span>${timed?"":`<label>${drop?"Drop weight":"Weight"} (${unit()})${wField('data-nx="w"',nx.w,drop?"drop set weight":"next set weight",e.exercise)}</label>`}<label>${timed?"Seconds":"Reps"}<select data-nx="r">${opts(timed?SECS:REPS,nx.r)}</select></label><button class="primary" data-act="logset">${drop?"Log drop":"Log set "+nextNo}</button></div>
       ${!timed&&sets.length?`<div class="droprow"><button class="chip${drop?" on":""}" data-act="droptoggle" aria-pressed="${drop}">${drop?"✓ Drop set on":"+ Drop set"}</button><span class="muted">${drop?"Lift straight after the last set with about 20% less weight. Tap again to go back to normal sets.":"Right after a set, cut the weight about 20% and keep going."}</span></div>`:""}`;
     body=`${tgt}${cb}${wuHTML}<div class="work"><div class="eyebrow">Working sets${main?` · ${main} logged`:""}${sets.length>main?` + ${sets.length-main} drop`:""}</div>${sets.length?`<div class="sethead"><span>Set</span><span>${timed?"":"Weight"}</span><span>${timed?"Seconds":"Reps"}</span><span></span></div>${rows}`:""}${nextRow}</div>`;
   }
