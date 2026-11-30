@@ -2612,16 +2612,21 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tmPaint(tr
 
 /* ---------- shell ---------- */
 function showBanner(t){$("banner").textContent=t;$("banner").hidden=false}
+/* Mid-workout: scroll to the first exercise that's still open and already has something entered. Used when coming back to Log, opening the app, or returning to it after a while. */
+function jumpToOpenEx(){if($("v-log").hidden)return false;const card=[...document.querySelectorAll("#dayBox article.day:not(.locked)")].find(a=>{const e=st.log.find(x=>x.id===a.dataset.id);
+    return e&&(hasWork(e)||(e.setList||[]).length>0||(e.warmups||[]).some(w=>w.done)||Number(e.minutes)>0)});
+  if(!card)return false;const hdr=document.querySelector("nav.tabs");const off=hdr?hdr.offsetHeight+8:12;
+  window.scrollTo({top:Math.max(0,card.getBoundingClientRect().top+window.scrollY-off),behavior:"smooth"});return true}
+let openJumped=false,hiddenAt=0;
+function jumpOnOpen(){if(openJumped||!ready.log)return;openJumped=true;setTimeout(()=>{if(st.day===today())jumpToOpenEx()},350)}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();return}
+  if(hiddenAt&&Date.now()-hiddenAt>20000&&st.day===today())setTimeout(jumpToOpenEx,300)});
 function go(v){if(!["log","food","progress","library","profile"].includes(v))v="log";const was=!$("v-"+v).hidden;
   for(const a of document.querySelectorAll("nav.tabs a"))a.setAttribute("aria-current",a.dataset.v===v?"page":"false");
   for(const s of document.querySelectorAll("section.view"))s.hidden=s.id!=="v-"+v;
   if(location.hash!=="#"+v)try{history.replaceState(null,"","#"+v)}catch(_){}
   if(v==="library"&&!was)renderLibrary();
-  /* back on Log mid-workout: jump to the first exercise that's still open and already has something entered */
-  if(v==="log"&&!was)setTimeout(()=>{const card=[...document.querySelectorAll("#dayBox article.day:not(.locked)")].find(a=>{const e=st.log.find(x=>x.id===a.dataset.id);
-      return e&&(hasWork(e)||(e.setList||[]).length>0||(e.warmups||[]).some(w=>w.done)||Number(e.minutes)>0)});
-    if(card){const hdr=document.querySelector("nav.tabs");const off=hdr&&getComputedStyle(hdr).position==="sticky"?hdr.offsetHeight+8:12;
-      window.scrollTo({top:Math.max(0,card.getBoundingClientRect().top+window.scrollY-off),behavior:"smooth"})}},120);
+  if(v==="log"&&!was)setTimeout(jumpToOpenEx,120);
   if((v==="progress"||v==="food")&&!was)setTimeout(()=>{const n=[...$("v-"+v).querySelectorAll(".coachfold .cnew")];st.jumped=st.jumped||new Set();const fresh=n.find(x=>!st.jumped.has(x.dataset.ck+x.dataset.sig));
     if(fresh){for(const x of n)st.jumped.add(x.dataset.ck+x.dataset.sig);fresh.scrollIntoView({behavior:"smooth",block:"center"})}},120);if(typeof tmPaint==="function"&&$("timerbar"))tmPaint(true)}
 window.addEventListener("hashchange",()=>go(location.hash.slice(1)));
@@ -2656,7 +2661,7 @@ async function connect(){
     const server=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}));
     const local=st.log.filter(e=>pend[e.id]>0);const keep=new Set(local.map(e=>e.id));
     st.log=server.filter(e=>!(pend[e.id]>0)).concat(local).filter((e,i,a)=>!keep.has(e.id)||a.indexOf(e)===a.findIndex(x=>x.id===e.id));
-    ready.log=true;scheduleRender()},()=>showBanner("Lost connection to your saved workouts. Reload to try again."));
+    ready.log=true;scheduleRender();jumpOnOpen()},()=>showBanner("Lost connection to your saved workouts. Reload to try again."));
   try{const user=await window.claude.use("user");const id=user&&typeof user.id==="function"?await user.id():null;if(id){st.uid=id;
     db.doc("data/users/"+id+"/profile").onSnapshot(s=>{if(s.exists)st.profile=JSON.parse(JSON.stringify(s.data()));st.pfLoaded=true;if(st.bodyLoaded)syncProfileWeight();renderProfile();scheduleRender()},()=>{});
     db.doc("data/users/"+id+"/body").onSnapshot(s=>{if(bodyPend>0)return;const d=s.exists?s.data():null;st.body=d&&d.entries?JSON.parse(JSON.stringify(d.entries)):{};st.bodyLoaded=true;if(st.pfLoaded&&st.profile&&st.profile.wKg)syncProfileWeight();scheduleRender()},()=>{})}}catch(_){}
