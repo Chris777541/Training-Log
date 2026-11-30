@@ -440,6 +440,7 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .qrl{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;color:var(--muted)}
 .qrc{min-height:38px;font-weight:700;font-size:.88rem}.qrc[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .qsteps{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.qsteps input{font-size:1.1rem;font-weight:700}
+details.bnote summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center}details.bnote[open] summary{margin-bottom:6px}
 .bupd{margin-top:8px;font-size:.78rem;font-weight:600;opacity:.85}
 .daynote{display:grid;gap:6px}.daynote>label{font-weight:700}.dnrow{display:flex;gap:12px;align-items:center}.dnrow span{font-weight:700;color:var(--good,#047857)}
 .daynote textarea{resize:vertical;font-size:16px}
@@ -2705,6 +2706,7 @@ function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];c
   const icon={pain:"⚠",warn:"!",tip:"➜",good:"✓"};
   const F=foldCards(C,"");
   box.innerHTML=C.length?F.html:`<div class="empty">Log a few workouts, meals and weigh-ins, and personalised advice will appear here.</div>`;paintNewCount("coachPanel")}
+document.addEventListener("toggle",ev=>{if(ev.target.classList&&ev.target.classList.contains("bnote"))st.bnOpen=ev.target.open},true);
 function renderBalance(){paintLow();const box=$("balPanel");if(!box)return;const t=today();
   if(!bmr(st.profile)){box.innerHTML=`<div class="bl">Calorie balance</div><div class="bsub">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories in minus calories out for each day.</div>`;return}
   const B=balanceFor(t);const word=n=>n<0?"fewer calories than you've burned so far today (a deficit, which is what loses weight)":n>0?"more calories than you've burned so far today (a surplus)":"exactly what you've burned so far today";
@@ -2714,7 +2716,7 @@ function renderBalance(){paintLow();const box=$("balPanel");if(!box)return;const
     <div class="bupd">* Burned so far = resting ${B.rest.toLocaleString()} (${B.hrs} of 24 hours of your ${B.restDay.toLocaleString()} a day)${B.parts.map(([l,v])=>` + ${l} ${v.toLocaleString()}`).join("")}${D&&D.steps!=null?` · ${Number(D.steps).toLocaleString()} steps as of ${hm(D.at)}`:""} · Updated ${hm(now.getTime())}</div>`;
   const rows=[];for(let i=1;i<=3;i++){const d=addDays(t,-i);const x=balanceFor(d);if(x&&x.n&&fdCounts(d))rows.push([d,x])}
   if(rows.length)h+=`<div class="brows">${rows.map(([d,x])=>`<div class="brow"><span class="bd">${esc(longD(d))}</span><span class="bv">${sgn(x.net)}</span><span class="be">Eaten ${x.eat.toLocaleString()} − Burned ${x.burned.toLocaleString()} (${x.net<0?"−":x.net>0?"+":""}${(Math.round(Math.abs(x.net)/3500*100)/100).toFixed(2)} lb)</span></div>`).join("")}</div>`;
-  h+=`<div class="bnote">Minus means you ate less than you burned. The pounds in brackets use the common rule of about 3,500 calories per pound of fat (7,700 per kilogram). Burned is your resting calories plus your fitness tracker's active calories, or your workout calories if they were higher. On days without tracker data it uses your profile's daily estimate, which already includes workouts. Today counts resting calories only for the hours that have passed, so the number keeps changing through the day and is complete at midnight; past days count the full day. Today's burned is: ${esc(B.src)}.</div>`;
+  h+=`<details class="bnote"${st.bnOpen?" open":""}><summary>How this is worked out</summary>Minus means you ate less than you burned. The pounds in brackets use the common rule of about 3,500 calories per pound of fat (7,700 per kilogram). Burned is your resting calories plus your fitness tracker's active calories, or your workout calories if they were higher. On days without tracker data it uses your profile's daily estimate, which already includes workouts. Today counts resting calories only for the hours that have passed, so the number keeps changing through the day and is complete at midnight; past days count the full day. Today's burned is: ${esc(B.src)}.</details>`;
   box.innerHTML=h}
 /* ---------- REST TIMER (counts up from the last logged set) ---------- */
 const TM_KEY="tl-rest-timer";
