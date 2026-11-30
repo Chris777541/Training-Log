@@ -826,7 +826,7 @@ button.ghost{font-weight:800}
       <div class="tablewrap" id="cardioTable"></div>
     </div>
     <div class="panel" id="coachPanel"><div><div class="eyebrow">Your coach</div><h2>What to do next</h2><p class="muted" id="coachNew" data-newcount style="margin:4px 0 0;font-size:.82rem">Tap a topic to read it.</p></div><div id="coachList" class="coachlist coachfold"></div>
-      <p class="muted" style="margin:0;font-size:.76rem;line-height:1.5">Based on your own logs and published guidance: International Society of Sports Nutrition protein position stand (2017); Helms, Aragon &amp; Fitschen, rate of weight loss for lifters (2014); Schoenfeld et al., weekly sets and training frequency meta-analyses (2016–2017); Paluch et al., daily steps (Lancet Public Health, 2022); Silbernagel's pain-monitoring model for tendon pain. General guidance only, not medical advice.</p></div>
+      <p class="muted" style="margin:0;font-size:.76rem;line-height:1.5">Based on your own logs and published guidance: Helms, Aragon &amp; Fitschen, rate of weight loss for lifters (2014); Schoenfeld et al., weekly sets and training frequency meta-analyses (2016–2017); Paluch et al., daily steps (Lancet Public Health, 2022); Silbernagel's pain-monitoring model for tendon pain. General guidance only, not medical advice.</p></div>
   </section>
 
   <!-- PROFILE -->
@@ -2325,6 +2325,7 @@ function weekReview(n){const out=[];const T=fdTarget();const t=today();const day
     else if(diff>=-150)out.push({lvl:"good",title:"Weekly calories on track",body:`Averaging ${fmtK(avg)} calories a day against a target of ${fmtK(T.kcal)}. Consistency like this is what moves the scale.`});
     const wkend=days.filter(d=>[0,5,6].includes(parse(d).getDay())),wkday=days.filter(d=>![0,5,6].includes(parse(d).getDay()));
     if(wkend.length&&wkday.length){const a=wkend.reduce((s,d)=>s+fdTot(d).kcal,0)/wkend.length,b=wkday.reduce((s,d)=>s+fdTot(d).kcal,0)/wkday.length;if(a-b>400)out.push({lvl:"tip",title:"Weekends run higher",body:`Fri–Sun average ${fmtK(a)} calories vs ${fmtK(b)} on weekdays. A weekend surplus can cancel much of the week's deficit; plan one treat meal rather than the whole weekend.`})}
+    if(avgP>=T.pLo)out.push({lvl:"good",title:"Protein on target",body:`Averaging ${Math.round(avgP)} g of protein a day, within your ${T.pLo}–${T.pHi} g target. Protein keeps you full and protects muscle while you lose weight.`});
     if(avgP<T.pLo){const picks=proteinPicks();out.push({lvl:"warn",title:"Protein low this week",body:`Averaging ${Math.round(avgP)} g a day; aim for ${T.pLo}–${T.pHi} g.${picks.length?` Your best protein-for-the-calories foods lately: ${picks.map(x=>`${esc(x.name)} (${Math.round(x.p)} g for ${fmtK(x.k)} cal)`).join(", ")}.`:""}`})}}
   // top calorie sources
   const by={};let all=0;for(const d of days)for(const i of fdItems(d)){const k=itemK(i);all+=k;const key=i.name;(by[key]=by[key]||{k:0,p:0,n:0});by[key].k+=k;by[key].p+=(+i.p||0)*(Number(i.qty)||1);by[key].n++}
@@ -2538,11 +2539,6 @@ function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];c
       else if(losing&&pct> -0.25)add("tip","Weight loss has slowed",`Over the last ${Math.round(days)} days your weight changed ${perWk>0?"+":"−"}${lb} lb a week. If this holds for 2–3 weeks, lower your daily calories by 100–200 or add 2,000 steps a day. Check that every snack and drink is logged.`);
       else if(losing)add("good","Weight loss on track",`You're losing about ${lb} lb a week (${Math.abs(pct).toFixed(1)}% of body weight), inside the 0.5–1% a week range that best protects muscle. Keep going.`)}}
   else add("tip","Track your weight",`Add a weigh-in on the Profile tab once or twice a week (same time, first thing in the morning) so the coach can check your rate of loss.`);
-  // 3) protein
-  if(p.wKg){const ds=[];for(let i=1;i<=7;i++){const d=addDays(t,-i);if(fdCounts(d))ds.push(fdTot(d).p)}
-    if(ds.length>=3){const avg=ds.reduce((a,v)=>a+v,0)/ds.length;const lo=Math.round(p.wKg*1.4),hi=Math.round(p.wKg*2.0);
-      if(avg<lo)add("warn","Protein is low",`You've averaged ${Math.round(avg)} g of protein a day; aim for ${lo}–${hi} g (1.4–2.0 g per kg of body weight) to build and keep muscle${losing?", especially while losing weight":""}. Easy adds from your saved foods: a scoop of IsoWhey (24 g), Oikos 0% yogurt (13 g per ½ cup), protein milk (20 g per cup), or a chicken breast (23 g).`);
-      else add("good","Protein on target",`You've averaged ${Math.round(avg)} g of protein a day, within the ${lo}–${hi} g range for people who train.`)}}
   // 4) weekly sets per muscle + frequency
   const wk0=addDays(t,-6);const recent=st.log.filter(e=>e.date>=wk0&&e.date<=t&&e.type!=="Cardio"&&hasWork(e));
   if(recent.length){const sets={},days={};for(const e of recent){const pt=e.part||partOf(e.exercise);if(["Cardio","Full body"].includes(pt))continue;sets[pt]=(sets[pt]||0)+mainSets(e).length;(days[pt]=days[pt]||new Set()).add(e.date)}
@@ -2563,7 +2559,6 @@ function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];c
   // 7) waist
   const ws=bodyPts("waistCm");if(ws.length>=2&&w.length>=2){const dw=ws[ws.length-1][1]-ws[0][1],dW=w[w.length-1][1]-w[0][1];
     if(dw<0&&dW>=-0.5)add("good","Waist is shrinking",`Your waist is down ${Math.abs(dw/(waistU()==="cm"?1:2.54)).toFixed(1)} ${waistU()} even though the scale has barely moved, a sign you're losing fat while keeping or gaining muscle.`)}
-  for(const c of weekReview(7)){if(c.title==="Protein low this week"&&C.some(x=>x.title==="Protein is low"))continue;if(c.title==="Log more days"||c.lvl!=="good"||c.title==="Weekly calories on track")add(c.lvl,"Food: "+c.title,c.body)}
   const order={pain:0,warn:1,tip:2,good:3};C.sort((a,b)=>order[a.lvl]-order[b.lvl]);
   const icon={pain:"⚠",warn:"!",tip:"➜",good:"✓"};
   const F=foldCards(C,"");
