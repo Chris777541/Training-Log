@@ -2578,11 +2578,11 @@ document.addEventListener("click",ev=>{if(ev.target.isConnected&&!ev.target.clos
 /* Today counts resting calories only for the hours already gone (by the hour: at 5:43 pm, 17 of 24 hours). Past days count the full day. */
 const restHours=d=>d===today()?Math.max(1,new Date().getHours()):24;
 function balanceFor(d){const p=st.profile||{};const b0=bmr(p);if(!b0)return null;const hrs=restHours(d);const fr=hrs/24;const b=b0*fr;const E=fdTot(d);const dd=st.days[d]||{};const D=dd.daily;
-  const c=dayCalc(d,dd.minutes);const w=st.log.some(e=>e.date===d&&hasWork(e))?Math.max(0,(c&&c.net)||0):0;let burned,src;
-  if(D&&D.active!=null&&Number(D.active)>=0&&D.src&&D.src.includes("from steps")){const a=Number(D.active);burned=b+a+w;src=w?"resting + walking (from your steps) + workouts":"resting + walking (from your steps)"}
-  else if(D&&D.active!=null&&Number(D.active)>=0){const a=Number(D.active);burned=b+Math.max(a,w);src=w>a?"resting + workouts (more than your tracker recorded)":"resting + fitness tracker (includes workouts)"}
-  else{const act=ACTS.find(x=>x[0]===p.act);if(act){burned=b0*act[2]*fr;src="profile estimate (includes workouts)"}else{burned=b+w;src=w?"resting + workouts":"resting only"}}
-  burned=Math.round(burned);return{eat:Math.round(E.kcal),n:E.n,burned,net:Math.round(E.kcal)-burned,src,tracker:!!(D&&D.active!=null),hrs,rest:Math.round(b),restDay:Math.round(b0)}}
+  const c=dayCalc(d,dd.minutes);const w=st.log.some(e=>e.date===d&&hasWork(e))?Math.max(0,(c&&c.net)||0):0;let burned,src,parts=[];
+  if(D&&D.active!=null&&Number(D.active)>=0&&D.src&&D.src.includes("from steps")){const a=Number(D.active);burned=b+a+w;src=w?"resting + walking (from your steps) + workouts":"resting + walking (from your steps)";parts=[["walking from steps",a],["workouts",w]]}
+  else if(D&&D.active!=null&&Number(D.active)>=0){const a=Number(D.active);burned=b+Math.max(a,w);src=w>a?"resting + workouts (more than your tracker recorded)":"resting + fitness tracker (includes workouts)";parts=w>a?[["workouts",w]]:[["watch active calories",a]]}
+  else{const act=ACTS.find(x=>x[0]===p.act);if(act){burned=b0*act[2]*fr;src="profile estimate (includes workouts)";parts=[["everyday activity, estimated from your profile",b0*(act[2]-1)*fr]]}else{burned=b+w;src=w?"resting + workouts":"resting only";parts=[["workouts",w]]}}
+  burned=Math.round(burned);return{eat:Math.round(E.kcal),n:E.n,burned,net:Math.round(E.kcal)-burned,src,tracker:!!(D&&D.active!=null),hrs,rest:Math.round(b),restDay:Math.round(b0),parts:parts.filter(x=>x[1]>0).map(x=>[x[0],Math.round(x[1])])}}
 const sgn=n=>(n>0?"+":n<0?"−":"")+Math.abs(n).toLocaleString();
 const MSHORT=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function periods(kind){const t=today();const out=[];
@@ -2707,12 +2707,12 @@ function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];c
   box.innerHTML=C.length?F.html:`<div class="empty">Log a few workouts, meals and weigh-ins, and personalised advice will appear here.</div>`;paintNewCount("coachPanel")}
 function renderBalance(){paintLow();const box=$("balPanel");if(!box)return;const t=today();
   if(!bmr(st.profile)){box.innerHTML=`<div class="bl">Calorie balance</div><div class="bsub">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories in minus calories out for each day.</div>`;return}
-  const B=balanceFor(t);const word=n=>n<0?"under what you burned":n>0?"over what you burned":"even";
+  const B=balanceFor(t);const word=n=>n<0?"fewer calories than you've burned so far today (a deficit, which is what loses weight)":n>0?"more calories than you've burned so far today (a surplus)":"exactly what you've burned so far today";
   const now=new Date();st.balAt=now;const D=(st.days[t]||{}).daily;
   let h=`<div class="bl">Calorie balance · Today so far</div><div class="bnum" aria-label="${B.net} calories">${sgn(B.net)}</div><div class="blb">(${B.net<0?"−":B.net>0?"+":""}${(Math.round(Math.abs(B.net)/3500*100)/100).toFixed(2)} lb ${B.net<0?"of fat lost":B.net>0?"of fat gained":"change"} · ${(Math.round(Math.abs(B.net)/7700*100)/100).toFixed(2)} kg)</div>
-    <div class="bsub">Eaten <b>${B.eat.toLocaleString()}</b> − Burned <b>${B.burned.toLocaleString()}</b><br>${B.n?`${Math.abs(B.net).toLocaleString()} ${word(B.net)}`:"No food logged yet today"}</div>
-    <div class="bupd">Updated ${hm(now.getTime())} · resting calories for ${B.hrs} of 24 hours (${B.rest.toLocaleString()} of ${B.restDay.toLocaleString()})${D&&D.steps!=null?` · ${Number(D.steps).toLocaleString()} steps as of ${hm(D.at)}`:""}</div>`;
-  const rows=[];for(let i=1;i<=13;i++){const d=addDays(t,-i);const x=balanceFor(d);if(x&&x.n&&fdCounts(d))rows.push([d,x])}
+    <div class="bsub">Eaten <b>${B.eat.toLocaleString()}</b> − Burned* <b>${B.burned.toLocaleString()}</b><br>${B.n?`You've eaten <b>${Math.abs(B.net).toLocaleString()}</b> ${word(B.net)}`:"No food logged yet today"}</div>
+    <div class="bupd">* Burned so far = resting ${B.rest.toLocaleString()} (${B.hrs} of 24 hours of your ${B.restDay.toLocaleString()} a day)${B.parts.map(([l,v])=>` + ${l} ${v.toLocaleString()}`).join("")}${D&&D.steps!=null?` · ${Number(D.steps).toLocaleString()} steps as of ${hm(D.at)}`:""} · Updated ${hm(now.getTime())}</div>`;
+  const rows=[];for(let i=1;i<=3;i++){const d=addDays(t,-i);const x=balanceFor(d);if(x&&x.n&&fdCounts(d))rows.push([d,x])}
   if(rows.length)h+=`<div class="brows">${rows.map(([d,x])=>`<div class="brow"><span class="bd">${esc(longD(d))}</span><span class="bv">${sgn(x.net)}</span><span class="be">Eaten ${x.eat.toLocaleString()} − Burned ${x.burned.toLocaleString()} (${x.net<0?"−":x.net>0?"+":""}${(Math.round(Math.abs(x.net)/3500*100)/100).toFixed(2)} lb)</span></div>`).join("")}</div>`;
   h+=`<div class="bnote">Minus means you ate less than you burned. The pounds in brackets use the common rule of about 3,500 calories per pound of fat (7,700 per kilogram). Burned is your resting calories plus your fitness tracker's active calories, or your workout calories if they were higher. On days without tracker data it uses your profile's daily estimate, which already includes workouts. Today counts resting calories only for the hours that have passed, so the number keeps changing through the day and is complete at midnight; past days count the full day. Today's burned is: ${esc(B.src)}.</div>`;
   box.innerHTML=h}
