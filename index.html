@@ -434,26 +434,12 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .coachfold .cbody{padding:0 14px 14px 60px}.coachfold .cbody p{margin:0}
 .coachfold .cnew .chead b{font-weight:900}
 .coachfold .newtag{font-size:.7rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;background:#FDE047;color:#111827;padding:3px 8px;border-radius:99px}
-@keyframes cflash{0%,100%{box-shadow:0 0 0 3px #FDE047,0 0 0 0 rgba(253,224,71,.6)}50%{box-shadow:0 0 0 3px #FDE047,0 0 18px 6px rgba(253,224,71,.75)}}
-/* Electric border on unread coach notes. Built only from transforms, opacity and box-shadow so it runs on every iPhone:
-   a spark wheel (::before) spins behind the card, a copy of the card's own background (::after) covers all but a 4px rim. */
-.coachfold .coachcard{position:relative;isolation:isolate}
-.coachfold .cnew{overflow:hidden;animation:zapglow 1.2s ease-in-out infinite}
-.coachfold .cnew::before{content:"";position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax 0 0 -100vmax;z-index:-2;pointer-events:none;
-  background:conic-gradient(#1E40AF 0deg,#22D3EE 10deg,#fff 16deg,#FDE047 22deg,#1E40AF 40deg,#1E40AF 100deg,#38BDF8 112deg,#fff 118deg,#22D3EE 126deg,#1E40AF 146deg,#1E40AF 200deg,#FDE047 212deg,#fff 218deg,#22D3EE 228deg,#1E40AF 248deg,#1E40AF 290deg,#22D3EE 304deg,#fff 310deg,#1E40AF 330deg);
-  -webkit-animation:zapspin 1s linear infinite;animation:zapspin 1s linear infinite;will-change:transform}
-.coachfold .cnew::after{content:"";position:absolute;inset:4px;border-radius:11px;z-index:-1;pointer-events:none;background:inherit}
-.coachfold .cnew .chead,.coachfold .cnew .cbody{position:relative;z-index:1}
-@-webkit-keyframes zapspin{to{-webkit-transform:rotate(360deg);transform:rotate(360deg)}}
-@keyframes zapspin{to{transform:rotate(360deg)}}
-@keyframes zapglow{0%,100%{box-shadow:0 0 6px 2px rgba(34,211,238,.55),0 0 0 2px #22D3EE}
-  12%{box-shadow:0 0 22px 7px rgba(56,189,248,.95),0 0 0 2px #fff}18%{box-shadow:0 0 8px 2px rgba(34,211,238,.6),0 0 0 2px #22D3EE}
-  50%{box-shadow:0 0 26px 9px rgba(59,130,246,.9),0 0 0 2px #FDE047}62%{box-shadow:0 0 10px 3px rgba(34,211,238,.6),0 0 0 2px #22D3EE}}
-.coachfold .cnew .newtag{animation:zaptag 1.2s steps(1) infinite}
-@keyframes zaptag{0%,100%{box-shadow:0 0 6px 1px #FDE047}12%{box-shadow:0 0 14px 4px #22D3EE}20%{box-shadow:0 0 6px 1px #FDE047}50%{box-shadow:0 0 16px 5px #fff}58%{box-shadow:0 0 6px 1px #FDE047}}
+/* Unread coach notes: bold title, NEW tag and a steady yellow outline (no animation). */
+.coachfold .cnew{box-shadow:0 0 0 3px #FDE047}
 .qrecent{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.qrecent:empty{display:none}
 .qrl{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;color:var(--muted)}
 .qrc{min-height:38px;font-weight:700;font-size:.88rem}.qrc[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.daynote{display:grid;gap:6px}.daynote>label{font-weight:700}.dnrow{display:flex;gap:12px;align-items:center}.dnrow span{font-weight:700;color:var(--good,#047857)}
 .daynote textarea{resize:vertical;font-size:16px}
 .fdbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fdbtns button{padding:11px 8px;font-weight:800}
 .fdbtns button[data-fdone="1"][aria-pressed="true"]{background:#16A34A;color:#fff;border-color:#16A34A}
@@ -656,7 +642,8 @@ button.ghost{font-weight:800}
         <button class="ghost" id="dayToday">Today</button>
       </div>
       <div class="donebanner" id="doneBanner" hidden role="status"></div>
-      <label class="daynote">Workout notes<textarea id="dayNote" rows="2" maxlength="400" placeholder="How did today feel? Any aches or pain (e.g. right biceps tendon sore on curls)?"></textarea></label>
+      <div class="daynote"><label for="dayNote">Workout notes</label><textarea id="dayNote" rows="2" maxlength="400" enterkeyhint="done" placeholder="How did today feel? Any aches or pain (e.g. right biceps tendon sore on curls)?"></textarea>
+        <div class="dnrow"><button type="button" class="primary" id="dayNoteSave">Save note</button><span class="muted" id="dayNoteMsg" role="status"></span></div></div>
       <div class="stats" id="daySum"></div>
       <div class="tip"><b>Before you lift</b> 5–10 minutes of easy cardio (bike, rower or incline walk) to warm up your body. Then do the warm-up sets shown for each exercise.</div>
     </div>
@@ -1086,6 +1073,12 @@ function persist(id){
 }
 const pendD={},chainD={};
 function paintDayNote(){const t=$("dayNote");if(!t||document.activeElement===t)return;t.value=(st.days[st.day]||{}).note||""}
+function saveDayNote(){const t=$("dayNote");if(!t||!canEdit())return;clearTimeout(dnT);const d=st.day;const D=st.days[d]||{};st.days[d]=Object.assign({},D,{note:t.value.trim().slice(0,400)});persistDay(d);t.blur();
+  const m=$("dayNoteMsg");if(m){m.textContent="✓ Saved";setTimeout(()=>{if(m.textContent==="✓ Saved")m.textContent=""},2500)}renderCoachPanel();toast("Workout note saved")}
+document.addEventListener("click",ev=>{if(ev.target.id==="dayNoteSave")saveDayNote()});
+document.addEventListener("keydown",ev=>{if(ev.key!=="Enter"||ev.shiftKey||ev.isComposing)return;
+  if(ev.target.id==="dayNote"){ev.preventDefault();saveDayNote()}
+  else if(ev.target.dataset&&ev.target.dataset.note){ev.preventDefault();ev.target.blur();toast("Exercise note saved")}});
 let dnT=null;document.addEventListener("input",ev=>{if(ev.target.id!=="dayNote"||!canEdit())return;const d=st.day;const D=st.days[d]||{};st.days[d]=Object.assign({},D,{note:ev.target.value.slice(0,400)});clearTimeout(dnT);dnT=setTimeout(()=>{persistDay(d);if(typeof renderCoachPanel==="function")renderCoachPanel()},600)});
 function persistDay(date){if(!st.db)return Promise.resolve();pendD[date]=(pendD[date]||0)+1;
   const job=async()=>{try{const d=st.days[date];if(d)await st.db.collection("days").doc(date).set(JSON.parse(JSON.stringify(d)))}catch(err){handleErr(err)}finally{pendD[date]--}};
@@ -1317,7 +1310,7 @@ function card(e){
       ${!timed&&sets.length?`<div class="droprow"><button class="chip${drop?" on":""}" data-act="droptoggle" aria-pressed="${drop}">${drop?"✓ Drop set on":"+ Drop set"}</button><span class="muted">${drop?"Lift straight after the last set with about 20% less weight. Tap again to go back to normal sets.":"Right after a set, cut the weight about 20% and keep going."}</span></div>`:""}`;
     body=`${tgt}${cb}${wuHTML}<div class="work"><div class="eyebrow">Working sets${main?` · ${main} logged`:""}${sets.length>main?` + ${sets.length-main} drop`:""}</div>${sets.length?`<div class="sethead"><span>Set</span><span>${timed?"":"Weight"}</span><span>${timed?"Seconds":"Reps"}</span><span></span></div>${rows}`:""}${nextRow}</div>`;
   }
-  body+=`<label>Notes<input data-note="1" value="${esc(e.notes||"")}" maxlength="200" placeholder="How it felt, form cues"></label>`;
+  body+=`<label>Notes<input data-note="1" value="${esc(e.notes||"")}" maxlength="200" enterkeyhint="done" placeholder="How it felt, form cues"></label>`;
   return `<article class="day ${isC?"cardio":"lifting"}" data-id="${esc(e.id)}">${head}<div class="exbody">${body}</div></article>`;
 }
 async function addExercise(part,name,target,ts){
