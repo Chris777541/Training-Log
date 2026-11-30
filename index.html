@@ -442,6 +442,13 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .qsteps{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.qsteps input{font-size:1.1rem;font-weight:700}
 details.bnote summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center}details.bnote[open] summary{margin-bottom:6px}
 .bupd{margin-top:8px;font-size:.78rem;font-weight:600;opacity:.85}
+#siderail{position:fixed;right:0;top:50%;transform:translateY(-38%);z-index:4;display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 230px);overflow-y:auto;scrollbar-width:none;padding:4px 0 4px 4px;padding-right:env(safe-area-inset-right,0px)}
+#siderail::-webkit-scrollbar{display:none}
+#siderail button{all:unset;cursor:pointer;writing-mode:vertical-rl;transform:rotate(180deg);font:800 .68rem/1 var(--display,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--railc,#475569);padding:9px 5px;border-radius:0 9px 9px 0;box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;opacity:.82;transition:opacity .15s,padding .15s}
+#siderail button.on{opacity:1;padding-block:12px;box-shadow:0 0 0 2px #fff inset,0 3px 12px rgba(0,0,0,.3)}
+#siderail button:focus-visible{outline:3px solid var(--fg);outline-offset:1px}
+body:has(#v-log:not([hidden])) #siderail{--railc:#7B2FF7}body:has(#v-food:not([hidden])) #siderail{--railc:#B7791F}body:has(#v-progress:not([hidden])) #siderail{--railc:#E8590C}body:has(#v-library:not([hidden])) #siderail{--railc:#0A9B72}body:has(#v-profile:not([hidden])) #siderail{--railc:#B0186E}
+@media (max-width:760px){body:has(#siderail:not([hidden])) section.view{margin-right:22px}}
 .daynote{display:grid;gap:6px}.daynote>label{font-weight:700}.dnrow{display:flex;gap:12px;align-items:center}.dnrow span{font-weight:700;color:var(--good,#047857)}
 .daynote textarea{resize:vertical;font-size:16px}
 .fdbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fdbtns button{padding:11px 8px;font-weight:800}
@@ -2761,12 +2768,30 @@ let openJumped=false,hiddenAt=0;
 function jumpOnOpen(){if(openJumped||!ready.log)return;openJumped=true;setTimeout(()=>{if(st.day===today())jumpToOpenEx()},350)}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();return}
   if(hiddenAt&&Date.now()-hiddenAt>20000&&st.day===today())setTimeout(jumpToOpenEx,300)});
+/* Side index: binder-style tabs down the right edge, one per section heading of the open page. */
+const RAILSHORT={"Add an exercise":"Add","Hard sets per body part":"Sets","How much you should eat":"Target","What did you eat?":"Add food","What to do next":"Coach","How you're eating":"Food coach",
+  "Weekly lifting volume":"Volume","Workouts per week":"Workouts","Waist size over time":"Waist","Weight over time":"Weight","Burned vs eaten":"In vs out","Download your log":"Download",
+  "Your progress":"Glance","Day, week and month":"Totals","Find an exercise":"Find","Add your own exercise":"Add own","Repeat last week":"Repeat","Your daily calories":"Daily cal",
+  "Today's food":"Today","Your calories":"Calories","Cardio minutes":"Cardio min","Calories burned":"Burned","Lift progress":"Lifts","Health data":"Health","Daily activity":"Activity",
+  "Finish workout":"Finish","Weight and waist":"Body","Your profile":"Profile","Workout complete":"Finish"};
+function railTop(){let b=0;for(const el of [document.querySelector("nav.tabs"),$("timerbar")]){if(!el)continue;const r=el.getBoundingClientRect();if(r.height>0&&r.top<120&&r.bottom>b&&getComputedStyle(el).position!=="static")b=r.bottom}return b+8}
+function railTargets(){const v=document.querySelector("section.view:not([hidden])");if(!v)return[];const out=[];const seen=new Set();
+  for(const h of v.querySelectorAll(".panel h2, .balance .bl:first-child, .done-hero .eyebrow")){const box=h.closest(".panel,.balance");if(!box||seen.has(box)||box.hidden||box.offsetParent===null)continue;seen.add(box);
+    let t=(h.textContent||"").replace(/·.*$/,"").trim();if(/^calorie balance/i.test(t))t="Balance";const lab=RAILSHORT[t]||(t.length>11?t.split(/\s+/).reduce((a,w)=>(a+" "+w).trim().length<=11?(a+" "+w).trim():a,"")||t.slice(0,11):t);out.push([box,lab,t])}
+  return out}
+let railT=null;function buildRail(){clearTimeout(railT);railT=setTimeout(()=>{let r=$("siderail");if(!r){r=document.createElement("nav");r.id="siderail";r.setAttribute("aria-label","Jump to section");document.body.appendChild(r);
+    r.addEventListener("click",ev=>{const b=ev.target.closest("[data-ri]");if(!b)return;const T=railTargets()[Number(b.dataset.ri)];if(!T)return;window.scrollTo({top:Math.max(0,T[0].getBoundingClientRect().top+window.scrollY-railTop()),behavior:"smooth"})})}
+  const T=railTargets();r.hidden=T.length<3;r.innerHTML=T.map(([,l,full],i)=>`<button type="button" data-ri="${i}" title="${esc(full)}" aria-label="Jump to ${esc(full)}"><span>${esc(l)}</span></button>`).join("");railMark()},80)}
+function railMark(){const r=$("siderail");if(!r||r.hidden)return;const T=railTargets();const y=railTop()+60;let k=0;T.forEach(([b],i)=>{if(b.getBoundingClientRect().top<=y)k=i});
+  r.querySelectorAll("button").forEach((b,i)=>{b.classList.toggle("on",i===k);if(i===k){const t=b.offsetTop,h=b.offsetHeight;if(t<r.scrollTop)r.scrollTop=t-4;else if(t+h>r.scrollTop+r.clientHeight)r.scrollTop=t+h-r.clientHeight+4}})}
+let railRaf=0;window.addEventListener("scroll",()=>{if(railRaf)return;railRaf=requestAnimationFrame(()=>{railRaf=0;railMark()})},{passive:true});
 function go(v){if(!["log","food","progress","library","profile"].includes(v))v="log";const was=!$("v-"+v).hidden;
   for(const a of document.querySelectorAll("nav.tabs a"))a.setAttribute("aria-current",a.dataset.v===v?"page":"false");
   for(const s of document.querySelectorAll("section.view"))s.hidden=s.id!=="v-"+v;
   if(location.hash!=="#"+v)try{history.replaceState(null,"","#"+v)}catch(_){}
   if(v==="library"&&!was)renderLibrary();
   if(v==="log"&&!was)setTimeout(jumpToOpenEx,120);
+  buildRail();
   if((v==="progress"||v==="food")&&!was)setTimeout(()=>{const n=[...$("v-"+v).querySelectorAll(".coachfold .cnew")];st.jumped=st.jumped||new Set();const fresh=n.find(x=>!st.jumped.has(x.dataset.ck+x.dataset.sig));
     if(fresh){for(const x of n)st.jumped.add(x.dataset.ck+x.dataset.sig);fresh.scrollIntoView({behavior:"smooth",block:"center"})}},120);if(typeof tmPaint==="function"&&$("timerbar"))tmPaint(true)}
 window.addEventListener("hashchange",()=>go(location.hash.slice(1)));
@@ -2780,7 +2805,7 @@ function migrateBuiltins(){if(st.ro||!ready.settings||!ready.log)return;const B=
   if(ch)guard(saveSettings,null);
   for(const e of st.log){const b=B[nameKey(e.exercise)];if(b&&b!==e.exercise){e.exercise=b;e.part=partOf(b);persist(e.id)}}}
 function renderAll(){
-  maybeSeed();migrateBuiltins();
+  maybeSeed();migrateBuiltins();buildRail();
   $("unitSel").value=unit();
   renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();renderInOut();renderBodyForm();renderBodyCharts();renderCoachPanel();paintDayNote();
 }
