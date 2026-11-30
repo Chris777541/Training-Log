@@ -907,7 +907,7 @@ const PARTCOLOR=Object.fromEntries(PARTS);
 const LIB={
  "Chest":["Bench press","Incline bench press","Incline dumbbell press","Dumbbell bench press","Cable chest fly","Pec deck","Push-up","Chest dip"],
  "Back":["Deadlift","Barbell row","Lat pulldown","Lat pulldown, machine","Pull-up","Seated cable row","One-arm dumbbell row","T-bar row","Face pull"],
- "Shoulders":["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Front raise","Rear delt fly","Upright row","Shrug"],
+ "Shoulders":["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Front raise","Rear delt fly","Single-arm cable rear delt fly","Upright row","Shrug"],
  "Biceps":["Barbell curl","Dumbbell curl","Hammer curl","Preacher curl","Cable curl","Incline dumbbell curl"],
  "Triceps":["Triceps pushdown","Overhead triceps extension","Skull crusher","Close-grip bench press","Triceps dip","Triceps kickback"],
  "Quads":["Back squat","Front squat","Leg press","Walking lunge","Bulgarian split squat","Leg extension","Goblet squat"],
@@ -1729,6 +1729,7 @@ async function loadEx(){try{const r=await fetch("exercises.json");if(!r.ok)throw
   catch(_){EXREADY=false;const c=$("lCount");if(c)c.textContent="The full exercise library couldn't load. Check your connection and reload."}}
 function loadJSON(cache,key,url){if(!cache[key])cache[key]=fetch(url).then(r=>r.ok?r.json():{}).catch(()=>({}));return cache[key]}
 function listWords(a){a=a.map(mn);return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]}
+const DRAWN=new Set(["Cardio_Swimming","Machine_Lat_Pulldown","Single_Arm_Cable_Rear_Delt_Fly"]),OWNSTEPS=new Set(["Machine_Lat_Pulldown","Single_Arm_Cable_Rear_Delt_Fly"]);
 function describe(e){
   if(e.cat==="cardio")return (e.d||"Cardio exercise.")+(e.pm.length?` It mainly works your ${listWords(e.pm)}${e.sm.length?`, with help from your ${listWords(e.sm)}`:""}.`:"")+" Pick a level of effort in your log and the app estimates calories burned.";
   let s=e.me==="compound"?"A compound ":e.me==="isolation"?"An isolation ":"";
@@ -1823,7 +1824,7 @@ async function openDetail(name){
     if(e.cat==="cardio"&&e.id==="Cardio_Swimming")h=h.replace(/<figcaption>.*?<\/figcaption>/,"");
     h+=`<section><h3>How to do it</h3><ol class="steps">${e.st.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></section>`;
   }else h+=`<p class="muted">There's no photo or step-by-step guide for this exercise in the library yet.</p>`;
-  h+=`<div class="shact"><button class="primary" id="shAdd">Add to ${st.day===today()?"today's":"this day's"} workout</button></div>${e?`<p class="credit muted">${e.id==="Cardio_Swimming"||e.id==="Machine_Lat_Pulldown"?"Illustration drawn for this app.":"Photos: Free Exercise DB (public domain)."}${e.cat==="cardio"||e.id==="Machine_Lat_Pulldown"?"":" Instructions: Free Exercise DB."}</p>`:""}`;
+  h+=`<div class="shact"><button class="primary" id="shAdd">Add to ${st.day===today()?"today's":"this day's"} workout</button></div>${e?`<p class="credit muted">${DRAWN.has(e.id)?"Illustration drawn for this app.":"Photos: Free Exercise DB (public domain)."}${e.cat==="cardio"||OWNSTEPS.has(e.id)?"":" Instructions: Free Exercise DB."}</p>`:""}`;
   $("shBody").innerHTML=h;$("sheet").hidden=false;document.body.style.overflow="hidden";$("shBody").scrollTop=0;$("shClose").focus();
   $("shAdd").onclick=async()=>{if(!canEdit())return;closeDetail();const x=await addExercise(part,name);renderAll();persist(x.id);go("log");toast(`Added ${name}`);
     setTimeout(()=>{const el=document.querySelector(`[data-id="${CSS.escape(x.id)}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},50)};
