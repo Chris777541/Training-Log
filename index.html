@@ -267,7 +267,7 @@ nav.tabs{grid-template-columns:repeat(5,1fr)}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 .filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .toggle{display:flex;gap:10px;align-items:flex-start;font-size:.95rem;font-weight:500;color:var(--fg)}.toggle input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--good)}
-.pvtabs{flex-wrap:wrap}.pvnote{margin:0;font-size:.82rem}
+.pvtabs{flex-wrap:wrap}.rcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}.rcimg{width:100%;height:auto;border-radius:14px;display:block}.rckpi{grid-column:1/-1}.pvnote{margin:0;font-size:.82rem}
 .pvwrap{overflow:auto;max-height:55vh;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .pvtable{border-collapse:separate;border-spacing:0;font-size:.8rem;font-variant-numeric:tabular-nums;width:max-content;min-width:100%}
 .pvtable th,.pvtable td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 8px;white-space:nowrap;text-align:left;max-width:260px;overflow:hidden;text-overflow:ellipsis}
@@ -750,7 +750,7 @@ button.ghost{font-weight:800}
     </div>
     <div class="panel">
       <div><div class="eyebrow">Save a copy</div><h2>Download your log</h2></div>
-      <p class="muted" style="margin:0;font-size:.85rem">The PDF is a printable table with a summary of each workout and every set. The spreadsheet has one row per set and opens in Excel, Numbers or Google Sheets.</p>
+      <p class="muted" style="margin:0;font-size:.85rem">The PDF opens with a colourful dashboard of charts (volume, muscles, calories, weight, strength, calendar, steps and macros), then a summary of each workout and every set. The spreadsheet has one row per set and opens in Excel, Numbers or Google Sheets.</p>
       <label>Period<select id="xRange"><option value="week">This week</option><option value="4w" selected>Last 4 weeks</option><option value="12w">Last 12 weeks</option><option value="all">All time</option></select></label>
       <div class="row"><button id="xPrev">Preview</button><button class="primary" id="xPdf">Download PDF</button><button id="xCsv">Download spreadsheet (.csv)</button></div>
       <div class="backup"><div><b>Backup</b><span class="muted">Everything in one file: workouts, food, profile and your own exercises. Your log lives only on this phone, so back up now and then and keep the file in iCloud Drive or Files.</span></div>
@@ -1894,7 +1894,98 @@ function csvRows(R){
   return out;
 }
 /* ---------- preview ---------- */
-st.pvTab="summary";
+st.pvTab="charts";
+/* ---------- REPORT CHARTS: drawn once on canvas, shown in the preview and placed in the PDF ---------- */
+const RC={bg1:"#0B1020",bg2:"#1E1B4B",ink:"#FFFFFF",sub:"#A5B4FC",grid:"rgba(255,255,255,.09)",
+  pal:["#22D3EE","#F472B6","#FACC15","#34D399","#A78BFA","#FB923C","#60A5FA","#F87171","#4ADE80","#E879F9","#2DD4BF","#FDBA74"]};
+const RFONT='"Barlow Condensed","Arial Narrow",Arial,sans-serif',RBODY='Inter,Arial,sans-serif';
+function rcCanvas(w,h){const c=document.createElement("canvas");c.width=w*2;c.height=h*2;const x=c.getContext("2d");x.scale(2,2);x.w=w;x.h=h;return[c,x]}
+function rrect(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
+function rcFrame(x,title,sub,accent){const g=x.createLinearGradient(0,0,x.w,x.h);g.addColorStop(0,RC.bg1);g.addColorStop(1,RC.bg2);rrect(x,0,0,x.w,x.h,26);x.fillStyle=g;x.fill();
+  const a=x.createLinearGradient(0,0,x.w,0);a.addColorStop(0,accent);a.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=a;rrect(x,0,0,x.w,8,4);x.fill();
+  const glow=x.createRadialGradient(x.w*.92,40,0,x.w*.92,40,260);glow.addColorStop(0,accent+"55");glow.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=glow;x.fillRect(0,0,x.w,x.h);
+  x.fillStyle=RC.ink;x.font=`800 34px ${RFONT}`;x.textBaseline="alphabetic";x.fillText(title.toUpperCase(),34,54);x.fillStyle=RC.sub;x.font=`600 17px ${RBODY}`;x.fillText(sub,34,80)}
+function rcEmpty(x,msg){x.fillStyle="rgba(255,255,255,.55)";x.font=`600 22px ${RBODY}`;x.textAlign="center";x.fillText(msg,x.w/2,x.h/2+20);x.textAlign="left"}
+const nfmt=v=>Math.abs(v)>=10000?(Math.round(v/100)/10).toLocaleString()+"k":Math.round(v).toLocaleString();
+function rcAxes(x,P,max,min,fmt){min=min||0;const n=4;x.font=`600 14px ${RBODY}`;x.textAlign="right";
+  for(let i=0;i<=n;i++){const v=min+(max-min)*i/n;const y=P.y1-(P.y1-P.y0)*i/n;x.strokeStyle=RC.grid;x.lineWidth=1;x.beginPath();x.moveTo(P.x0,y);x.lineTo(P.x1,y);x.stroke();x.fillStyle="rgba(255,255,255,.6)";x.fillText((fmt||nfmt)(v),P.x0-10,y+5)}x.textAlign="left"}
+function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const m=v/p;return(m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p}
+function rcXLabels(x,P,labels){const n=labels.length;const step=Math.max(1,Math.ceil(n/10));x.font=`600 13px ${RBODY}`;x.fillStyle="rgba(255,255,255,.65)";x.textAlign="center";
+  labels.forEach((l,i)=>{if(i%step&&i!==n-1)return;x.fillText(l,P.x0+(P.x1-P.x0)*(i+.5)/n,P.y1+24)});x.textAlign="left"}
+function rcBars(title,sub,labels,vals,c1,c2,fmt){const[c,x]=rcCanvas(1000,560);rcFrame(x,title,sub,c1);const P={x0:90,x1:966,y0:118,y1:500};
+  if(!vals.some(v=>v>0)){rcEmpty(x,"Nothing logged in this period");return c}
+  const max=niceMax(Math.max(...vals));rcAxes(x,P,max,0,fmt);const n=vals.length;const bw=(P.x1-P.x0)/n;const w=Math.max(3,Math.min(46,bw*.7));const top=vals.indexOf(Math.max(...vals));
+  vals.forEach((v,i)=>{if(!(v>0))return;const h=(P.y1-P.y0)*v/max;const X=P.x0+bw*i+(bw-w)/2;const g=x.createLinearGradient(0,P.y1-h,0,P.y1);g.addColorStop(0,c1);g.addColorStop(1,c2);
+    x.save();x.shadowColor=c1;x.shadowBlur=i===top?26:12;rrect(x,X,P.y1-h,w,h,Math.min(8,w/2));x.fillStyle=g;x.fill();x.restore();
+    if(i===top){x.fillStyle="#fff";x.font=`800 20px ${RFONT}`;x.textAlign="center";x.fillText("★ "+(fmt||nfmt)(v),X+w/2,P.y1-h-10);x.textAlign="left"}});
+  rcXLabels(x,P,labels);return c}
+function rcLines(title,sub,labels,series,opt){opt=opt||{};const[c,x]=rcCanvas(1000,560);rcFrame(x,title,sub,series[0]?series[0].color:RC.pal[0]);const P={x0:90,x1:966,y0:130,y1:500};
+  const all=series.flatMap(s=>s.vals.filter(v=>v!=null));if(all.length<2){rcEmpty(x,opt.empty||"Not enough data in this period yet");return c}
+  let lo=Math.min(...all),hi=Math.max(...all);if(opt.zero)lo=0;else{const pad=(hi-lo)*.15||Math.max(1,hi*.02);lo=Math.max(0,lo-pad);hi+=pad}
+  rcAxes(x,P,hi,lo,opt.fmt);const n=labels.length;const X=i=>n<2?(P.x0+P.x1)/2:P.x0+(P.x1-P.x0)*i/(n-1);const Y=v=>P.y1-(P.y1-P.y0)*(v-lo)/(hi-lo||1);
+  for(const s of series){const pts=s.vals.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);if(!pts.length)continue;
+    if(s.fill){const g=x.createLinearGradient(0,P.y0,0,P.y1);g.addColorStop(0,s.color+"88");g.addColorStop(1,s.color+"00");x.beginPath();x.moveTo(pts[0][0],P.y1);pts.forEach(p=>x.lineTo(p[0],p[1]));x.lineTo(pts[pts.length-1][0],P.y1);x.closePath();x.fillStyle=g;x.fill()}
+    x.save();x.shadowColor=s.color;x.shadowBlur=14;x.strokeStyle=s.color;x.lineWidth=4;x.lineJoin="round";x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();x.restore();
+    if(pts.length<=40)pts.forEach(p=>{x.beginPath();x.arc(p[0],p[1],5,0,7);x.fillStyle=RC.bg1;x.fill();x.lineWidth=3;x.strokeStyle=s.color;x.stroke()});
+    const L=pts[pts.length-1];x.beginPath();x.arc(L[0],L[1],8,0,7);x.fillStyle=s.color;x.fill()}
+  // legend
+  let lx=P.x0;x.font=`700 15px ${RBODY}`;series.forEach(s=>{x.fillStyle=s.color;rrect(x,lx,98,16,16,4);x.fill();x.fillStyle="#fff";x.fillText(s.name,lx+22,112);lx+=x.measureText(s.name).width+48});
+  rcXLabels(x,P,labels);return c}
+function rcDonut(title,sub,parts,center,centerSub){const[c,x]=rcCanvas(1000,560);rcFrame(x,title,sub,parts[0]?parts[0].color:RC.pal[1]);
+  const tot=parts.reduce((a,p)=>a+p.v,0);if(!tot){rcEmpty(x,"Nothing logged in this period");return c}
+  const cx=290,cy=315,R=170,r=105;let a=-Math.PI/2;
+  parts.forEach(p=>{const s=p.v/tot*Math.PI*2;x.save();x.shadowColor=p.color;x.shadowBlur=18;x.beginPath();x.arc(cx,cy,R,a+.012,a+s-.012);x.arc(cx,cy,r,a+s-.012,a+.012,true);x.closePath();x.fillStyle=p.color;x.fill();x.restore();a+=s});
+  x.fillStyle="#fff";x.textAlign="center";x.font=`800 54px ${RFONT}`;x.fillText(center,cx,cy+12);x.fillStyle=RC.sub;x.font=`600 16px ${RBODY}`;x.fillText(centerSub,cx,cy+38);x.textAlign="left";
+  const rows=parts.slice(0,9);const lh=Math.min(42,370/rows.length);rows.forEach((p,i)=>{const y=150+i*lh;x.fillStyle=p.color;rrect(x,530,y-16,22,22,6);x.fill();
+    x.fillStyle="#fff";x.font=`700 20px ${RBODY}`;x.fillText(p.name,566,y+1);x.textAlign="right";x.font=`800 24px ${RFONT}`;x.fillText(`${p.label||Math.round(p.v)}  ·  ${Math.round(p.v/tot*100)}%`,966,y+2);x.textAlign="left"});
+  return c}
+function rcHeat(title,sub,R,valFor,color){const[c,x]=rcCanvas(1000,560);rcFrame(x,title,sub,color);
+  const end=R.end;let start=weekStart(addDays(end,-7*15));if(R.start>start)start=weekStart(R.start);const weeks=[];for(let w=start;w<=end;w=addDays(w,7))weeks.push(w);
+  const vals={};let max=0;for(const w of weeks)for(let k=0;k<7;k++){const d=addDays(w,k);if(d>end)continue;const v=valFor(d);vals[d]=v;if(v>max)max=v}
+  const P={x0:110,y0:120};const cw=Math.min(150,(966-P.x0)/weeks.length),ch=50,gap=6;const days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  x.font=`600 14px ${RBODY}`;x.fillStyle="rgba(255,255,255,.65)";days.forEach((d,k)=>x.fillText(d,40,P.y0+k*ch+ch/2+5));
+  weeks.forEach((w,i)=>{for(let k=0;k<7;k++){const d=addDays(w,k);const X=P.x0+i*cw,Y=P.y0+k*ch;rrect(x,X,Y,cw-gap,ch-gap,8);
+      if(d>end){x.fillStyle="rgba(255,255,255,.03)";x.fill();continue}const v=vals[d]||0;
+      if(!v){x.fillStyle="rgba(255,255,255,.07)";x.fill();continue}const t=.25+.75*(v/max);x.save();x.globalAlpha=t;x.shadowColor=color;x.shadowBlur=v===max?20:8;x.fillStyle=color;x.fill();x.restore()}
+    if(i%2===0||weeks.length<9){x.fillStyle="rgba(255,255,255,.6)";x.font=`600 12px ${RBODY}`;const dt=parse(w);x.fillText((dt.getMonth()+1)+"/"+dt.getDate(),P.x0+i*cw,P.y0+7*ch+16)}});
+  return c}
+function rcKpis(tiles){const[c,x]=rcCanvas(2000,230);const n=tiles.length;const gw=(2000-(n-1)*22)/n;
+  tiles.forEach((t,i)=>{const X=i*(gw+22);const g=x.createLinearGradient(X,0,X+gw,230);g.addColorStop(0,t.c1);g.addColorStop(1,t.c2);x.save();x.shadowColor=t.c1;x.shadowBlur=24;rrect(x,X+6,12,gw-12,206,28);x.fillStyle=g;x.fill();x.restore();
+    x.save();rrect(x,X+6,12,gw-12,206,28);x.clip();x.fillStyle="rgba(255,255,255,.18)";x.beginPath();x.arc(X+gw-40,48,70,0,7);x.fill();x.restore();
+    x.fillStyle="#fff";x.font=`800 76px ${RFONT}`;x.fillText(t.v,X+34,124);x.font=`800 24px ${RFONT}`;x.fillText(t.l.toUpperCase(),X+36,168);x.globalAlpha=.85;x.font=`600 20px ${RBODY}`;x.fillText(t.s||"",X+36,198);x.globalAlpha=1});
+  return c}
+/* data for the report, from the same period as the tables */
+function reportCharts(R){const u=unit();const t=R.end;let start=R.start;const all=[];for(let d=start;d<=t;d=addDays(d,1))all.push(d);
+  const weekly=all.length>70;const buckets=weekly?[...new Set(all.map(weekStart))].map(w=>[w,addDays(w,6)]):all.map(d=>[d,d]);
+  const lab=([a])=>{const x=parse(a);return (x.getMonth()+1)+"/"+x.getDate()};const labels=buckets.map(lab);const per=weekly?"per week":"per day";
+  const inB=(d,[a,b])=>d>=a&&d<=b;
+  const volV=buckets.map(B=>Math.round(R.items.filter(e=>inB(e.date,B)).reduce((a,e)=>a+vol(e),0)));
+  const parts={};for(const e of R.items){if(e.type==="Cardio")continue;const k=e.part||partOf(e.exercise);parts[k]=(parts[k]||0)+mainSets(e).length}
+  const pList=Object.entries(parts).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([k,v],i)=>({name:k,v,color:RC.pal[i%RC.pal.length],label:v+" sets"}));
+  const eat=[],burn=[];for(const B of buckets){let e=0,b=0,n=0;for(let d=B[0];d<=B[1]&&d<=t;d=addDays(d,1)){const x=balanceFor(d);if(!x)continue;b+=x.burned;if(x.n&&fdCounts(d)){e+=x.eat;n++}}eat.push(n?Math.round(e/(weekly?n:1)):null);burn.push(b?Math.round(b/(weekly?Math.min(7,all.filter(d=>inB(d,B)).length):1)):null)}
+  const W=bodyPts("wKg").filter(p=>p[0]>=start&&p[0]<=t);const wConv=v=>u==="kg"?Math.round(v*10)/10:Math.round(v*KG*10)/10;
+  const wChg=W.length>1?wConv(W[W.length-1][1])-wConv(W[0][1]):null;
+  const ex={};for(const e of R.items){if(e.type==="Cardio"||isTimed(e))continue;const b=Math.max(0,...setsOf(e).map(s=>s.w*(1+s.r/30)));if(b>0)(ex[e.exercise]=ex[e.exercise]||[]).push([e.date,b])}
+  const top=Object.entries(ex).filter(([,a])=>a.length>=2).sort((a,b)=>b[1].length-a[1].length).slice(0,4);const tDates=[...new Set(top.flatMap(([,a])=>a.map(p=>p[0])))].sort();
+  const lifts=top.map(([n,a],i)=>({name:n,color:RC.pal[(i*3)%RC.pal.length],vals:tDates.map(d=>{const p=a.filter(q=>q[0]===d);return p.length?Math.round(Math.max(...p.map(q=>q[1]))):null})}));
+  const steps=buckets.map(B=>{let s=0;for(let d=B[0];d<=B[1];d=addDays(d,1)){const D=(st.days[d]||{}).daily;if(D&&D.steps)s+=Number(D.steps)}return s});
+  let P=0,C=0,F=0,fd=0;for(const d of all){if(!fdCounts(d))continue;const x=fdTot(d);P+=x.p;C+=x.c;F+=x.f;fd++}
+  const sessions=new Set(R.items.map(e=>e.date)).size;const sets=R.items.reduce((a,e)=>a+mainSets(e).length,0);const tv=R.items.reduce((a,e)=>a+vol(e),0);
+  let kc=0,mins=0;for(const d of new Set(R.items.map(e=>e.date))){const D=st.days[d];const c=dayCalc(d,D&&D.closed?D.minutes:null);if(c.kcal)kc+=c.kcal;mins+=c.minutes||0}
+  const out=[];
+  out.push(rcKpis([{v:String(sessions),l:"Workouts",s:`${R.items.length} exercises`,c1:"#2563EB",c2:"#7C3AED"},{v:nfmt(tv),l:`Volume (${u})`,s:"weight × reps",c1:"#DB2777",c2:"#9333EA"},
+    {v:String(sets),l:"Working sets",s:sessions?`${Math.round(sets/sessions)} per workout`:"",c1:"#EA580C",c2:"#DC2626"},{v:nfmt(kc),l:"Calories burned",s:`in ${mins.toLocaleString()} min of training`,c1:"#059669",c2:"#0891B2"},
+    {v:wChg==null?"—":(wChg>0?"+":"")+wChg.toFixed(1),l:`Weight (${u})`,s:wChg==null?"add weigh-ins":"change this period",c1:"#CA8A04",c2:"#EA580C"}]));
+  out.push(rcBars("Training volume",`Total ${u} lifted ${per}`,labels,volV,"#22D3EE","#2563EB"));
+  out.push(rcDonut("Sets by muscle","Working sets per body part",pList,String(sets),"working sets"));
+  out.push(rcLines("Calories in vs out",`Eaten and burned ${per}${weekly?" (daily average)":""}`,labels,[{name:"Eaten",color:"#F472B6",vals:eat,fill:true},{name:"Burned",color:"#34D399",vals:burn}],{zero:false}));
+  out.push(rcLines("Body weight",W.length>1?`${wConv(W[0][1])} → ${wConv(W[W.length-1][1])} ${u}`:"Your weigh-ins",W.map(p=>lab([p[0]])),[{name:`Weight (${u})`,color:"#FACC15",vals:W.map(p=>wConv(p[1])),fill:true}],{empty:"Add weigh-ins on the Profile tab to see this chart",fmt:v=>v.toFixed(0)}));
+  out.push(rcLines("Strength trend",`Estimated one-rep max (${u}) for your most-logged lifts`,tDates.map(d=>lab([d])),lifts,{empty:"Log a lift on two or more days to see its trend"}));
+  out.push(rcHeat("Workout calendar","Brighter = more volume lifted that day",R,d=>R.items.filter(e=>e.date===d).reduce((a,e)=>a+vol(e)+(e.type==="Cardio"?(Number(e.minutes)||0)*50:0),0),"#A78BFA"));
+  out.push(rcBars("Daily steps",`Steps ${per}`,labels,steps,"#FACC15","#EA580C"));
+  out.push(rcDonut("Where calories came from",fd?`Average of ${fd} logged day${fd===1?"":"s"}`:"No food logged in this period",fd?[{name:"Protein",v:P*4/fd,color:"#22D3EE",label:Math.round(P/fd)+" g"},{name:"Carbs",v:C*4/fd,color:"#FACC15",label:Math.round(C/fd)+" g"},{name:"Fat",v:F*9/fd,color:"#F472B6",label:Math.round(F/fd)+" g"}]:[],fd?Math.round((P*4+C*4+F*9)/fd).toLocaleString():"—","calories a day"));
+  return out}
+
 function openPreview(){
   const R=exportRange();lastFocus=document.activeElement;
   $("shTitle").textContent="Preview";$("shAka").textContent=`${R.label}: ${longD(R.start)} to ${longD(R.end)}`;$("shPills").innerHTML=`<span class="pill">Before you download</span>`;
@@ -1907,11 +1998,12 @@ function pvTable(head,rows,foot,numCols){
 function renderPreview(R){
   R=R||exportRange();let body;
   if(!R.items.length)body=`<div class="empty">No finished exercises in this period yet, so the files would be empty.</div>`;
+  else if(st.pvTab==="charts"){const cs=reportCharts(R);body=`<p class="muted pvnote">PDF pages 1–2: your dashboard. The tables follow on the next pages.</p><div class="rcgrid">${cs.map((c,i)=>`<img class="rcimg${i===0?" rckpi":""}" alt="" src="${c.toDataURL("image/png")}">`).join("")}</div>`}
   else if(st.pvTab==="csv"){const out=csvRows(R);body=`<p class="muted pvnote">One row per set: ${out.length-1} rows. This is what opens in Excel, Numbers or Google Sheets.</p>`+pvTable(out[0],out.slice(1),null,[4,5,6,7,8])}
   else{const P=pdfData(R);body=st.pvTab==="summary"?`<p class="muted pvnote">PDF page 1: one row per workout day, with totals.</p>`+pvTable(P.sumHead,P.dayRows,P.sumFoot,[1,2,3,4,5,6])
     :`<p class="muted pvnote">PDF page 2 onward: every exercise, with warm-ups, working sets and drop sets.</p>`+pvTable(P.detHead,P.rows,null,[6,7])}
   const tab=(k,l)=>`<button class="chip" data-pv="${k}" aria-pressed="${st.pvTab===k}">${l}</button>`;
-  $("shBody").innerHTML=`<div class="seg pvtabs" role="group" aria-label="Which file">${tab("summary","PDF: summary")}${tab("details","PDF: details")}${tab("csv","Spreadsheet (.csv)")}</div>${body}
+  $("shBody").innerHTML=`<div class="seg pvtabs" role="group" aria-label="Which file">${tab("charts","PDF: charts")}${tab("summary","PDF: summary")}${tab("details","PDF: details")}${tab("csv","Spreadsheet (.csv)")}</div>${body}
     <div class="shact pvact"><button class="primary" data-pvdl="pdf">Download PDF</button><button data-pvdl="csv">Download spreadsheet</button></div>`;
 }
 $("shBody").addEventListener("click",async ev=>{
@@ -1926,6 +2018,24 @@ async function makePDF(){
   const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:"landscape",unit:"pt",format:"letter"});const u=unit();
   const W=doc.internal.pageSize.getWidth();
   doc.setFillColor(31,63,168);doc.rect(0,0,W,64,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(pdfTxt("Chris's Training Log"),36,40);
+  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(pdfTxt(`${R.label}: ${longD(R.start)}, ${parse(R.start).getFullYear()} to ${longD(R.end)}, ${parse(R.end).getFullYear()}`),W-36,40,{align:"right"});
+  const H=doc.internal.pageSize.getHeight();const cs=reportCharts(R).map(c=>{const o=document.createElement("canvas");o.width=c.width;o.height=c.height;const g=o.getContext("2d");g.fillStyle="#0B1020";g.fillRect(0,0,o.width,o.height);g.drawImage(c,0,0);return o.toDataURL("image/jpeg",0.88)});
+  const dark=()=>{doc.setFillColor(11,16,32);doc.rect(0,0,W,H,"F")};
+  // page 1: dark dashboard
+  doc.deletePage(1);doc.addPage();dark();
+  doc.setFillColor(37,99,235);doc.rect(0,0,W,6,"F");doc.setFillColor(219,39,119);doc.rect(W/3,0,W/3,6,"F");doc.setFillColor(250,204,21);doc.rect(W*2/3,0,W/3,6,"F");
+  doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(24);doc.text(pdfTxt("CHRIS'S TRAINING LOG"),36,42);
+  doc.setFont("helvetica","normal");doc.setFontSize(11);doc.setTextColor(165,180,252);doc.text(pdfTxt(`${R.label}  |  ${longD(R.start)}, ${parse(R.start).getFullYear()} to ${longD(R.end)}, ${parse(R.end).getFullYear()}`),36,60);
+  const cw=(W-72-14)/2,chh=cw*0.56;
+  doc.addImage(cs[0],"JPEG",36,74,W-72,(W-72)*230/2000);const y1=74+(W-72)*230/2000+12;
+  doc.addImage(cs[1],"JPEG",36,y1,cw,chh);doc.addImage(cs[2],"JPEG",36+cw+14,y1,cw,chh);
+  doc.addImage(cs[3],"JPEG",36,y1+chh+12,cw,chh);doc.addImage(cs[4],"JPEG",36+cw+14,y1+chh+12,cw,chh);
+  // page 2: more charts
+  doc.addPage();dark();doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(18);doc.text("MORE OF YOUR NUMBERS",36,36);
+  const y2=50,cw2=Math.min((W-72-14)/2,((H-y2-36-12)/2)/0.56),ch2=cw2*0.56;const x2=(W-cw2*2-14)/2;
+  doc.addImage(cs[5],"JPEG",x2,y2,cw2,ch2);doc.addImage(cs[6],"JPEG",x2+cw2+14,y2,cw2,ch2);doc.addImage(cs[7],"JPEG",x2,y2+ch2+12,cw2,ch2);doc.addImage(cs[8],"JPEG",x2+cw2+14,y2+ch2+12,cw2,ch2);
+  // page 3 onward: tables
+  doc.addPage();doc.setFillColor(31,63,168);doc.rect(0,0,W,64,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(pdfTxt("Chris's Training Log"),36,40);
   doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(pdfTxt(`${R.label}: ${longD(R.start)}, ${parse(R.start).getFullYear()} to ${longD(R.end)}, ${parse(R.end).getFullYear()}`),W-36,40,{align:"right"});
   const P=pdfData(R);const dayRows=P.dayRows;
   doc.setTextColor(24,32,43);doc.setFont("helvetica","bold");doc.setFontSize(13);doc.text("Workout summary",36,92);
