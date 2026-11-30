@@ -972,8 +972,8 @@ function setStatus(id,msg,err){const el=$(id);if(!el)return;el.textContent=msg;e
 function wStep(){return unit()==="kg"?1.25:5}
 /* Selectorized machines whose pin stack doesn't follow even steps: the weight picker and the coach use these exact plates. */
 const LATSTACK={lb:[22,33,44,55,66,77,88,99,110,121,143,165,187,209,231,253,275,297],kg:[10,15,20,25,30,35,40,45,50,55,65,75,85,95,105,115,125,135]};
-const STACKS={"Lat pulldown":LATSTACK,"Lat pulldown, machine":LATSTACK};
-const stackOf=name=>{const S=name&&STACKS[name];return S?S[unit()==="kg"?"kg":"lb"]:null};
+const STACKS={"lat pulldown":LATSTACK,"lat pulldown, machine":LATSTACK,"v-bar pulldown":LATSTACK};
+const stackOf=name=>{const S=name&&STACKS[String(name).toLowerCase().replace(/pull-down/g,"pulldown").trim()];return S?S[unit()==="kg"?"kg":"lb"]:null};
 /* nearest pin (dir 0), next heavier (dir 1) or next lighter (dir -1) than w */
 function snapStack(name,w,dir){const L=stackOf(name);if(!L||w===""||w===null||w===undefined)return w;w=Number(w);
   if(dir>0)return L.find(x=>x>w+0.6)??L[L.length-1];if(dir<0){const b=L.filter(x=>x<w-0.6);return b.length?b[b.length-1]:L[0]}
