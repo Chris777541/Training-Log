@@ -440,6 +440,7 @@ button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(123,4
 .qrl{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;color:var(--muted)}
 .qrc{min-height:38px;font-weight:700;font-size:.88rem}.qrc[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .qsteps{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.qsteps input{font-size:1.1rem;font-weight:700}
+details.pfnote summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center;color:var(--fg)}details.pfnote[open] summary{margin-bottom:6px}
 details.bnote summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center}details.bnote[open] summary{margin-bottom:6px}
 .bupd{margin-top:8px;font-size:.78rem;font-weight:600;opacity:.85}
 #siderail{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:6px 2px 2px;margin-top:2px;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
@@ -905,7 +906,7 @@ button.ghost{font-weight:800}
     <div class="panel">
       <div><div class="eyebrow">Estimates</div><h2>Your calories</h2></div>
       <div id="pfOut"></div>
-      <p class="muted" style="margin:0;font-size:.8rem;line-height:1.5">With your height, resting calories use the Mifflin-St Jeor equation, which studies have found to be the most accurate of the common equations for most adults (within 10% for about 4 in 5 people). Without height, they use the Schofield equations (WHO/FAO), which need only age, sex and weight. Daily calories multiply that by an activity factor within the FAO's ranges for sedentary, active and vigorous lifestyles. Workout calories multiply your resting rate by activity values (METs) from the Compendium of Physical Activities: 6.0 for heavy lifting (6 reps or fewer), 3.5 for lighter lifting (8–15 reps), and the matching value for each kind of cardio.</p>
+      <details class="pfnote"><summary>How these are worked out</summary><p class="muted" id="pfEq" style="margin:0 0 6px;font-size:.8rem"></p><p class="muted" style="margin:0;font-size:.8rem;line-height:1.5">With your height, resting calories use the Mifflin-St Jeor equation, which studies have found to be the most accurate of the common equations for most adults (within 10% for about 4 in 5 people). Without height, they use the Schofield equations (WHO/FAO), which need only age, sex and weight. Daily calories multiply that by an activity factor within the FAO's ranges for sedentary, active and vigorous lifestyles. Workout calories multiply your resting rate by activity values (METs) from the Compendium of Physical Activities: 6.0 for heavy lifting (6 reps or fewer), 3.5 for lighter lifting (8–15 reps), and the matching value for each kind of cardio.</p></details>
     </div>
   </section>
 
@@ -2166,8 +2167,8 @@ function renderProfile(){if(typeof renderGoals==="function")setTimeout(renderGoa
   if(b){const per=m=>Math.round(m*b/24);
     h=`<div class="stats"><div class="stat"><b>${Math.round(b).toLocaleString()}</b><span>Calories a day at rest</span></div><div class="stat"><b>${act?Math.round(b*act[2]).toLocaleString():"—"}</b><span>${act?"Calories a day with your activity":"Choose your activity level"}</span></div>
       <div class="stat"><b>${per(6.0)}</b><span>Per hour of heavy lifting</span></div><div class="stat"><b>${per(3.5)}</b><span>Per hour of lighter lifting</span></div></div>
-      <p class="muted" style="margin:8px 0 0;font-size:.8rem">${p.hCm?"Using the Mifflin-St Jeor equation (age, sex, weight and height).":"Using the Schofield equation (age, sex and weight). Add your height for a more precise estimate."}</p>`}
-  $("pfOut").innerHTML=h;
+      `}
+  $("pfOut").innerHTML=h;{const q=$("pfEq");if(q)q.innerHTML=`${p.hCm?"Using the Mifflin-St Jeor equation (age, sex, weight and height).":"Using the Schofield equation (age, sex and weight). Add your height for a more precise estimate."}`}
 }
 $("pfSave").onclick=async()=>{
   const age=Number($("pfAge").value),sex=$("pfSex").value,w=Number($("pfW").value),act=$("pfAct").value;
