@@ -20,7 +20,7 @@ img{max-width:100%}[hidden]{display:none!important}
 .savecard b{font-size:1.1rem}.savecard span{color:var(--muted,#5D6877);font-size:.9rem;word-break:break-all}
 </style>
 <script src="shim.js"></script>
-<title>Chris's Training Log</title>
+<title>Chris Wood's Training and Food Log</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,900&family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
@@ -659,7 +659,7 @@ button.ghost{font-weight:800}
 <rect x="5" y="23" width="54" height="13" rx="1.6" fill="none" stroke="#3B200C" stroke-opacity=".5" stroke-width=".8"/>
 <path d="M26 4 v88" stroke="#E6B985" stroke-opacity=".45" stroke-width=".9"/><path d="M6 24 h52" stroke="#E6B985" stroke-opacity=".4" stroke-width=".9"/>
 </g></svg>
-    <h1 class="brand" aria-label="Chris's Training Log"><span class="b1">Chris's</span><span class="b2">Training Log</span></h1>
+    <h1 class="brand" aria-label="Chris Wood’s Training and Food Log"><span class="b1">Chris Wood’s</span><span class="b2">Training and</span><span class="b2 b3">Food Log</span></h1>
   </header>
 
   <nav class="tabs" aria-label="Sections">
@@ -2082,14 +2082,14 @@ async function makePDF(){
   catch(_){setStatus("xStatus","Couldn't load the PDF tools. Check your connection and try again.",true);return}
   const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:"landscape",unit:"pt",format:"letter"});const u=unit();
   const W=doc.internal.pageSize.getWidth();
-  doc.setFillColor(31,63,168);doc.rect(0,0,W,64,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(pdfTxt("Chris's Training Log"),36,40);
+  doc.setFillColor(31,63,168);doc.rect(0,0,W,64,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(pdfTxt("Chris Wood's Training and Food Log"),36,40);
   doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(pdfTxt(`${R.label}: ${longD(R.start)}, ${parse(R.start).getFullYear()} to ${longD(R.end)}, ${parse(R.end).getFullYear()}`),W-36,40,{align:"right"});
   const H=doc.internal.pageSize.getHeight();const cs=reportCharts(R).map(c=>{const o=document.createElement("canvas");o.width=c.width;o.height=c.height;const g=o.getContext("2d");g.fillStyle="#0B1020";g.fillRect(0,0,o.width,o.height);g.drawImage(c,0,0);return o.toDataURL("image/jpeg",0.88)});
   const dark=()=>{doc.setFillColor(11,16,32);doc.rect(0,0,W,H,"F")};
   // page 1: dark dashboard
   doc.deletePage(1);doc.addPage();dark();
   doc.setFillColor(37,99,235);doc.rect(0,0,W,6,"F");doc.setFillColor(219,39,119);doc.rect(W/3,0,W/3,6,"F");doc.setFillColor(250,204,21);doc.rect(W*2/3,0,W/3,6,"F");
-  doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(24);doc.text(pdfTxt("CHRIS'S TRAINING LOG"),36,42);
+  doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(24);doc.text(pdfTxt("CHRIS WOOD'S TRAINING AND FOOD LOG"),36,42);
   doc.setFont("helvetica","normal");doc.setFontSize(11);doc.setTextColor(165,180,252);doc.text(pdfTxt(`${R.label}  |  ${longD(R.start)}, ${parse(R.start).getFullYear()} to ${longD(R.end)}, ${parse(R.end).getFullYear()}`),36,60);
   const cw=(W-72-14)/2,chh=cw*0.56;
   doc.addImage(cs[0],"JPEG",36,74,W-72,(W-72)*230/2000);const y1=74+(W-72)*230/2000+12;
@@ -2100,7 +2100,7 @@ async function makePDF(){
   const y2=50,cw2=Math.min((W-72-14)/2,((H-y2-36-12)/2)/0.56),ch2=cw2*0.56;const x2=(W-cw2*2-14)/2;
   doc.addImage(cs[5],"JPEG",x2,y2,cw2,ch2);doc.addImage(cs[6],"JPEG",x2+cw2+14,y2,cw2,ch2);doc.addImage(cs[7],"JPEG",x2,y2+ch2+12,cw2,ch2);doc.addImage(cs[8],"JPEG",x2+cw2+14,y2+ch2+12,cw2,ch2);
   // page 3 onward: tables
-  doc.addPage();doc.setFillColor(31,63,168);doc.rect(0,0,W,64,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(pdfTxt("Chris's Training Log"),36,40);
+  doc.addPage();doc.setFillColor(31,63,168);doc.rect(0,0,W,64,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(pdfTxt("Chris Wood's Training and Food Log"),36,40);
   doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(pdfTxt(`${R.label}: ${longD(R.start)}, ${parse(R.start).getFullYear()} to ${longD(R.end)}, ${parse(R.end).getFullYear()}`),W-36,40,{align:"right"});
   const P=pdfData(R);const dayRows=P.dayRows;
   doc.setTextColor(24,32,43);doc.setFont("helvetica","bold");doc.setFontSize(13);doc.text("Workout summary",36,92);
@@ -2113,7 +2113,7 @@ async function makePDF(){
   doc.autoTable({startY:62,head:[P.detHead],body:rows.map(r=>r.map(pdfTxt)),
     styles:{fontSize:8.5,cellPadding:4,overflow:"linebreak"},headStyles:{fillColor:[91,47,194]},alternateRowStyles:{fillColor:[245,247,250]},
     columnStyles:{0:{cellWidth:70},1:{cellWidth:110},2:{cellWidth:70},3:{cellWidth:100},4:{cellWidth:170},5:{cellWidth:55},6:{cellWidth:50,halign:"right"},7:{cellWidth:36,halign:"right"}},margin:{left:36,right:36}});
-  const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120,130,140);doc.text(`Page ${i} of ${n}`,W-36,doc.internal.pageSize.getHeight()-18,{align:"right"});doc.text(pdfTxt("Made with Chris's Training Log"),36,doc.internal.pageSize.getHeight()-18)}
+  const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120,130,140);doc.text(`Page ${i} of ${n}`,W-36,doc.internal.pageSize.getHeight()-18,{align:"right"});doc.text(pdfTxt("Made with Chris Wood's Training and Food Log"),36,doc.internal.pageSize.getHeight()-18)}
   await saveFile(`training-log-${R.end}.pdf`,doc.output("arraybuffer"));
 }
 async function makeCSV(){
@@ -2847,7 +2847,7 @@ function railMark(){const r=$("siderail");if(!r||r.hidden||r.classList.contains(
 let railRaf=0;window.addEventListener("scroll",()=>{if(railRaf)return;railRaf=requestAnimationFrame(()=>{railRaf=0;railMark()})},{passive:true});
 /* Title fills the header: each line is sized to the space beside the cross. */
 function fitBrand(){const h=document.querySelector("header.top .brand");if(!h)return;const W=h.clientWidth;if(!W)return;
-  for(const[c,v] of [["b1","--b1fs"],["b2","--b2fs"]]){const el=h.querySelector("."+c);el.style.fontSize="100px";const w=el.scrollWidth||1;const fs=Math.max(18,Math.min(c==="b1"?60:96,100*W/w*0.98*(c==="b1"?0.62:1)));h.style.setProperty(v,fs+"px");el.style.fontSize=""}}
+  for(const[c,v] of [["b1","--b1fs"],["b2","--b2fs"]]){const els=[...h.querySelectorAll("."+c)];els.forEach(e=>e.style.fontSize="100px");const w=Math.max(...els.map(e=>e.scrollWidth))||1;const el={style:{}};els.forEach(e=>e.style.fontSize="");const fs=Math.max(18,Math.min(c==="b1"?60:96,100*W/w*0.98*(c==="b1"?0.8:1)));h.style.setProperty(v,fs+"px");el.style.fontSize=""}}
 window.addEventListener("resize",fitBrand);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitBrand);setTimeout(fitBrand,0);setTimeout(fitBrand,800);
 function go(v){if(!["log","food","progress","library","profile"].includes(v))v="log";const was=!$("v-"+v).hidden;
   for(const a of document.querySelectorAll("nav.tabs a"))a.setAttribute("aria-current",a.dataset.v===v?"page":"false");
