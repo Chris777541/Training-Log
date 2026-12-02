@@ -2227,7 +2227,11 @@ $("pfSave").onclick=async()=>{
 const MEALS=[["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snack","Snacks"]];
 const GOALS=[["lose2","Lose about 2 lb (0.9 kg) a week",-1000],["lose1","Lose about 1 lb (0.45 kg) a week",-500],["lose05","Lose about ½ lb (0.23 kg) a week",-250],["maintain","Stay at my current weight",0],["gain","Build muscle with a slow gain",250]];
 /* Built-in recipes: "whole" = the entire dish; each portion is a fraction of it. Nutrition from the Canadian Nutrient File 2015 (Health Canada). */
-const RECIPES=[{key:"r-chicken-casserole",name:"Chicken Casserole (Mary E. Coultes)",yield:"6 servings",grams:1550,gml:0.9,
+const RECIPES=[{key:"r-chicken-burger-patties",name:"Homemade Chicken Burger Patties (Toasted)",yield:"6 patties",grams:570,gml:0.95,byPart:true,
+  whole:{k:1319,c:52.5,f:77.3,p:104,fb:5.2,na:4050},
+  parts:[["1 patty (1/6 of the batch)",1/6],["2 patties",1/3],["1 small patty (1/8)",1/8],["The whole batch",1]],
+  note:"500 g lean ground chicken, 1/4 cup onion, 1 Tbsp garlic, 2 Tbsp parsley, 1/2 cup dry breadcrumbs, 1 egg, 1 Tbsp soy sauce, 1 tsp salt, pepper, paprika, oregano, onion powder, 2 Tbsp oil for frying. Patty only: add the bun, cheese, mayo and toppings separately."},
+ {key:"r-chicken-casserole",name:"Chicken Casserole (Mary E. Coultes)",yield:"6 servings",grams:1550,gml:0.9,
   whole:{k:2021,c:183.6,f:74.8,p:148.8},
   parts:[["1 serving (1/6 of the casserole)",1/6],["1 small serving (1/8)",1/8],["1 large serving (1/4)",1/4],["Half the casserole",1/2],["The whole casserole",1]],
   note:"2 cups cooked chicken, 1 medium onion, 1 cup celery, 3/4 cup grated cheddar, 1 1/2 cups elbow macaroni (dry), 1 tin mushrooms, 1 tin cream of mushroom soup, 1 1/2 cups skim (0%) milk. No French fried onions."},
@@ -2288,7 +2292,7 @@ LABEL_FOODS.push(...FRUITVEG);
 const labelRef=L=>({name:L.name,builtin:true,per:{k:L.k/L.g*100,c:L.c/L.g*100,f:L.f/L.g*100,p:L.p/L.g*100,fb:L.fb!=null?L.fb/L.g*100:null,na:L.na!=null?L.na/L.g*100:null},m:L.m?[[L.serv,L.g]].concat(L.m.filter(x=>x[0]!==L.serv)):[[L.serv,L.g]]});
 const labelSrc=L=>L.grp||L.cnf?"the Canadian Nutrient File":"your package label";
 const recipeW=r=>{const w=Number(((st.settings||{}).recipeWt||{})[r.key]);return w>0?w:r.grams};
-const recipeRef=r=>{const W=recipeW(r);return{name:r.name,recipe:r,W,gml:r.gml,per:{k:r.whole.k/W*100,c:r.whole.c/W*100,f:r.whole.f/W*100,p:r.whole.p/W*100},m:r.parts.map(([d,fr])=>[d,Math.round(fr*W)])}};
+const recipeRef=r=>{const W=recipeW(r);return{name:r.name,recipe:r,W,gml:r.gml,per:{k:r.whole.k/W*100,c:r.whole.c/W*100,f:r.whole.f/W*100,p:r.whole.p/W*100,fb:r.whole.fb!=null?r.whole.fb/W*100:null,na:r.whole.na!=null?r.whole.na/W*100:null},m:r.parts.map(([d,fr])=>[d,Math.round(fr*W)])}};
 st.food={};st.foods={};st.fday=null;st.fmeal=null;
 const pendF={},chainF={},pendFd={},chainFd={};
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -2306,6 +2310,7 @@ const fdItems=d=>(st.food[d]&&st.food[d].items)||[];
 function itemFb(i){return itemNut(i,"fb")}
 function itemNut(i,K){if(i[K]!=null)return +i[K];const n=String(i.name||"").toLowerCase();const k=+i.kcal||0;
   const L=LABEL_FOODS.find(x=>x.name.toLowerCase()===n);if(L&&L[K]!=null)return L.k?L[K]*k/L.k:0;
+  const R=RECIPES.find(x=>n.startsWith(x.name.toLowerCase()));if(R&&R.whole[K]!=null&&R.whole.k)return R.whole[K]*k/R.whole.k;
   const S=st.foods[fKey(i.name)];if(S&&S[K]!=null&&S.kcal)return S[K]*k/S.kcal;
   if(CNF){const r=CNF.find(x=>x.l===n);if(r&&r[K]!=null&&r.k)return r[K]*k/r.k}return null}
 function fdTot(d){const t={kcal:0,c:0,f:0,p:0,n:0,fb:0,fbk:0,na:0,nak:0};for(const i of fdItems(d)){const q=Number(i.qty)||1;const k=(+i.kcal||0)*q;t.kcal+=k;t.c+=(+i.c||0)*q;t.f+=(+i.f||0)*q;t.p+=(+i.p||0)*q;t.n++;
@@ -2493,7 +2498,7 @@ function gPerMl(){const r=st.fsel;if(r&&r.gml)return r.gml;const sg=nn($("fSg").
 function fUnits(extra){const sg=nn($("fSg").value);const serv=$("fServ").value.trim();const r=st.fsel;const u=[];
   if(r){const d=gPerMl();const isG=/^[\d.]+\s?g$/.test(serv);
     if(!r.recipe&&serv&&!isG&&!servMl(serv))u.push({v:"s",label:serv,short:serv,f:1});
-    if(r.m&&!r.recipe&&sg)r.m.forEach(([dd,g],i)=>{const lab=tidyM(dd);if(lab.toLowerCase()===serv.toLowerCase()||/^[\d.]+\s?g$/.test(lab)||servMl(lab)||Math.abs(g-sg)<0.5)return;u.push({v:"m"+i,label:`${lab}`,short:lab,f:g/sg})});
+    if(r.m&&(!r.recipe||r.recipe.byPart)&&sg)r.m.forEach(([dd,g],i)=>{const lab=tidyM(dd);if(lab.toLowerCase()===serv.toLowerCase()||/^[\d.]+\s?g$/.test(lab)||servMl(lab)||Math.abs(g-sg)<0.5)return;u.push({v:"m"+i,label:`${lab}`,short:lab,f:g/sg})});
     if(sg)u.push({v:"g",label:"grams (g)",short:"g",f:1/sg});
     if(sg&&d)u.push({v:"cup",label:"cups",short:"cup",f:250*d/sg},{v:"tbsp",label:"tablespoons",short:"tbsp",f:15*d/sg},{v:"L",label:"litres",short:"L",f:1000*d/sg});
     if(!u.length)u.push({v:"s",label:serv||"serving",short:serv||"serving",f:1})}
@@ -2512,10 +2517,11 @@ function recipeMode(){pickedMode()}
 function startPicked(unit,amt,msg){paintUnits(unit);$("fQty").value=amt;st.fprevU=$("fUnit").value;pickedMode(true);setStatus("fStatus",msg);fTotPaint();setTimeout(()=>{$("fQty").focus();$("fQty").select&&$("fQty").select()},30)}
 function pickRef(ref,label){st.fsel=ref;$("fName").value=ref.name.slice(0,80);$("fSug").hidden=true;
   let unit="s",amt=1;
-  if(ref.recipe){setServing("100 g",100,ref.per);unit="g";amt=""}
+  if(ref.recipe&&ref.recipe.byPart){setServing("100 g",100,ref.per);unit="m0";amt=1}
+  else if(ref.recipe){setServing("100 g",100,ref.per);unit="g";amt=""}
   else if(ref.builtin){const [d,g]=ref.m[0];setServing(d,g,ref.per);if(servMl(d)){unit="g";amt=Math.round(g)}}
   else{setServing("100 g",100,ref.per);unit="g";amt=100;const cm=ref.m.findIndex(([d])=>!servMl(d)&&!/^[\d.]+\s?g$/.test(tidyM(d)));if(cm>=0){unit="m"+cm;amt=1}}
-  startPicked(unit,amt,ref.recipe?"Type the grams on your plate, or switch to cups or tablespoons.":`From ${label}. Type how much you ate; the totals below update as you type.`)}
+  startPicked(unit,amt,ref.recipe&&!ref.recipe.byPart?"Type the grams on your plate, or switch to cups or tablespoons.":`From ${label}. Type how much you ate; the totals below update as you type.`)}
 function fTotPaint(){const a=nn($("fQty").value);const u=curUnit();const q=a*u.f;const c=nn($("fC").value),f=nn($("fF").value),p=nn($("fP").value);let k=nn($("fK").value)||Math.round(c*4+f*9+p*4);
   const el=$("fTot");if(!k){el.hidden=true;return}el.hidden=false;
   if(!a){el.innerHTML=`Type how much you ate to see the calories, carbs, fat and protein.`;return}
