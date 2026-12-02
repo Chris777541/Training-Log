@@ -473,7 +473,6 @@ header.top .brand{margin:0;min-width:0;display:grid;gap:8px;line-height:1.02;fon
 header.top .brand .b1{display:block;color:#FFD54A;white-space:nowrap;font-size:var(--b1fs,2.2rem)}
 header.top .brand .b2{display:block;white-space:nowrap;font-size:var(--b2fs,3.2rem)}
 .unitpick{width:auto;font-size:.72rem;font-weight:700;display:grid;gap:2px;justify-items:end}.unitpick select{width:76px;padding-block:6px}
-#mgOut .stats{gap:8px!important}#mgOut .stat{padding:10px 12px!important;min-width:0}#mgOut .stat b{font-size:clamp(1rem,4.6vw,1.5rem)!important;line-height:1.15}#mgOut .stat span{font-size:.72rem!important}
 #nuPanel .chips{display:flex;flex-wrap:wrap;gap:6px}
 #nuPanel .chip[aria-pressed="true"]{color:#fff;border-color:transparent;background:var(--nuc,#2563EB)}
 #nuPanel [data-np][aria-pressed="true"]{background:#B7791F}
@@ -913,14 +912,17 @@ button.ghost{font-weight:800}
       <div id="goalOut" style="display:grid;gap:10px"></div>
       <div class="status" id="goalStatus"></div>
     </div>
-    <div class="panel" id="mgPanel">
-      <div><div class="eyebrow">Goals</div><h2>Build muscle</h2></div>
+    <div class="panel" id="planPanel">
+      <div><div class="eyebrow">Goals</div><h2>Training and muscle</h2></div>
       <div class="grid2">
-        <label><span id="mgAmtL">Muscle to add (lb)</span><input id="mgAmt" type="number" inputmode="decimal" min="0" step="0.5" placeholder="e.g. 6"></label>
-        <label>Over how long<select id="mgMonths"></select></label>
+        <label>What you're training for<select id="plGoal"></select></label>
+        <label>Lifting experience<select id="plExp"></select></label>
+        <label><span id="plAmtL">Muscle to add (lb)</span><input id="plAmt" type="number" inputmode="decimal" min="0" step="0.5" placeholder="e.g. 8"></label>
+        <label>Over how many months<input id="plMo" type="number" inputmode="numeric" min="1" max="36" step="1" placeholder="e.g. 6"></label>
       </div>
-      <div class="row"><button class="primary" id="mgSave">Save muscle goal</button><button id="mgClear" hidden>Remove goal</button><span class="status" id="mgStatus"></span></div>
-      <div id="mgOut" style="display:grid;gap:10px"></div>
+      <p class="muted" style="margin:0;font-size:.78rem">Leave the muscle boxes empty if you don't have a muscle target.</p>
+      <div class="row"><button class="primary" id="plSave">Save training goal</button><span class="status" id="plStatus"></span></div>
+      <div id="plOut" style="display:grid;gap:12px"></div>
     </div>
     <div class="panel">
       <div><div class="eyebrow">Workout defaults</div><h2>Repeat last week</h2></div>
@@ -1063,7 +1065,18 @@ function wOpts(sel,name){
 }
 
 /* ---------- targets, coaching, warm-ups ---------- */
-function defTarget(name){if(TIMED.has(name))return "45 sec";if(DEF_T[name])return DEF_T[name];if(UPPER_BIG.has(name)||LOWER_BIG.has(name)||isCompound(name))return "6–10";return "10–15"}
+/* Training goal presets: sets and rep goal for each kind of exercise. */
+function exTier(name){if(BENCHLIKE.has(name)||SQUATLIKE.has(name)||DEADLIKE.has(name))return "big";if(UPPER_BIG.has(name)||LOWER_BIG.has(name)||HEAVY.has(name)||isCompound(name))return "comp";return "iso"}
+const PLAN_GOALS=[["muscle","Build muscle"],["strength","Get stronger"],["cut","Lose fat, keep muscle"],["general","General fitness"]];
+const PLAN_RX={muscle:{big:["6–8",4],comp:["8–12",3],iso:["10–15",3]},strength:{big:["3–5",5],comp:["5–8",4],iso:["8–12",3]},cut:{big:["6–8",3],comp:["8–10",3],iso:["10–15",2]},general:{big:["8–10",3],comp:["8–12",3],iso:["12–15",2]}};
+/* Rough monthly muscle gain as a share of body weight (Alan Aragon's model) */
+const EXP=[["new","Under 1 year of steady lifting",.01,.015],["mid","1–3 years",.005,.01],["adv","More than 3 years",.0025,.005]];
+function plan(){return Object.assign({goal:"muscle",exp:"new",gainKg:0,months:0,start:null},(st.settings&&st.settings.plan)||{})}
+function muscleRate(){const w=(st.profile||{}).wKg;if(!w)return null;const e=EXP.find(x=>x[0]===plan().exp)||EXP[0];return{lo:w*e[2],hi:w*e[3]}}
+function muscleNeed(){const P=plan();return P.gainKg>0&&P.months>0?P.gainKg/P.months:0}
+function tierRx(tier){const P=plan();const x=(PLAN_RX[P.goal]||PLAN_RX.muscle)[tier];let sets=x[1];const R=muscleRate();if(P.goal==="muscle"&&tier!=="big"&&R&&muscleNeed()>R.hi*0.75)sets++;return[x[0],sets]}
+function defTarget(name){if(TIMED.has(name))return "45 sec";return tierRx(exTier(name))[0]}
+function planSets(name){if(TIMED.has(name))return 3;const s=tierRx(exTier(name))[1];return DEADLIKE.has(name)?Math.min(s,3):s}
 function repRange(t){t=String(t||"");if(/sec|min|AMRAP/i.test(t))return null;const m=t.match(/(\d+)\s*[–-]\s*(\d+)/);if(m)return[Number(m[1]),Number(m[2])];const n=parseInt(t,10);return isNaN(n)?null:[n,n]}
 function incFor(name){const kg=unit()==="kg";const x=EXBY[name];if(LOWER_BIG.has(name)||(isCompound(name)&&["Quads","Hamstrings & glutes","Full body"].includes(x.p)&&!["body only","bands"].includes(x.eq)))return kg?5:10;if(UPPER_BIG.has(name)||isCompound(name))return kg?2.5:5;return kg?1.25:5}
 function setsOf(e){const st_=stackOf(e.exercise);return (e.setList||[]).filter(s=>!s.drop).map(s=>{const w=conv(s.w,e.unit);return{w:st_&&w>0?snapStack(e.exercise,w,0):roundTo(w,unit()==="kg"?1.25:2.5),r:Number(s.r)||0}})}
@@ -1085,12 +1098,9 @@ function painFor(e){if(!e||e.type==="Cardio")return null;const pn=painNotes(14);
 function coach(e){const c0=coachBase(e);const pn=painFor(e);if(!c0||!pn)return c0;
   const W=c0.w;const hold=c0.up&&c0.w?(stackOf(e.exercise)?snapStack(e.exercise,c0.w,-1):Math.max(0,c0.w-incFor(e.exercise))):W;
   return Object.assign({},c0,{w:hold,up:false,pain:true,msg:`You noted “${pn.text.slice(0,70)}” on ${short(pn.date)}. Don't add weight this time: keep it at ${fmtW(hold)} ${unit()} or lighter. If it hurts during the set, drop the weight 20–30% or swap to a pain-free variation. Pain up to about 3–5 out of 10 that settles by the next morning is usually OK; sharper pain, swelling, or pain that's worse each week means stop and see a physiotherapist or doctor.`})}
-/* Muscle goal: plan the working sets for every exercise (4 for the big lifts, 3 for the rest). */
-function muscleGoal(){const g=st.settings&&st.settings.muscleGoal;return g&&Number(g.kg)>0?g:null}
-function planSets(name){if(!muscleGoal())return 0;return UPPER_BIG.has(name)||LOWER_BIG.has(name)?4:3}
 function coachBase(e){
   if(e.type==="Cardio"||isTimed(e))return null;const rr=repRange(e.target);if(!rr)return null;const[lo,hi]=rr;const u=unit();
-  const hist=histFor(e.exercise,e);const n=planSets(e.exercise)||(hist[0]?Math.max(1,setsOf(hist[0]).length):3);
+  const hist=histFor(e.exercise,e);const n=e.setGoal||planSets(e.exercise);
   if(!hist.length)return{first:true,w:"",reps:Array(n).fill(lo),msg:`First time logging this. Choose a weight you could lift about 2 more reps past ${hi}, and aim for ${lo===hi?lo:lo+"–"+hi} reps on each set.`};
   const sets=setsOf(hist[0]);const W=Math.max(...sets.map(s=>s.w));const work=sets.filter(s=>s.w===W);
   const allTop=work.every(s=>s.r>=hi),miss=work.some(s=>s.r<lo);
@@ -1120,6 +1130,8 @@ function suggestWarmups(name,target,W){
   if(useBar&&W>bar)out.push({w:bar,r:BENCHLIKE.has(name)?12:10});
   const stk=stackOf(name);
   for(const[p,r] of scheme){const w=stk?snapStack(name,W*p,0):roundTo(W*p,step);if(w<=0||w>=W)continue;if(useBar&&w<=bar)continue;if(out.length&&w<=out[out.length-1].w)continue;out.push({w,r})}
+  /* default to one warm-up set, the one nearest 55% of the working weight; more can be added with "+ Add a warm-up set" */
+  if(out.length>1)return [out.reduce((a,b)=>Math.abs(b.w/W-.55)<Math.abs(a.w/W-.55)?b:a)];
   return out;
 }
 function setsText(e){const s=e.setList||[];if(isTimed(e))return s.map(x=>x.r+"s").join(", ");
@@ -1134,7 +1146,7 @@ function defaultNext(e,c){
   const s=e.setList||[];const k=s.length;
   if(isTimed(e)){const l=s[k-1];return{w:0,r:l?l.r:(parseInt(e.target,10)||45)}}
   const rr=repRange(e.target)||[10,10];
-  if(k){const ms=s.filter(x=>!x.drop);const l=ms[ms.length-1]||s[k-1];const km=ms.length;return{w:r2(conv(l.w,e.unit)),r:c&&!c.first&&km<c.reps.length?c.reps[km]:l.r}}
+  if(k){const ms=s.filter(x=>!x.drop);const l=ms[ms.length-1]||s[k-1];return{w:r2(conv(l.w,e.unit)),r:l.r}}
   if(c&&!c.first)return{w:c.w,r:c.reps[0]};
   return{w:"",r:rr[0]};
 }
@@ -1369,8 +1381,8 @@ function card(e){
   if(isC){
     body=`${lastBox(e,last)}<div class="grid2"><label>Minutes<select data-c="minutes">${e.minutes?"":'<option value="0" selected>Choose…</option>'}${opts(MINUTES,e.minutes||undefined)}</select></label><label>Distance (km)<input data-c="distance" type="number" inputmode="decimal" step="0.1" min="0" value="${e.distance?esc(e.distance):""}" placeholder="optional"></label></div>${intensityPicker(e)}`;
   }else{
-    const c=coach(e);const ui=uiOf(e,c);const sets=e.setList||[];
-    const tgt=`${lastBox(e,last)}<div class="spread"><label class="inl">${timed?"Time goal":"Rep goal"}<select data-tgt="1">${opts(timed?TIME_TARGETS:TARGETS,e.target)}</select></label></div>`;
+    const c=coach(e);const ui=uiOf(e,c);const sets=e.setList||[];const goalN=e.setGoal||planSets(e.exercise);
+    const tgt=`${lastBox(e,last)}<div class="spread"><label class="inl">Sets<select data-sg="1">${opts([1,2,3,4,5,6,7,8],goalN)}</select></label><label class="inl">${timed?"Time goal":"Rep goal"}<select data-tgt="1">${opts(timed?TIME_TARGETS:TARGETS,e.target)}</select></label></div>`;
     const cb=c?`<div class="coach${c.up?" up":c.down?" down":""}"><b>${c.up?"Level up":c.down?"Reset":c.first?"Getting started":"Today's goal"}</b> ${esc(c.msg)}</div>`:"";
     let wuHTML="";const firstOf=firstOfPart(e);
     if(!timed&&firstOf&&firstOf!==e&&!(e.warmups||[]).some(w=>w.done)){
@@ -1391,10 +1403,9 @@ function card(e){
       return `<div class="setrow editing${s.drop?" drop":""}" data-k="${k}"><span class="sn${s.drop?" d":""}" title="${s.drop?"Drop set":"Set "+main}">${lab}</span>${timed?"<span></span>":wField('data-s="w"',r2(conv(s.w,e.unit)),`${nm} weight`,e.exercise)}<select data-s="r" aria-label="${cap(nm)} ${timed?"seconds":"reps"}">${opts(timed?SECS:REPS,s.r)}</select><button class="icon danger" data-act="rmset" aria-label="Remove ${nm}">${st.confirm==="set:"+e.id+":"+k?"?":"×"}</button>
         <div class="editbar"><span class="muted">Editing ${esc(nm)}</span><button class="primary" data-act="doneedit">Done</button></div></div>`}).join("");
     const nx=ui.next;const drop=!!ui.drop&&sets.length>0&&!timed;const nextNo=mainSets(e).length+1;
-    const nextRow=`<div class="nextrow${timed?" t":""}${drop?" isdrop":""}"><span class="snx">${drop?"↳":nextNo}</span>${timed?"":`<label>${drop?"Drop weight":"Weight"} (${unit()})${wField('data-nx="w"',nx.w,drop?"drop set weight":"next set weight",e.exercise)}</label>`}<label>${timed?"Seconds":"Reps"}<select data-nx="r">${opts(timed?SECS:REPS,nx.r)}</select></label><button class="primary" data-act="logset">${drop?"Log drop":"Log set "+nextNo+(c&&c.reps&&!timed&&nextNo<=c.reps.length?" of "+c.reps.length:"")}</button></div>
-      ${c&&c.reps&&!timed&&!drop&&mainSets(e).length>=c.reps.length?`<p class="muted" style="margin:0;font-size:.8rem">All ${c.reps.length} planned sets done. Log another only if you have good reps left.</p>`:""}
+    const nextRow=`<div class="nextrow${timed?" t":""}${drop?" isdrop":""}"><span class="snx">${drop?"↳":nextNo}</span>${timed?"":`<label>${drop?"Drop weight":"Weight"} (${unit()})${wField('data-nx="w"',nx.w,drop?"drop set weight":"next set weight",e.exercise)}</label>`}<label>${timed?"Seconds":"Reps"}<select data-nx="r">${opts(timed?SECS:REPS,nx.r)}</select></label><button class="primary" data-act="logset">${drop?"Log drop":"Log set "+nextNo+(nextNo<=goalN?" of "+goalN:"")}</button></div>
       ${!timed&&sets.length?`<div class="droprow"><button class="chip${drop?" on":""}" data-act="droptoggle" aria-pressed="${drop}">${drop?"✓ Drop set on":"+ Drop set"}</button><span class="muted">${drop?"Lift straight after the last set with about 20% less weight. Tap again to go back to normal sets.":"Right after a set, cut the weight about 20% and keep going."}</span></div>`:""}`;
-    body=`${tgt}${cb}${wuHTML}<div class="work"><div class="eyebrow">Working sets${main?` · ${main} logged`:""}${sets.length>main?` + ${sets.length-main} drop`:""}</div>${sets.length?`<div class="sethead"><span>Set</span><span>${timed?"":"Weight"}</span><span>${timed?"Seconds":"Reps"}</span><span></span></div>${rows}`:""}${nextRow}</div>`;
+    body=`${tgt}${cb}${wuHTML}<div class="work"><div class="eyebrow">Working sets · ${main} of ${goalN} logged${sets.length>main?` + ${sets.length-main} drop`:""}</div>${sets.length?`<div class="sethead"><span>Set</span><span>${timed?"":"Weight"}</span><span>${timed?"Seconds":"Reps"}</span><span></span></div>${rows}`:""}${main>=goalN?`<div class="wunote"><b>Sets done</b> All ${goalN} working sets logged. Tick Complete, or log an extra set if you have more in you.</div>`:""}${nextRow}</div>`;
   }
   body+=`<label>Notes<input data-note="1" value="${esc(e.notes||"")}" maxlength="200" enterkeyhint="done" placeholder="How it felt, form cues"></label>`;
   return `<article class="day ${isC?"cardio":"lifting"}" data-id="${esc(e.id)}">${head}<div class="exbody">${body}</div></article>`;
@@ -1402,7 +1413,7 @@ function card(e){
 async function addExercise(part,name,target,ts){
   const e={id:uid(),date:st.day,type:part==="Cardio"?"Cardio":"Lifting",part,exercise:name,ts:ts||Date.now(),notes:""};
   if(e.type==="Cardio"){const lf=lastFor(name,null)||{};e.minutes=Number(target)||lf.minutes||30;e.distance=0;if(lf.intensity)e.intensity=lf.intensity}
-  else{e.target=target||lastTarget(name)||defTarget(name);e.unit=unit();e.setList=[];e.warmups=[];e.sets=0;e.reps=0;e.weight=0}
+  else{e.target=target||defTarget(name);e.setGoal=planSets(name);e.unit=unit();e.setList=[];e.warmups=[];e.sets=0;e.reps=0;e.weight=0}
   {const same=st.log.filter(x=>x.date===st.day);
     if(isManual(same)){/* own order: slot the new exercise in right after the last one for the same body part (or before abs/cardio) */
       const list=orderItems(same);const k=partKey(e);let at=-1;list.forEach((x,i)=>{if(partKey(x)===k)at=i+1});
@@ -1439,7 +1450,7 @@ $("dayBox").addEventListener("click",async ev=>{
     renderAll();persist(id);timerStart(drop?`${e.exercise} drop set`:`${e.exercise} set ${mainSets(e).length}`);toast(drop?`${e.exercise}: drop set logged`:`${e.exercise}: set ${mainSets(e).length} logged`);return}
   if(act==="rmset"){const k=Number(btn.closest(".setrow").dataset.k);const key="set:"+id+":"+k;if(st.confirm!==key){st.confirm=key;renderDay();return}
     st.confirm=null;normalizeUnit(e);e.setList.splice(k,1);if(e.setList[k]&&e.setList[k].drop&&(k===0||!e.setList[k-1]))delete e.setList[k].drop;finalize(e);if(ui){ui.next=null;ui.edit=null;if(!e.setList.length)ui.drop=false}renderAll();persist(id);return}
-  if(act==="addwu"){materialize(e);const l=e.warmups[e.warmups.length-1];const bar=unit()==="kg"?20:45;e.warmups.push({w:l?l.w:bar,r:l?Math.max(1,l.r-2):5,done:false});uiOf(e).wuOpen=true;renderDay();persist(id);return}
+  if(act==="addwu"){materialize(e);const l=e.warmups[e.warmups.length-1];const bar=unit()==="kg"?20:45;const Wk=workW(e,uiOf(e,coach(e)));let nw=l?l.w:bar;if(l&&Wk&&Wk>l.w){const mid=l.w+(Wk-l.w)/2;const s2=stackOf(e.exercise)?snapStack(e.exercise,mid,0):roundW(mid);if(s2>l.w&&s2<Wk)nw=s2}e.warmups.push({w:nw,r:l?Math.max(1,l.r-2):5,done:false});uiOf(e).wuOpen=true;renderDay();persist(id);return}
   if(act==="rmwu"){materialize(e);uiOf(e).wuEdit=null;e.warmups.splice(Number(btn.closest(".wurow").dataset.k),1);renderDay();persist(id);return}
 });
 function refreshWU(e,cardEl){const tmp=document.createElement("div");tmp.innerHTML=card(e);const nw=tmp.querySelector(".wu"),old=cardEl.querySelector(".wu");if(nw&&old)old.replaceWith(nw);const nc=tmp.querySelector(".coach"),oc=cardEl.querySelector(".coach");if(nc&&oc)oc.replaceWith(nc)}
@@ -1456,6 +1467,7 @@ $("dayBox").addEventListener("change",ev=>{
   if(el.dataset.nx){const u=uiOf(e,coach(e));u.next[el.dataset.nx]=el.value===""?"":Number(el.value);
     if(el.dataset.nx==="w"&&el.classList.contains("wpick")&&!(e.warmups||[]).length&&!(e.setList||[]).length)refreshWU(e,cardEl);return}
   if(!canEdit()){renderDay();return}
+  if(el.dataset.sg){e.setGoal=Number(el.value)||3;if(st.ui[id])st.ui[id].next=null;renderDay();persist(id);return}
   if(el.dataset.tgt){e.target=el.value;if(st.ui[id])st.ui[id].next=null;renderDay();persist(id);return}
   if(el.dataset.s){const k=Number(el.closest(".setrow").dataset.k);normalizeUnit(e);const s=e.setList[k];if(!s)return;const v=el.value===""?0:Number(el.value);if(isNaN(v)||v<0){renderDay();return}s[el.dataset.s]=v;finalize(e);if(st.ui[id])st.ui[id].next=null;renderAll();persist(id);return}
   if(el.dataset.wu){const k=Number(el.closest(".wurow").dataset.k);materialize(e);const s=e.warmups[k];if(!s)return;
@@ -1473,7 +1485,7 @@ function copyFrom(src,date){
   const have=new Set(st.log.filter(e=>e.date===date).map(e=>e.exercise));const t0=Date.now();const out=[];
   ex.forEach((x,k)=>{if(have.has(x.exercise))return;have.add(x.exercise);
     const e={id:uid(),date,type:x.type,part:x.part||partOf(x.exercise),exercise:x.exercise,ts:t0+k,notes:""};if(manual)e.ord=k;
-    if(e.type==="Cardio"){e.minutes=0;e.distance=0;if(x.intensity)e.intensity=x.intensity}else{e.target=x.target||defTarget(x.exercise);e.unit=unit();e.setList=[];e.warmups=[];e.sets=0;e.reps=0;e.weight=0}
+    if(e.type==="Cardio"){e.minutes=0;e.distance=0;if(x.intensity)e.intensity=x.intensity}else{e.target=defTarget(x.exercise);e.setGoal=planSets(x.exercise);e.unit=unit();e.setList=[];e.warmups=[];e.sets=0;e.reps=0;e.weight=0}
     st.log.push(e);out.push(e)});
   return out;
 }
@@ -2179,7 +2191,7 @@ $("xRestore").onclick=async()=>{
 };
 $("xBackup").onclick=async()=>{$("xBackup").disabled=true;try{await makeBackup()}finally{$("xBackup").disabled=false}};
 /* ---------- PROFILE ---------- */
-function renderProfile(){if(typeof renderGoals==="function")setTimeout(renderGoals,0);
+function renderProfile(){if(typeof renderGoals==="function")setTimeout(renderGoals,0);setTimeout(renderPlan,0);
   const p=st.profile||{};const u=unit();$("autoRep").checked=st.settings.autoRepeat!==false;
   if(!$("pfAct").options.length)$("pfAct").innerHTML=`<option value="">Choose…</option>`+ACTS.map(a=>`<option value="${a[0]}">${esc(a[1])}</option>`).join("");
   const a=document.activeElement;const editing=a&&a.closest&&a.closest("#pfForm");
@@ -2320,9 +2332,9 @@ function renderNutri(){const box=$("nuChart");if(!box)return;const k=st.nuK||"p"
 document.addEventListener("click",ev=>{const a=ev.target.closest("[data-nu]"),b=ev.target.closest("[data-np]");if(a){st.nuK=a.dataset.nu;renderNutri()}else if(b){st.nuP=b.dataset.np;renderNutri()}});
 function fdTarget(){const p=st.profile||{};const b=bmr(p);const act=ACTS.find(x=>x[0]===p.act);if(!b||!act)return null;
   const tdee=b*act[2];const ck=Number(st.settings.customKcal)||0;
-  if(st.settings.foodGoal==="custom"&&ck>0){const floor=p.sex==="female"?1200:1500;return{b:Math.round(b),act,tdee:Math.round(tdee),goal:["custom","Your own daily calories",Math.round(ck-tdee)],custom:true,floor,low:ck<floor,kcal:Math.round(ck),pLo:Math.round(p.wKg*(muscleGoal()?1.6:1.4)),pHi:Math.round(p.wKg*(muscleGoal()?2.2:2.0))}}
+  if(st.settings.foodGoal==="custom"&&ck>0){const floor=p.sex==="female"?1200:1500;return{b:Math.round(b),act,tdee:Math.round(tdee),goal:["custom","Your own daily calories",Math.round(ck-tdee)],custom:true,floor,low:ck<floor,kcal:Math.round(ck),pLo:Math.round(p.wKg*1.4),pHi:Math.round(p.wKg*2.0)}}
   const g=GOALS.find(x=>x[0]===(st.settings.foodGoal||"maintain"))||GOALS.find(x=>x[0]==="maintain");
-  return{b:Math.round(b),act,tdee:Math.round(tdee),goal:g,kcal:Math.round((tdee+g[2])/10)*10,pLo:Math.round(p.wKg*(muscleGoal()?1.6:1.4)),pHi:Math.round(p.wKg*(muscleGoal()?2.2:2.0))}}
+  return{b:Math.round(b),act,tdee:Math.round(tdee),goal:g,kcal:Math.round((tdee+g[2])/10)*10,pLo:Math.round(p.wKg*1.4),pHi:Math.round(p.wKg*2.0)}}
 const lbTxt=lb=>{const r=Math.round(lb*100)/100;return `${r} lb (${Math.round(r*0.4536*100)/100} kg)`};
 function goalBase(){const p=st.profile||{};const b=bmr(p);const act=ACTS.find(x=>x[0]===p.act);if(!b||!act)return null;return{tdee:b*act[2],floor:p.sex==="female"?1200:1500}}
 const r10=v=>Math.round(v/10)*10;
@@ -2335,28 +2347,7 @@ function paintSlider(){const w=$("gSlideWrap");const B=goalBase();if(!B){w.hidde
   $("gsLb").style.color=diff>0?(wk>2?"var(--over)":"#16A34A"):Math.abs(diff)<10?"var(--fg)":"#2563EB";
   const cur=st.settings.foodGoal||"maintain";const lab={lose2:"−2 lb/wk",lose1:"−1 lb/wk",lose05:"−½ lb/wk",maintain:"Stay",gain:"Gain"};
   $("gTicks").innerHTML=GOALS.map(g=>{const k=presetKcal(g,B);const pc=(k-min)/(max-min)*100;return `<button type="button" data-gpre="${g[0]}" aria-pressed="${cur===g[0]}" style="left:${pc}%;top:${g[0]==="lose1"||g[0]==="maintain"?20:0}px">${lab[g[0]]}</button>`}).join("")}
-function renderMuscle(){const out=$("mgOut");if(!out)return;const u=unit();const g=muscleGoal();const ms=$("mgMonths");
-  if(!ms.options.length)ms.innerHTML=[1,2,3,4,5,6,8,9,10,12,18,24].map(m=>`<option value="${m}">${m} month${m>1?"s":""}</option>`).join("");
-  $("mgAmtL").textContent=`Muscle to add (${u})`;$("mgClear").hidden=!g;
-  if(document.activeElement!==$("mgAmt"))$("mgAmt").value=g?r2(Math.round((u==="kg"?g.kg:g.kg*2.20462)*10)/10):"";
-  if(document.activeElement!==ms)ms.value=String(g?g.months:6);
-  if(!g){out.innerHTML=`<p class="muted" style="margin:0;font-size:.85rem;line-height:1.5">Set how much muscle you want to add and over how many months. Your workouts will then plan the sets for every exercise, with each set's weight and reps filled in from your coach.</p>`;return}
-  const amt=u==="kg"?g.kg:g.kg*2.20462,per=amt/g.months,perKg=g.kg/g.months;const end=addMonths(g.start||today(),g.months);
-  const el=g.start?Math.max(0,Math.min(g.months,(Date.parse(today())-Date.parse(g.start))/2629746000)):0;const pct=Math.round(el/g.months*100);
-  const pace=perKg>1?{c:"var(--over)",t:`That's an ambitious pace. A common rule of thumb is about 0.5–1 kg (1–2 lb) of muscle a month in your first year of steady training, and less after that. You may want more months.`}:perKg>=0.5?{c:"var(--good,#059669)",t:"A realistic pace if you're fairly new to steady training. It slows as you get more experienced."}:{c:"var(--good,#059669)",t:"A steady, realistic pace."};
-  const fg=st.settings.foodGoal||"maintain";const cal=fg.startsWith("lose")?`Your weight goal is to lose weight. You can still build some muscle while losing fat, especially with enough protein, but it goes slower. If muscle is the priority, try <b>Build muscle with a slow gain</b> above.`:fg==="maintain"?`Muscle grows best with a small surplus. If your weight holds steady for a few weeks, try <b>Build muscle with a slow gain</b> above.`:`Your weight goal is a slow gain, which suits building muscle.`;
-  out.innerHTML=`<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat"><b>${r2(Math.round(per*10)/10)} ${u}</b><span>a month</span></div><div class="stat"><b>${short(end)}<br>${end.slice(0,4)}</b><span>Target date</span></div><div class="stat"><b>${pct}%</b><span>of the time gone</span></div></div>
-    <p style="margin:0;font-size:.85rem;line-height:1.5;color:${pace.c}"><b>${r2(Math.round(amt*10)/10)} ${u} over ${g.months} month${g.months>1?"s":""}.</b> ${pace.t}</p>
-    <p class="muted" style="margin:0;font-size:.85rem;line-height:1.5"><b>Your workouts:</b> each exercise now plans <b>4 working sets</b> for the big lifts (squats, deadlifts, bench and overhead press, rows, pulldowns) and <b>3</b> for everything else. Every set comes preset with the weight and reps your coach suggests; change either before you tap Log if you need to.</p>
-    <p class="muted" style="margin:0;font-size:.85rem;line-height:1.5"><b>Protein:</b> your daily target is now ${fdTarget()?`${fdTarget().pLo}–${fdTarget().pHi} g`:"1.6–2.2 g per kg of body weight"} (1.6–2.2 g per kg), the range usually advised when building muscle. ${cal}</p>
-    <p class="muted" style="margin:0;font-size:.8rem;line-height:1.5">A scale can't separate muscle from fat, so watch your lifts going up and your waist holding steady alongside your weight.</p>`}
-function addMonths(d,m){const x=new Date(d+"T12:00:00");x.setMonth(x.getMonth()+m);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
-$("mgSave").onclick=async()=>{if(!canEdit())return;const v=nn($("mgAmt").value);if(!(v>0)){setStatus("mgStatus","Enter how much muscle to add.",true);$("mgAmt").focus();return}
-  const kg=unit()==="kg"?v:v/2.20462;const old=muscleGoal();st.settings.muscleGoal={kg:Math.round(kg*1000)/1000,months:Number($("mgMonths").value)||6,start:old&&old.start?old.start:today()};
-  $("mgAmt").blur();await guard(saveSettings,"mgStatus","Saved");renderAll()};
-$("mgClear").onclick=async()=>{if(!canEdit())return;st.settings.muscleGoal=null;await guard(saveSettings,"mgStatus","Removed");renderAll()};
-$("mgAmt").addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();$("mgSave").click()}});
-function renderGoals(){const sel=$("fGoal");if(!sel)return;try{renderMuscle()}catch(err){console.error(err)}
+function renderGoals(){const sel=$("fGoal");if(!sel)return;
   if(!sel.options.length)sel.innerHTML=GOALS.map(g=>`<option value="${g[0]}">${esc(g[1])}</option>`).join("")+`<option value="custom">Set my own daily calories</option>`;
   const gv=st.settings.foodGoal||"maintain";if(document.activeElement!==sel)sel.value=gv;const cus=gv==="custom";paintSlider();
   const T=fdTarget();const out=$("goalOut");
@@ -2869,6 +2860,41 @@ function renderBalance(){paintLow();const box=$("balPanel");if(!box)return;const
   if(rows.length)h+=`<div class="bl" style="font-size:.85rem;margin-top:2px">Last 3 days · eaten − burned</div><div class="brows">${rows.map(([d,x])=>`<div class="brow"><span class="bd">${esc(longD(d))}</span><span class="be">${x.eat.toLocaleString()} − ${x.burned.toLocaleString()}</span><span class="bv">${sgn(x.net)}<small>${x.net<0?"−":x.net>0?"+":""}${(Math.round(Math.abs(x.net)/3500*100)/100).toFixed(2)} lb</small></span></div>`).join("")}</div>`;
   h+=`<details class="bnote"${st.bnOpen?" open":""}><summary>How this is worked out</summary>Minus means you ate less than you burned. The pounds in brackets use the common rule of about 3,500 calories per pound of fat (7,700 per kilogram). Burned is your resting calories plus your fitness tracker's active calories, or your workout calories if they were higher. On days without tracker data it uses your profile's daily estimate, which already includes workouts. Today counts resting calories only for the hours that have passed, so the number keeps changing through the day and is complete at midnight; past days count the full day. Today's burned is: ${esc(B.src)}.</details>`;
   box.innerHTML=h}
+/* ---------- TRAINING GOAL + MUSCLE TARGET ---------- */
+const TIER_L=[["big","Main lifts: bench, squat, deadlift, overhead press"],["comp","Other compound lifts: rows, pulldowns, presses, lunges"],["iso","Single-joint lifts: curls, raises, extensions"]];
+function renderPlan(){const g=$("plGoal");if(!g)return;const P=plan();const u=unit();
+  if(!g.options.length){g.innerHTML=PLAN_GOALS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join("");$("plExp").innerHTML=EXP.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join("")}
+  const a=document.activeElement;if(!(a&&a.closest&&a.closest("#planPanel"))){g.value=P.goal;$("plExp").value=P.exp;$("plAmt").value=P.gainKg?Math.round(conv(P.gainKg,"kg")*10)/10:"";$("plMo").value=P.months||""}
+  $("plAmtL").textContent=`Muscle to add (${u})`;
+  const f1=v=>String(Math.round(conv(v,"kg")*10)/10);const gName=(PLAN_GOALS.find(x=>x[0]===P.goal)||PLAN_GOALS[0])[1];const bigS=tierRx("big")[1];
+  let h=`<div><div class="eyebrow" style="margin-bottom:6px">Your sets and reps · ${esc(gName)}</div><div class="tablewrap"><table class="klist"><thead><tr><th>Exercise</th><th class="n">Sets</th><th class="n">Reps</th></tr></thead><tbody>${TIER_L.map(([k,l])=>{const x=tierRx(k);return `<tr><td class="wrapcell">${esc(l)}</td><td class="n"><b>${x[1]}</b></td><td class="n"><b>${x[0]}</b></td></tr>`}).join("")}<tr><td class="wrapcell">Timed holds: plank, carries</td><td class="n"><b>3</b></td><td class="n"><b>45 sec</b></td></tr></tbody></table></div>
+    <p class="muted" style="margin:6px 0 0;font-size:.78rem">Every new exercise starts with these, and the coach builds each set's weight and reps around them. You can still change the sets or rep goal on any exercise in the Log.${bigS>3?" Deadlifts and power cleans are capped at 3 working sets.":""}</p></div>`;
+  const need=muscleNeed(),R=muscleRate();
+  if(need&&!R)h+=`<p class="muted" style="margin:0">Add your body weight in Your profile above to check whether this muscle goal is realistic.</p>`;
+  else if(need){const mid=(R.lo+R.hi)/2;const realMo=Math.ceil(P.gainKg/mid);const end=P.start?addDays(P.start,Math.round(P.months*30.44)):null;
+    const lvl=need<=R.hi?"good":need<=R.hi*1.5?"warn":"pain";const tile=(v,l,c)=>`<div class="stat" style="--c:${c}"><b>${v}</b><span>${l}</span></div>`;
+    h+=`<div class="stats" style="grid-template-columns:repeat(3,1fr)">${tile("+"+f1(P.gainKg)+" "+u,"Muscle goal","#2563EB")}${tile(f1(need)+" "+u,"Needed per month","#7C3AED")}${tile(end?short(end)+" "+parse(end).getFullYear():"—","Target date","#0E9F6E")}</div>`;
+    let msg=lvl==="good"?`About ${f1(need)} ${u} a month is realistic. Lifters at your stage usually gain roughly ${f1(R.lo)}–${f1(R.hi)} ${u} of muscle a month.`
+      :lvl==="warn"?`About ${f1(need)} ${u} a month is ambitious. Lifters at your stage usually gain roughly ${f1(R.lo)}–${f1(R.hi)} ${u} a month, so about ${realMo} months is a more likely timeline.`
+      :`About ${f1(need)} ${u} a month is more muscle than most people can build. Lifters at your stage usually gain roughly ${f1(R.lo)}–${f1(R.hi)} ${u} a month, so plan on about ${realMo} months for ${f1(P.gainKg)} ${u}.`;
+    if(P.goal==="muscle"&&need>R.hi*0.75)msg+=` Because your goal is on the faster side, the plan adds one set to compound and single-joint lifts.`;
+    if(P.goal!=="muscle")msg+=` Your training goal is set to ${esc(gName.toLowerCase())}; choose Build muscle for sets and reps aimed at muscle growth.`;
+    const T=fdTarget();let cal="";if(T){if(T.kcal<T.tdee-50)cal=`Your calorie goal is set to lose weight. You can still add some muscle, especially if you're newer to lifting, but expect it to come more slowly than these numbers.`;else if(T.kcal<=T.tdee+50)cal=`Eating about 250 calories a day above maintenance (Build muscle with a slow gain, in Your daily calories above) supports muscle growth while keeping fat gain low.`;else cal=`Your calorie goal includes a surplus, which supports muscle growth.`;cal+=` Aim for ${T.pLo}–${T.pHi} g of protein a day and about 10–20 hard sets per muscle each week.`}
+    h+=`<div class="coachcard c-${lvl==="good"?"good":lvl==="warn"?"tip":"warn"}"><span class="ci" aria-hidden="true">${lvl==="good"?"✓":lvl==="warn"?"➜":"!"}</span><div><b>${lvl==="good"?"Realistic goal":lvl==="warn"?"Ambitious goal":"Very ambitious goal"}</b><p>${msg}</p>${cal?`<p>${cal}</p>`:""}</div></div>`;
+    if(P.start){const w=bodyPts("wKg");const base=[...w].reverse().find(x=>x[0]<=P.start)||w.find(x=>x[0]>=P.start);const last=w[w.length-1];
+      if(base&&last&&last[0]>base[0]){const d=last[1]-base[1];h+=`<p class="muted" style="margin:0;font-size:.82rem"><b>Since ${esc(short(base[0]))}:</b> scale weight ${d>0?"+":d<0?"−":""}${f1(Math.abs(d))} ${u}. The scale can't tell muscle from fat; if your weight rises while your waist stays about the same, most of the gain is likely muscle.</p>`}}
+    h+=`<p class="muted" style="margin:0;font-size:.76rem;line-height:1.5">A rough guide based on Alan Aragon's model of muscle gain: about 1–1.5% of body weight a month in the first year of steady lifting, 0.5–1% in years 1–3, and 0.25–0.5% after that. Gains usually come more slowly after about age 40.</p>`}
+  $("plOut").innerHTML=h}
+/* Today's and future exercises with no sets logged yet pick up the new preset. */
+function reapplyPlan(){let n=0;const t=today();for(const e of st.log){if(e.type==="Cardio"||e.done||(e.setList||[]).length||e.date<t)continue;const tg=defTarget(e.exercise),s=planSets(e.exercise);
+  if(e.target!==tg||e.setGoal!==s){e.target=tg;e.setGoal=s;if(st.ui[e.id])st.ui[e.id].next=null;e.warmups=(e.warmups||[]).filter(w=>w.done);persist(e.id);n++}}return n}
+$("plSave").onclick=async()=>{if(!canEdit())return;const u=unit();const av=$("plAmt").value.trim(),a=Number(av),m=Number($("plMo").value);
+  if(av&&!(a>0&&a<100)){setStatus("plStatus","Check the amount of muscle.",true);return}
+  if(a>0&&!(m>=1&&m<=36)){setStatus("plStatus","Enter how many months, from 1 to 36.",true);return}
+  const prev=plan();const gainKg=a>0?r2(u==="kg"?a:a/KG):0;const months=a>0?Math.round(m):0;
+  st.settings.plan={goal:$("plGoal").value,exp:$("plExp").value,gainKg,months,start:gainKg?((prev.gainKg!==gainKg||prev.months!==months||!prev.start)?today():prev.start):null};
+  const n=reapplyPlan();$("plSave").blur();await guard(saveSettings,"plStatus","Saved"+(n?` · ${n} exercise${n===1?"":"s"} updated`:""));renderAll()};
+
 /* ---------- REST TIMER (counts up from the last logged set) ---------- */
 const TM_KEY="tl-rest-timer";
 let tm={start:null,acc:0,running:false,label:""};
@@ -2884,7 +2910,7 @@ function tmPaint(full){
   const bar=$("timerbar");if(!bar)return;const ms=tmElapsed();const s=ms/1000;const idle=!tm.running&&!tm.acc;
   bar.hidden=idle&&$("v-log").hidden;
   bar.classList.toggle("idle",idle);bar.classList.toggle("paused",!tm.running&&!idle);
-  bar.classList.toggle("z1",tm.running&&s<90);bar.classList.toggle("z2",tm.running&&s>=90&&s<180);bar.classList.toggle("z3",tm.running&&s>=180);
+  bar.classList.toggle("z1",tm.running&&s<90);bar.classList.toggle("z2",tm.running&&s>=90&&s<120);bar.classList.toggle("z3",tm.running&&s>=120);
   $("tmTime").textContent=tmFmt(ms);
   if(full){
     $("tmLabel").textContent=idle?"Rest timer · starts when you log a set":tm.running?(tm.label?`Rest since ${tm.label}`:"Resting"):"Paused";
@@ -2984,11 +3010,12 @@ async function connect(){
   db.collection("days").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.days))if(pendD[k]>0)m[k]=st.days[k];st.days=m;ready.days=true;scheduleRender()},()=>{});
   db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender()},()=>{});
   db.collection("foods").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.foods))if(pendFd[k]>0)m[k]=st.foods[k];for(const k of Object.keys(pendFd))if(pendFd[k]>0&&!st.foods[k])delete m[k];st.foods=m;scheduleRender()},()=>{});
-  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,waistUnit:d.waistUnit==="cm"?"cm":"in",lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[],muscleGoal:(d.muscleGoal&&Number(d.muscleGoal.kg)>0)?{kg:Number(d.muscleGoal.kg),months:Number(d.muscleGoal.months)||6,start:String(d.muscleGoal.start||"")}:null}}ready.settings=true;scheduleRender()},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,waistUnit:d.waistUnit==="cm"?"cm":"in",lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[]}}ready.settings=true;scheduleRender()},()=>{});
 }
 init();connect();loadEx();
 })();
 </script>
+
 
 </body>
 </html>
