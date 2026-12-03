@@ -478,6 +478,9 @@ header.top .brand .b2{display:block;white-space:nowrap;font-size:var(--b2fs,3.2r
 #nuPanel [data-np][aria-pressed="true"]{background:#B7791F}
 #nuPanel [data-nu="p"]{--nuc:#2563EB}#nuPanel [data-nu="c"]{--nuc:#D97706}#nuPanel [data-nu="f"]{--nuc:#DB2777}#nuPanel [data-nu="fb"]{--nuc:#059669}#nuPanel [data-nu="na"]{--nuc:#7C3AED}
 #nuStats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}#nuStats .stat{padding:10px 12px!important;min-width:0}#nuStats .stat b{font-size:clamp(1.05rem,5vw,1.6rem)!important;white-space:nowrap}#nuStats .stat span{font-size:.72rem!important}
+.fqa{border:1px dashed var(--line,#CBD5E1);border-radius:12px;padding:10px 12px}
+.fqa summary{cursor:pointer;font-weight:700;list-style:none}.fqa summary::-webkit-details-marker{display:none}.fqa summary::before{content:"+ ";font-weight:800}.fqa[open] summary::before{content:"− "}
+.fqa summary small{font-weight:500;color:var(--muted,#64748B)}.fqabody{display:grid;gap:10px;margin-top:10px}
 .daynote{display:grid;gap:6px}.daynote>label{font-weight:700}.dnrow{display:flex;gap:12px;align-items:center}.dnrow span{font-weight:700;color:var(--good,#047857)}
 .daynote textarea{resize:vertical;font-size:16px}
 .fdbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fdbtns button{padding:11px 8px;font-weight:800}
@@ -736,6 +739,15 @@ button.ghost{font-weight:800}
         <button class="m-breakfast" data-pm="breakfast" aria-pressed="false">Breakfast</button><button class="m-lunch" data-pm="lunch" aria-pressed="false">Lunch</button><button class="m-dinner" data-pm="dinner" aria-pressed="false">Dinner</button><button class="m-snack" data-pm="snack" aria-pressed="false">Snack</button>
       </div>
       <div id="fdQuick"></div>
+      <details class="fqa" id="fqa"><summary>Quick add a guess <small>(one time, not saved)</small></summary>
+        <div class="fqabody">
+          <label>What was it<input id="qaName" maxlength="80" autocomplete="off" placeholder="e.g. Slice of cake at work"></label>
+          <div class="grid2"><label>About how many calories<input id="qaK" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 350"></label>
+          <label>Protein (g), if you can guess<input id="qaP" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label></div>
+          <div class="row"><button class="primary" id="qaAdd">Add to breakfast</button><span class="status" id="qaStatus"></span></div>
+          <p class="muted" style="margin:0;font-size:.8rem;line-height:1.45">For when you don't know the exact numbers. It goes in this day's log only and won't show up in your saved foods.</p>
+        </div>
+      </details>
       <label>Food<input id="fName" autocomplete="off" maxlength="80" placeholder="Start typing, e.g. Greek yogurt"></label>
       <div id="fSug" class="fsug" hidden></div>
       <div class="famt">
@@ -2384,7 +2396,7 @@ function renderFood(){
   for(const b of document.querySelectorAll("[data-pm]"))b.setAttribute("aria-pressed",String(b.dataset.pm===st.fmeal));
   if(st.fedit&&!fdItems(st.fedit.date).some(i=>i.id===st.fedit.id))st.fedit=null;
   $("fdForm").classList.toggle("editing",!!st.fedit);$("fFormH").textContent=st.fedit?"Edit food":"What did you eat?";
-  $("fAdd").textContent=st.fedit?"Save changes":"Add to "+mealName(st.fmeal).toLowerCase().replace(/s$/,"");$("fClear").textContent=st.fedit?"Cancel":"Clear";$("fDelEd").hidden=!st.fedit;
+  $("fAdd").textContent=st.fedit?"Save changes":"Add to "+mealName(st.fmeal).toLowerCase().replace(/s$/,"");$("fClear").textContent=st.fedit?"Cancel":"Clear";$("fDelEd").hidden=!st.fedit;$("qaAdd").textContent="Add to "+mealName(st.fmeal).toLowerCase().replace(/s$/,"");
   $("fDelEd").textContent=st.fedit&&st.confirm==="f:"+st.fedit.id?"Tap again to remove":"Remove";
   renderFoodSum();renderFoodMeals();renderFoodQuick();renderFoodTotals();renderNutri();renderFoodCoach();renderFoodTarget();renderFoodList();if(typeof renderBalance==="function")renderBalance();if(typeof renderInOut==="function")renderInOut();
 }
@@ -2655,8 +2667,15 @@ function renderFoodList(){const hid=hiddenF().size;
 function setFDay(d){if(!/^\d{4}-\d{2}-\d{2}$/.test(d||""))return;if(st.fedit&&st.fedit.date!==d){st.fedit=null;clearFoodForm();setStatus("fStatus","")}st.fday=d;st.confirm=null;renderFood()}
 $("fdPrev").onclick=()=>setFDay(addDays(st.fday,-1));$("fdNext").onclick=()=>setFDay(addDays(st.fday,1));
 $("fdToday").onclick=()=>setFDay(today());$("fdInput").onchange=()=>setFDay($("fdInput").value);
-$("fAdd").onclick=addFood;$("fClear").onclick=()=>{const was=!!st.fedit;st.fedit=null;st.confirm=null;if(was)st.fmeal=defMeal();clearFoodForm();setStatus("fStatus","");renderFood()};
-function startEdit(id){const it=fdItems(st.fday).find(i=>i.id===id);if(!it||!canEdit())return;st.fedit={date:st.fday,id};st.confirm=null;st.fmeal=it.meal;clearFoodForm();
+$("fAdd").onclick=addFood;
+function quickAdd(){if(!canEdit())return;const k=nn($("qaK").value);if(!(k>0)){setStatus("qaStatus","Enter about how many calories.",true);$("qaK").focus();return}
+  const name=($("qaName").value.trim().replace(/\s+/g," ")||"Quick add").slice(0,80);const p=nn($("qaP").value);
+  const d=st.fday;const day=st.food[d]||(st.food[d]={items:[]});if(!Array.isArray(day.items))day.items=[];
+  day.items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),meal:st.fmeal,name,serv:"estimate",qty:1,kcal:Math.round(k),c:0,f:0,p:p>0?r2(p):0,est:true,t:Date.now()});
+  persistFoodDay(d);for(const id of ["qaName","qaK","qaP"])$(id).value="";$("qaK").blur();$("fqa").open=false;renderFood();toast(`${name} added to ${mealName(st.fmeal).toLowerCase()}`)}
+$("qaAdd").onclick=quickAdd;
+for(const id of ["qaName","qaK","qaP"])$(id).addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();quickAdd()}});$("fClear").onclick=()=>{const was=!!st.fedit;st.fedit=null;st.confirm=null;if(was)st.fmeal=defMeal();clearFoodForm();setStatus("fStatus","");renderFood()};
+function startEdit(id){const it=fdItems(st.fday).find(i=>i.id===id);if(!it||!canEdit())return;st.fedit={date:st.fday,id};st.confirm=null;st.fmeal=it.meal;clearFoodForm();if(it.est)$("fSave").checked=false;
   $("fName").value=it.name;$("fServ").value=it.serv||"";$("fSg").value=it.sg||"";$("fK").value=it.kcal?r2(it.kcal):"";$("fC").value=it.c?r2(it.c):"";$("fF").value=it.f?r2(it.f):"";$("fP").value=it.p?r2(it.p):"";$("fFb").value=it.fb!=null?r2(it.fb):"";$("fNa").value=it.na!=null?r2(it.na):"";
   if(it.aq!=null&&it.uf){const ex=/^m/.test(it.au)?{v:it.au,label:it.as||"unit",short:it.as||"unit",f:it.uf}:null;paintUnits(it.au,ex);$("fQty").value=it.aq}else{paintUnits("s");$("fQty").value=Number(it.qty)||1}
   renderFood();setStatus("fStatus",`Editing ${it.name}. Change anything, including the meal, then tap Save changes.`);$("fdForm").scrollIntoView({behavior:"smooth",block:"start"});fTotPaint()}
