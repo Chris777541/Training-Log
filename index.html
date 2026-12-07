@@ -478,6 +478,17 @@ header.top .brand .b2{display:block;white-space:nowrap;font-size:var(--b2fs,3.2r
 #nuPanel [data-np][aria-pressed="true"]{background:#B7791F}
 #nuPanel [data-nu="p"]{--nuc:#2563EB}#nuPanel [data-nu="c"]{--nuc:#D97706}#nuPanel [data-nu="f"]{--nuc:#DB2777}#nuPanel [data-nu="fb"]{--nuc:#059669}#nuPanel [data-nu="na"]{--nuc:#7C3AED}
 #nuStats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}#nuStats .stat{padding:10px 12px!important;min-width:0}#nuStats .stat b{font-size:clamp(1.05rem,5vw,1.6rem)!important;white-space:nowrap}#nuStats .stat span{font-size:.72rem!important}
+#miPanel .chips{display:flex;gap:6px;flex-wrap:wrap}#miPanel .chip[aria-pressed="true"]{background:#B7791F;color:#fff;border-color:transparent}
+.mitop{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--soft,#F1F5F9)}
+.mitop .dot{width:14px;height:14px}.mitop b{display:block;font-size:1.15rem}.mitop span{font-size:.85rem}
+.milist{display:grid;gap:4px}
+.mirow summary{list-style:none;display:grid;grid-template-columns:22px minmax(0,1.2fr) minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 2px;cursor:pointer;border-bottom:1px solid var(--line,#E2E8F0)}
+.mirow summary::-webkit-details-marker{display:none}
+.mirank{font-weight:800;color:var(--muted,#64748B);text-align:center}.miname{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mibar{height:10px;border-radius:6px;background:var(--line,#E2E8F0);overflow:hidden}.mibar i{display:block;height:100%;border-radius:6px}
+.mipct{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.mirow ul{list-style:none;margin:4px 0 8px 30px;padding:0;display:grid;gap:4px;font-size:.85rem}
+.mirow li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}.mirow li b{font-variant-numeric:tabular-nums}
 .lxbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:underline dotted;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
 .lxbtn[aria-expanded="true"]{font-weight:700;text-decoration:none}
 .lxrow td{padding:6px 4px 12px!important;border-top:0!important}
@@ -878,6 +889,13 @@ button.ghost{font-weight:800}
     <div class="panel">
       <div><div class="eyebrow">Last 8 weeks</div><h2>Cardio minutes</h2></div>
       <div class="chart" id="cCardio"></div>
+    </div>
+    <div class="panel" id="miPanel">
+      <div><div class="eyebrow">Strength gains by muscle group</div><h2>Most improved muscle</h2></div>
+      <div class="chips" role="group" aria-label="Period"><button class="chip" data-mi="30" aria-pressed="true">Month</button><button class="chip" data-mi="182" aria-pressed="false">6 months</button><button class="chip" data-mi="365" aria-pressed="false">Year</button></div>
+      <div id="miTop"></div>
+      <div id="miList" class="milist"></div>
+      <p class="muted" id="miNote" style="margin:0;font-size:.78rem;line-height:1.5"></p>
     </div>
     <div class="panel">
       <h2>All lifts</h2>
@@ -1749,6 +1767,7 @@ function renderProgress(){
     $("liftTable").innerHTML=`<table><thead><tr><th>Exercise</th><th class="n">Best</th><th class="n">Latest</th><th class="n">Est. 1RM</th><th class="n">Days</th><th class="n">Volume</th><th>Last done</th></tr></thead><tbody>${
       lifts.map(l=>`<tr><td class="wrapcell"><button type="button" class="exname lxbtn" data-lximg="${esc(l.name)}" aria-expanded="false">${dotHTML(l.part)}${esc(l.name)}</button></td><td class="n">${fmtW(l.best)}</td><td class="n">${fmtW(conv(l.latest.weight,l.latest.unit))} × ${l.latest.reps}</td><td class="n">${fmtW(l.e1)}</td><td class="n">${l.dates}</td><td class="n">${fmtW(l.volume)}</td><td>${short(l.latest.date)}</td></tr>`).join("")}</tbody></table><p class="muted" style="font-size:.78rem;margin:8px 4px 0">Weights in ${unit()}. Warm-up sets are not counted. Tap an exercise to see what it looks like.</p>`;
     for(const n of [...(st.lxOpen||[])])lxShow(n);
+    try{renderMuscleGains()}catch(err){console.error(err)}
   }
   renderCharts();
   const cm=new Map();for(const e of st.log){if(e.type!=="Cardio"||!hasWork(e))continue;let s=cm.get(e.exercise);if(!s){s={name:e.exercise,n:0,min:0,km:0,last:e.date};cm.set(e.exercise,s)}s.n++;s.min+=Number(e.minutes)||0;s.km+=Number(e.distance)||0;if(e.date>s.last)s.last=e.date}
@@ -1947,6 +1966,25 @@ $("lAdd").onclick=async()=>{const p=$("lPart").value,n=$("lName").value.trim();i
 $("lMine").addEventListener("click",async ev=>{const b=ev.target.closest("[data-rm]");if(!b)return;const p=b.dataset.rm,n=b.dataset.n;
   if(st.confirm!=="lib:"+p+n){st.confirm="lib:"+p+n;renderMine();return}st.confirm=null;if(!canEdit())return;
   st.settings.custom[p]=(st.settings.custom[p]||[]).filter(x=>x!==n);await guard(saveSettings,"lStatus","Removed");renderAll()});
+/* ---------- PROGRESS: most improved muscle group ---------- */
+function isoMinus(d,n){const x=new Date(d+"T12:00:00");x.setDate(x.getDate()-n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
+function muscleGains(W){const T=today(),S=isoMinus(T,W),R=isoMinus(T,Math.min(30,Math.max(10,Math.round(W/4)))),mid=isoMinus(T,Math.round(W/2)),pre=isoMinus(S,30);
+  const parts=new Map();
+  for(const l of liftStats()){const en=l.entries.map(e=>({d:e.date,v:e1rm(e)})).filter(x=>x.v>0);if(en.length<2)continue;
+    const cur=en.filter(x=>x.d>R);if(!cur.length)continue;const now=Math.max(...cur.map(x=>x.v));
+    const before=en.filter(x=>x.d<=S&&x.d>=pre);const early=en.filter(x=>x.d>S&&x.d<=mid);
+    const b=before.length?before[before.length-1]:early[0];if(!b||!(b.v>0))continue;
+    const pct=(now-b.v)/b.v*100;const p=l.part||"Other";const g=parts.get(p)||{part:p,lifts:[]};g.lifts.push({name:l.name,pct,from:b.d});parts.set(p,g)}
+  return [...parts.values()].map(g=>{g.pct=g.lifts.reduce((a,x)=>a+x.pct,0)/g.lifts.length;g.lifts.sort((a,b)=>b.pct-a.pct);return g}).sort((a,b)=>b.pct-a.pct)}
+function renderMuscleGains(){if(!$("miList"))return;const W=Number(st.miW||30);document.querySelectorAll("[data-mi]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.mi)===W)));
+  const lbl=W===30?"month":W===182?"6 months":"year";const G=muscleGains(W);const fp=v=>(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v))+"%";
+  if(!G.length){$("miTop").innerHTML="";$("miList").innerHTML=`<div class="empty">Not enough history for the past ${lbl} yet. This fills in once you've done the same lift near the start of the period and again recently.</div>`;$("miNote").innerHTML="";return}
+  const top=G[0];const mx=Math.max(...G.map(g=>Math.abs(g.pct)),1);
+  $("miTop").innerHTML=top.pct>0?`<div class="mitop">${dotHTML(top.part)}<div><b>${esc(top.part)}</b><span>${fp(top.pct)} stronger over the past ${lbl}</span></div></div>`:`<div class="mitop"><div><b>No gains yet this ${lbl==="6 months"?"period":lbl}</b><span>Strength has held steady or dipped. That's normal during a calorie deficit or a lighter stretch.</span></div></div>`;
+  $("miList").innerHTML=G.map((g,i)=>`<details class="mirow"><summary><span class="mirank">${i+1}</span><span class="miname">${dotHTML(g.part)}${esc(g.part)}</span><span class="mibar"><i style="width:${Math.max(3,Math.abs(g.pct)/mx*100)}%;background:${g.pct>=0?`var(${PARTCOLOR[g.part]||"--p-full"})`:"var(--warn)"}"></i></span><b class="mipct" style="color:${g.pct>0?"var(--good)":g.pct<0?"var(--warn)":"inherit"}">${fp(g.pct)}</b></summary>
+    <ul>${g.lifts.map(x=>`<li><span>${esc(x.name)}</span><span class="muted">since ${short(x.from)}</span><b>${fp(x.pct)}</b></li>`).join("")}</ul></details>`).join("");
+  $("miNote").innerHTML=`Growth is measured by strength: the change in each lift's estimated 1-rep max, from around the start of the period to your best in the last ${W===30?"10":"30"} days, averaged across the lifts for that muscle group. Tap a group to see its lifts. Strength is the best everyday sign of muscle growth, though early gains also come from getting better at the lift. Bodyweight-only lifts aren't counted.`}
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-mi]");if(!b)return;st.miW=Number(b.dataset.mi);renderMuscleGains()});
 /* ---------- PROGRESS: tap a lift to show its picture ---------- */
 function lxRowFor(btn){return btn.closest("tr")}
 async function lxShow(name){const btn=[...document.querySelectorAll("#liftTable [data-lximg]")].find(b=>b.dataset.lximg===name);if(!btn)return;
@@ -2993,7 +3031,7 @@ function jumpOnOpen(){if(openJumped||!ready.log)return;openJumped=true;setTimeou
 document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();return}
   if(hiddenAt&&Date.now()-hiddenAt>20000&&st.day===today())setTimeout(jumpToOpenEx,300)});
 /* Side index: binder-style tabs down the right edge, one per section heading of the open page. */
-const RAILSHORT={"Add an exercise":"Add","Hard sets per body part":"Sets","How much you should eat":"Target","What did you eat?":"Add food","What to do next":"Coach","How you're eating":"Food coach",
+const RAILSHORT={"Most improved muscle":"Improved","Add an exercise":"Add","Hard sets per body part":"Sets","How much you should eat":"Target","What did you eat?":"Add food","What to do next":"Coach","How you're eating":"Food coach",
   "Weekly lifting volume":"Volume","Workouts per week":"Workouts","Waist size over time":"Waist","Weight over time":"Weight","Burned vs eaten":"In vs out","Download your log":"Download",
   "Your progress":"Glance","Day, week and month":"Totals","Find an exercise":"Find","Add your own exercise":"Add own","Repeat last week":"Repeat","Your daily calories":"Daily cal","Protein, carbs, fat, fibre & sodium":"Macros",
   "Today's food":"Today","Your calories":"Calories","Cardio minutes":"Cardio min","Calories burned":"Burned","Lift progress":"Lifts","Health data":"Health","Daily activity":"Activity",
