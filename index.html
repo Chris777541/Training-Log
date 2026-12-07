@@ -2300,6 +2300,7 @@ const LABEL_FOODS=[
   {key:"l-pc-roasted-red-pepper-dip",na:160,fb:0,name:"PC Roasted Red Pepper Dip",serv:"2 tbsp (30 g)",g:30,k:80,c:2,f:7,p:1},
   {key:"l-revolution-high-whey",na:123,fb:0,name:"Revolution High Whey Protein, White Chocolate Macadamia",serv:"1 scoop (37 g)",g:37,k:147,c:5,f:3,p:25,m:[["2 scoops (74 g)",74]]},
   {key:"l-pc-protein-tortilla",na:280,fb:6,name:"PC Protein Tortillas",serv:"1 tortilla (57 g)",g:57,k:140,c:17,f:4,p:13,m:[["2 tortillas (114 g)",114]]},
+  {key:"l-honey",na:1,fb:0,name:"Honey",serv:"1 tbsp (21.5 g)",g:21.5,k:65,c:17.7,f:0,p:0.1,cnf:true,m:[["1 tsp (7.2 g)",7.2],["2 tbsp (43 g)",43]]},
   {key:"l-hard-boiled-egg",na:63,cnf:true,name:"Hard-boiled egg, large",serv:"1 large egg",g:50,k:71,c:1,f:5,p:5.9,fb:0,m:[["2 large eggs",100],["250ml chopped",143.7]]},
   {key:"l-shredded-chicken",na:595,cnf:true,name:"Rotisserie chicken",serv:"1 container (175 g)",g:175,k:333,c:0,f:13,p:50.6,fb:0,m:[["1 cup (250 ml), shredded",142.6],["½ cup (125 ml), shredded",71.3]]}];
 /* Fruits and vegetables: values per 100 g from the Canadian Nutrient File (Health Canada), with its household measures. */
@@ -2535,7 +2536,7 @@ function pickRef(ref,label){st.fsel=ref;$("fName").value=ref.name.slice(0,80);$(
   let unit="s",amt=1;
   if(ref.recipe&&ref.recipe.byPart){setServing("100 g",100,ref.per);unit="m0";amt=1}
   else if(ref.recipe){setServing("100 g",100,ref.per);unit="g";amt=""}
-  else if(ref.builtin){const [d,g]=ref.m[0];setServing(d,g,ref.per);if(servMl(d)){unit="g";amt=Math.round(g)}}
+  else if(ref.builtin){const [d,g]=ref.m[0];setServing(d,g,ref.per);if(servMl(d)){const t=d.toLowerCase();if(/\btbsp\b|tablespoon/.test(t)&&!/ml\b/.test(t)){unit="tbsp";amt=r2(FRAC(t))}else if(/\bcups?\b/.test(t)&&!/ml\b/.test(t)){unit="cup";amt=r2(FRAC(t))}else{unit="g";amt=Math.round(g)}}}
   else{setServing("100 g",100,ref.per);unit="g";amt=100;const cm=ref.m.findIndex(([d])=>!servMl(d)&&!/^[\d.]+\s?g$/.test(tidyM(d)));if(cm>=0){unit="m"+cm;amt=1}}
   startPicked(unit,amt,ref.recipe&&!ref.recipe.byPart?"Type the grams on your plate, or switch to cups or tablespoons.":`From ${label}. Type how much you ate; the totals below update as you type.`)}
 function fTotPaint(){const a=nn($("fQty").value);const u=curUnit();const q=a*u.f;const c=nn($("fC").value),f=nn($("fF").value),p=nn($("fP").value);let k=nn($("fK").value)||Math.round(c*4+f*9+p*4);
