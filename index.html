@@ -1887,7 +1887,7 @@ async function loadEx(){try{const r=await fetch("exercises.json");if(!r.ok)throw
   catch(_){EXREADY=false;const c=$("lCount");if(c)c.textContent="The full exercise library couldn't load. Check your connection and reload."}}
 function loadJSON(cache,key,url){if(!cache[key])cache[key]=fetch(url).then(r=>r.ok?r.json():{}).catch(()=>({}));return cache[key]}
 function listWords(a){a=a.map(mn);return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]}
-const DRAWN=new Set(["Cardio_Swimming","Machine_Lat_Pulldown","Single_Arm_Cable_Rear_Delt_Fly"]),OWNSTEPS=new Set(["Machine_Lat_Pulldown","Single_Arm_Cable_Rear_Delt_Fly"]);
+const DRAWN=new Set(["Cardio_Swimming","Machine_Lat_Pulldown","Single_Arm_Cable_Rear_Delt_Fly","Elevate_Core_Ab_Machine"]),OWNSTEPS=new Set(["Machine_Lat_Pulldown","Single_Arm_Cable_Rear_Delt_Fly","Elevate_Core_Ab_Machine"]);
 function describe(e){
   if(e.cat==="cardio")return (e.d||"Cardio exercise.")+(e.pm.length?` It mainly works your ${listWords(e.pm)}${e.sm.length?`, with help from your ${listWords(e.sm)}`:""}.`:"")+" Pick a level of effort in your log and the app estimates calories burned.";
   let s=e.me==="compound"?"A compound ":e.me==="isolation"?"An isolation ":"";
