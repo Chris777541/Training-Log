@@ -1041,7 +1041,7 @@ const SQUATLIKE=new Set(["Back squat","Front squat"]);
 const DEADLIKE=new Set(["Deadlift","Power clean"]);
 const HEAVY=new Set(["Leg press","Barbell row","Romanian deadlift","T-bar row","Good morning","Hip thrust"]);
 const DBPRESS=new Set(["Dumbbell bench press","Incline dumbbell press","Dumbbell shoulder press","Arnold press"]);
-const LOWER_BIG=new Set(["Back squat","Front squat","Deadlift","Romanian deadlift","Leg press","Hip thrust","Good morning"]);
+const LOWER_BIG=new Set(["Back squat","Front squat","Deadlift","Romanian deadlift","Leg press","Nautilus leg press machine","Hip thrust","Good morning"]);
 const UPPER_BIG=new Set(["Bench press","Incline bench press","Overhead press","Barbell row","Close-grip bench press","T-bar row","Dumbbell bench press","Incline dumbbell press","Dumbbell shoulder press","Arnold press","Lat pulldown","Seated cable row","One-arm dumbbell row","Pull-up","Chest dip","Triceps dip","Power clean","Bulgarian split squat","Walking lunge","Goblet squat","Push-up","Thruster","Kettlebell swing"]);
 const DEF_T={"Bench press":"4–6","Incline bench press":"6–8","Overhead press":"6–8","Deadlift":"3–5","Back squat":"4–6","Front squat":"4–6","Barbell row":"6–8","Romanian deadlift":"6–8","Close-grip bench press":"6–8","T-bar row":"6–8","Leg press":"8–12","Lat pulldown":"8–10","Pull-up":"6–10","Incline dumbbell press":"8–10","Dumbbell bench press":"8–10","Dumbbell shoulder press":"8–10","Seated cable row":"8–10","One-arm dumbbell row":"8–10","Hip thrust":"8–10","Bulgarian split squat":"8–10","Walking lunge":"8–12","Dumbbell curl":"8–12","Barbell curl":"8–10","Hammer curl":"10–12","Triceps pushdown":"10–12","Lateral raise":"12–15","Face pull":"12–15","Cable chest fly":"10–15","Standing calf raise":"10–15","Seated calf raise":"12–15"};
 const TEMPLATES=[
@@ -1893,7 +1893,7 @@ async function loadEx(){try{const r=await fetch("exercises.json");if(!r.ok)throw
   catch(_){EXREADY=false;const c=$("lCount");if(c)c.textContent="The full exercise library couldn't load. Check your connection and reload."}}
 function loadJSON(cache,key,url){if(!cache[key])cache[key]=fetch(url).then(r=>r.ok?r.json():{}).catch(()=>({}));return cache[key]}
 function listWords(a){a=a.map(mn);return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]}
-const DRAWN=new Set(["Cardio_Swimming","Machine_Lat_Pulldown","Single_Arm_Cable_Rear_Delt_Fly","Elevate_Core_Ab_Machine"]),OWNSTEPS=new Set(["Machine_Lat_Pulldown","Single_Arm_Cable_Rear_Delt_Fly","Elevate_Core_Ab_Machine"]);
+const DRAWN=new Set(["Cardio_Swimming","Machine_Lat_Pulldown","Single_Arm_Cable_Rear_Delt_Fly","Elevate_Core_Ab_Machine","Nautilus_Leg_Press_Machine"]),OWNSTEPS=new Set(["Machine_Lat_Pulldown","Single_Arm_Cable_Rear_Delt_Fly","Elevate_Core_Ab_Machine","Nautilus_Leg_Press_Machine"]);
 function describe(e){
   if(e.cat==="cardio")return (e.d||"Cardio exercise.")+(e.pm.length?` It mainly works your ${listWords(e.pm)}${e.sm.length?`, with help from your ${listWords(e.sm)}`:""}.`:"")+" Pick a level of effort in your log and the app estimates calories burned.";
   let s=e.me==="compound"?"A compound ":e.me==="isolation"?"An isolation ":"";
