@@ -191,7 +191,7 @@ input.wt{border:2px solid color-mix(in srgb,var(--p-chest) 55%,var(--line));font
 .addrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* ---- as-you-go workout log ---- */
-nav.tabs{grid-template-columns:repeat(5,1fr)}
+nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .daynav{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center}
 .daynav input{text-align:center;font-weight:600}
 .tip{font-size:.86rem;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--p-core) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--p-core) 35%,transparent)}
@@ -355,14 +355,14 @@ header.top::after{background:linear-gradient(90deg,#FF3B3B 0 20%,#2B5BFF 20% 40%
 .cross{width:clamp(72px,21vw,112px);height:auto;aspect-ratio:64/96;flex:none}
 
 nav.tabs a{transition:transform .15s ease,box-shadow .15s ease}
-nav.tabs a[data-v="log"]{color:#4A3FE0}nav.tabs a[data-v="progress"]{color:#E8590C}nav.tabs a[data-v="library"]{color:#0A9B72}nav.tabs a[data-v="profile"]{color:#B0186E}
+nav.tabs a[data-v="log"]{color:#4A3FE0}nav.tabs a[data-v="progress"]{color:#E8590C}nav.tabs a[data-v="library"]{color:#0A9B72}nav.tabs a[data-v="schedule"]{color:#0369A1}nav.tabs a[data-v="schedule"][aria-current="page"]{background:linear-gradient(120deg,#0284C7,#4F46E5)}nav.tabs a[data-v="profile"]{color:#B0186E}
 nav.tabs a[aria-current="page"]{color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.18)}
 nav.tabs a[data-v="log"][aria-current="page"]{background:var(--g-log)}nav.tabs a[data-v="progress"][aria-current="page"]{background:var(--g-prog)}
 nav.tabs a[data-v="library"][aria-current="page"]{background:var(--g-lib)}nav.tabs a[data-v="profile"][aria-current="page"]{background:var(--g-prof)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) nav.tabs a[aria-current="false"]{filter:brightness(1.5)}}
 :root[data-theme="dark"] nav.tabs a[aria-current="false"]{filter:brightness(1.5)}
 .panel{box-shadow:inset 0 4px 0 var(--pc,#7B2FF7),0 6px 18px rgba(30,30,80,.06);border-top-color:transparent}
-#v-log .panel{--pc:#7B2FF7}#v-progress .panel{--pc:#FF5A3C}#v-library .panel{--pc:#00B37E}#v-profile .panel{--pc:#C2185B}
+#v-log .panel{--pc:#7B2FF7}#v-progress .panel{--pc:#FF5A3C}#v-library .panel{--pc:#00B37E}#v-schedule .panel{--pc:#0284C7}#v-schedule .eyebrow{color:#0369A1}#v-profile .panel{--pc:#C2185B}
 #v-progress .panel:nth-of-type(3n+2){--pc:#FFB000}#v-progress .panel:nth-of-type(3n){--pc:#2B5BFF}
 #v-log .eyebrow{color:#7B2FF7}#v-progress .eyebrow{color:#E8590C}#v-library .eyebrow{color:#0A9B72}#v-profile .eyebrow{color:#B0186E}
 header.top .eyebrow{color:rgba(255,255,255,.85)!important}
@@ -494,6 +494,29 @@ header.top .brand .b2{display:block;white-space:nowrap;font-size:var(--b2fs,3.2r
 .plsaved.none{border-style:dashed;border-color:var(--line,#CBD5E1);background:transparent;gap:2px}.plsaved.none span{font-size:.85rem;color:var(--muted,#64748B)}
 .plsaved .plhd{display:flex;align-items:center;gap:8px}.plsaved .ok{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--good,#059669);color:#fff;font-weight:800;font-size:.8rem}
 .plsaved dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:.9rem}.plsaved dt{color:var(--muted,#64748B)}.plsaved dd{margin:0;font-weight:600}
+#v-schedule .chips{display:flex;gap:6px;flex-wrap:wrap}#v-schedule .chip[aria-pressed="true"]{background:#0284C7;color:#fff;border-color:transparent}
+.schbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.schnav{display:flex;gap:6px;align-items:center}.schnav .iconbtn{min-width:40px;font-size:1.3rem;line-height:1}
+.schtype{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;color:#fff;background:var(--tc)}
+.t-upper{--tc:#2563EB}.t-lower{--tc:#7C3AED}.t-full{--tc:#DB2777}.t-cardio{--tc:#059669}.t-rest{--tc:#64748B}
+.schweek{display:grid;gap:6px}
+.schrow{all:unset;cursor:pointer;display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#E2E8F0);border-left:5px solid var(--tc);background:var(--card,#fff)}
+.schrow.today{box-shadow:0 0 0 2px #0284C7 inset}
+.schrow .sd b{display:block;font-size:1.1rem;line-height:1}.schrow .sd span{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted,#64748B)}
+.schrow .sm{min-width:0}.schrow .sm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.schrow .sm small{display:block;color:var(--muted,#64748B);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.schst{font-size:.75rem;font-weight:700;white-space:nowrap}.schst.done{color:var(--good,#059669)}.schst.miss{color:var(--muted,#94A3B8)}
+.hol{display:inline-block;font-size:.7rem;font-weight:700;color:#B45309;background:#FEF3C7;border-radius:6px;padding:1px 6px;margin-left:4px}
+.schmonth{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.schmonth .dow{font-size:.68rem;font-weight:800;text-align:center;color:var(--muted,#64748B);padding:2px 0}
+.schcell{all:unset;cursor:pointer;min-height:58px;border-radius:8px;padding:4px;display:grid;align-content:start;gap:3px;border:1px solid var(--line,#E2E8F0);background:var(--card,#fff);font-size:.8rem}
+.schcell.out{opacity:.4}.schcell.today{box-shadow:0 0 0 2px #0284C7 inset}.schcell .n{font-weight:800}
+.schcell .bar{height:16px;border-radius:5px;background:var(--tc);color:#fff;font-size:.62rem;font-weight:800;display:grid;place-items:center;overflow:hidden;white-space:nowrap}
+.schcell .hd{width:6px;height:6px;border-radius:50%;background:#F59E0B;justify-self:end;margin-top:-14px}
+.schcell .ck{color:var(--good,#059669);font-weight:800;font-size:.75rem}
+.schday{display:grid;gap:10px}.schday ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.schday li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#E2E8F0)}
+.schday li .nm{display:flex;align-items:center;gap:6px;min-width:0}.schday li .rx{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.schsum{display:grid;gap:8px;font-size:.9rem;line-height:1.5}.schsum table{width:100%;border-collapse:collapse;font-size:.85rem}.schsum td{padding:4px 6px;border-bottom:1px solid var(--line,#E2E8F0)}
 .lxbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:underline dotted;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
 .lxbtn[aria-expanded="true"]{font-weight:700;text-decoration:none}
 .lxrow td{padding:6px 4px 12px!important;border-top:0!important}
@@ -632,7 +655,7 @@ h3{font-weight:700}
 label{font-size:.82rem;font-weight:700;color:var(--fg)}
 select,input,textarea{border-width:2px;font-weight:600;border-color:color-mix(in srgb,var(--pc,#7B2FF7) 30%,var(--line))}
 select:focus,input:focus,textarea:focus{border-color:var(--pc,#7B2FF7)}
-nav.tabs a{font-weight:800;font-size:1.12rem}
+nav.tabs a{font-weight:800;font-size:clamp(.8rem,3.7vw,1.12rem);letter-spacing:0;padding-inline:1px;overflow:hidden;white-space:nowrap}
 .panel{border:2px solid color-mix(in srgb,var(--pc,#7B2FF7) 28%,var(--line));border-radius:16px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--pc,#7B2FF7) 12%,var(--surface)) 0,var(--surface) 140px);
   box-shadow:inset 0 6px 0 var(--pc,#7B2FF7),0 10px 26px color-mix(in srgb,var(--pc,#7B2FF7) 16%,transparent)}
@@ -696,6 +719,7 @@ button.ghost{font-weight:800}
     <a href="#log" data-v="log">Log</a>
     <a href="#food" data-v="food">Food</a>
     <a href="#progress" data-v="progress">Progress</a>
+    <a href="#schedule" data-v="schedule">Schedule</a>
     <a href="#library" data-v="library">Library</a>
     <a href="#profile" data-v="profile">Profile</a>
     <div class="timerbar idle" id="timerbar" role="timer" aria-live="off">
@@ -980,6 +1004,23 @@ button.ghost{font-weight:800}
   </section>
 
   <!-- LIBRARY -->
+  <section class="view" id="v-schedule" hidden>
+    <div class="panel" id="schPlanPanel">
+      <div><div class="eyebrow">Your weekly plan</div><h2>Workout schedule</h2></div>
+      <div class="chips" role="group" aria-label="Lifting days per week"><button class="chip" data-schdays="4" aria-pressed="true">4 lifting days</button><button class="chip" data-schdays="3" aria-pressed="false">3 lifting days</button></div>
+      <div id="schSummary"></div>
+      <span class="status" id="schStatus"></span>
+    </div>
+    <div class="panel" id="schCalPanel">
+      <div class="schbar">
+        <div class="chips" role="group" aria-label="Calendar view"><button class="chip" data-schv="day">Day</button><button class="chip" data-schv="week">Week</button><button class="chip" data-schv="month">Month</button></div>
+        <div class="schnav"><button class="iconbtn" data-schmove="-1" aria-label="Previous">‹</button><button class="ghost" data-schtoday>Today</button><button class="iconbtn" data-schmove="1" aria-label="Next">›</button></div>
+      </div>
+      <h2 id="schTitle" style="margin:0"></h2>
+      <div id="schBody"></div>
+    </div>
+  </section>
+
   <section class="view" id="v-library" hidden>
     <div class="panel" id="libFind">
       <div><div class="eyebrow">Exercise library</div><h2>Find an exercise</h2></div>
@@ -1972,6 +2013,94 @@ $("lAdd").onclick=async()=>{const p=$("lPart").value,n=$("lName").value.trim();i
 $("lMine").addEventListener("click",async ev=>{const b=ev.target.closest("[data-rm]");if(!b)return;const p=b.dataset.rm,n=b.dataset.n;
   if(st.confirm!=="lib:"+p+n){st.confirm="lib:"+p+n;renderMine();return}st.confirm=null;if(!canEdit())return;
   st.settings.custom[p]=(st.settings.custom[p]||[]).filter(x=>x!==n);await guard(saveSettings,"lStatus","Removed");renderAll()});
+/* ---------- SCHEDULE ---------- */
+/* Ontario statutory holidays (plus Easter Monday, often closed or short hours). */
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+const HOLCACHE={};
+function holidays(y){if(HOLCACHE[y])return HOLCACHE[y];const H={};const put=(d,n)=>{H[iso(d)]=n};
+  const nth=(m,dow,n)=>{const d=new Date(y,m,1);while(d.getDay()!==dow)d.setDate(d.getDate()+1);d.setDate(d.getDate()+7*(n-1));return d};
+  const obs=(m,dd,n)=>{const d=new Date(y,m,dd);if(d.getDay()===6)d.setDate(d.getDate()+2);else if(d.getDay()===0)d.setDate(d.getDate()+1);put(d,n)};
+  obs(0,1,"New Year's Day");put(nth(1,1,3),"Family Day");const E=easter(y);const gf=new Date(E);gf.setDate(gf.getDate()-2);put(gf,"Good Friday");const em=new Date(E);em.setDate(em.getDate()+1);put(em,"Easter Monday");
+  const v=new Date(y,4,24);while(v.getDay()!==1)v.setDate(v.getDate()-1);put(v,"Victoria Day");
+  {const d=new Date(y,6,1);if(d.getDay()===0)d.setDate(2);put(d,"Canada Day")}put(nth(7,1,1),"Civic Holiday");put(nth(8,1,1),"Labour Day");put(nth(9,1,2),"Thanksgiving");
+  {const c=new Date(y,11,25),b=new Date(y,11,26);if(c.getDay()===6){c.setDate(27);b.setDate(28)}else if(c.getDay()===0){c.setDate(26);b.setDate(27)}else if(b.getDay()===6)b.setDate(28);else if(b.getDay()===0)b.setDate(27);put(c,"Christmas Day");put(b,"Boxing Day")}
+  return HOLCACHE[y]=H}
+const holidayOn=d=>holidays(parse(d).getFullYear())[d]||null;
+const SCH_DEF={"Chest":["Bench press","Incline dumbbell press"],"Back":["Lat pulldown","Seated cable row"],"Shoulders":["Dumbbell shoulder press","Lateral raise"],"Biceps":["Dumbbell curl","Hammer curl"],"Triceps":["Triceps pushdown","Overhead triceps extension"],"Quads":["Leg press","Goblet squat"],"Hamstrings & glutes":["Romanian deadlift","Leg curl"],"Calves":["Standing calf raise","Seated calf raise"],"Core":["Plank","Cable crunch"]};
+/* Your own exercises first: the ones you've logged most in the last 120 days for that muscle group, then sensible defaults. */
+function schPicks(part){const from=addDays(today(),-120);const cnt={},last={};
+  for(const e of st.log){if(e.type==="Cardio"||!hasWork(e)||e.date<from)continue;const p=e.part||partOf(e.exercise);if(p!==part)continue;cnt[e.exercise]=(cnt[e.exercise]||0)+1;if(!last[e.exercise]||e.date>last[e.exercise])last[e.exercise]=e.date}
+  const mine=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||String(last[b]).localeCompare(String(last[a])));
+  const out=[...mine];for(const n of (SCH_DEF[part]||[]))if(!out.includes(n))out.push(n);return out}
+function schCardio(){const from=addDays(today(),-120);const cnt={};for(const e of st.log){if(e.type!=="Cardio"||!hasWork(e)||e.date<from)continue;cnt[e.exercise]=(cnt[e.exercise]||0)+1}
+  const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);const T=(typeof fdTarget==="function"&&fdTarget())||null;const losing=T&&T.kcal<T.tdee-50;
+  return {pick:top.slice(0,2).length?top.slice(0,2):["Treadmill walk"],min:losing?40:30}}
+const UPPER=["Chest","Back","Shoulders","Biceps","Triceps"],LOWER=["Quads","Hamstrings & glutes","Calves","Core"];
+function schSession(kind){const pk=p=>schPicks(p),one=(p,i)=>{const L=pk(p);return {part:p,name:L[Math.min(i,L.length-1)]}};
+  if(kind==="UA")return UPPER.map(p=>one(p,0));if(kind==="UB")return UPPER.map(p=>one(p,1));
+  if(kind==="LA")return LOWER.map(p=>one(p,0));if(kind==="LB")return LOWER.map(p=>one(p,1));
+  if(kind==="FA")return [one("Chest",0),one("Back",0),one("Quads",0),one("Hamstrings & glutes",0),one("Biceps",0),one("Core",0)];
+  if(kind==="FB")return [one("Chest",1),one("Back",1),one("Shoulders",0),one("Quads",1),one("Triceps",0),one("Calves",0)];
+  if(kind==="FC")return [one("Chest",0),one("Back",0),one("Shoulders",1),one("Hamstrings & glutes",1),one("Biceps",1),one("Triceps",1),one("Calves",1),one("Core",1)];return []}
+const SCH_KIND={UA:["upper","Upper body A"],UB:["upper","Upper body B"],LA:["lower","Lower body A"],LB:["lower","Lower body B"],FA:["full","Full body A"],FB:["full","Full body B"],FC:["full","Full body C"],C:["cardio","Cardio"],R:["rest","Rest"]};
+function schDays(){return ((st.settings&&st.settings.sched)||{}).days===3?3:4}
+/* Week template, Monday first. Monday and Saturday always lift; other days shift around holidays. */
+function schWeek(mon){const four=schDays()===4;const tpl=four?["UA","LA","C","UB","C","LB","R"]:["FA","C","FB","C","R","FC","R"];
+  const ds=[...Array(7)].map((_,i)=>addDays(mon,i));const slot=tpl.map((k,i)=>({date:ds[i],k,hol:holidayOn(ds[i]),note:""}));
+  const flex=four?[1,3]:[2];const lostCardio=[];
+  for(const i of flex){const x=slot[i];if(!x.hol)continue;const j=i+1;
+    if(j<5&&!slot[j].hol&&slot[j].k==="C"){slot[j].k=x.k;slot[j].note=`Moved from ${DOWL[parse(x.date).getDay()]} (${x.hol})`;x.k="R";x.note="Holiday: rest";lostCardio.push(1)}
+    else{x.note=`${x.hol}: lifting skipped this week`;x.k="R"}}
+  for(let i=1;i<5;i++){const x=slot[i];if(x.k==="C"&&x.hol){x.k="R";x.note=`${x.hol}: rest`;lostCardio.push(1)}}
+  for(const _ of lostCardio){const sun=slot[6];if(sun.k==="R"&&!sun.hol){sun.k="C";sun.note="Cardio moved here because of a holiday"}else if(four?false:(slot[4].k==="R"&&!slot[4].hol)){slot[4].k="C";slot[4].note="Cardio moved here because of a holiday"}}
+  for(const i of [0,5])if(slot[i].hol)slot[i].note=`${slot[i].hol}: check your gym's holiday hours`;
+  return slot}
+function monOf(d){const x=parse(d);const k=(x.getDay()+6)%7;return addDays(d,-k)}
+function schDay(d){return schWeek(monOf(d))[(parse(d).getDay()+6)%7]}
+function schStatus(d){const L=st.log.filter(e=>e.date===d&&hasWork(e));const lift=L.filter(e=>e.type!=="Cardio").length,car=L.filter(e=>e.type==="Cardio").length;return {lift,car,any:L.length>0}}
+function schStatusHTML(d,x){if(d>today())return "";const S=schStatus(d);if(S.any)return `<span class="schst done">✓ ${S.lift?S.lift+" lift"+(S.lift>1?"s":""):""}${S.lift&&S.car?" + ":""}${S.car?"cardio":""}</span>`;
+  if(d===today())return x.k==="R"?"":`<span class="schst">Today</span>`;return x.k==="R"?"":`<span class="schst miss">Not logged</span>`}
+function schList(x){if(x.k==="R")return [];if(x.k==="C"){const C=schCardio();return [{part:"Cardio",name:C.pick[(parse(x.date).getDate())%C.pick.length],cardio:C.min}]}return schSession(x.k)}
+function schSub(x){if(x.k==="R")return x.note||"Recovery day: an easy walk or stretching is fine.";if(x.k==="C"){const it=schList(x)[0];return `${it.name}, ${it.cardio} min, easy to moderate`}
+  const L=schList(x);return [...new Set(L.map(i=>i.part.replace("Hamstrings & glutes","hams & glutes").toLowerCase()))].join(", ")}
+function renderSchedule(){if(!$("schBody"))return;st.sch=st.sch||{view:"week",date:today()};const S=st.sch;const four=schDays()===4;
+  document.querySelectorAll("[data-schdays]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.schdays)===schDays())));
+  document.querySelectorAll("[data-schv]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.schv===S.view)));
+  const P=(typeof plan==="function")?plan():{goal:"muscle"};const gName=(typeof PLAN_GOALS!=="undefined"&&(PLAN_GOALS.find(x=>x[0]===P.goal)||PLAN_GOALS[0])[1])||"Build muscle";const C=schCardio();
+  const row=(d,k,t)=>`<tr><td><b>${d}</b></td><td><span class="schtype t-${SCH_KIND[k][0]}">${SCH_KIND[k][1]}</span></td><td>${t}</td></tr>`;
+  $("schSummary").innerHTML=`<div class="schsum"><p style="margin:0">${four?"An <b>upper/lower split</b>: each muscle group is trained <b>twice a week</b>, with at least two days before the same muscles work again.":"<b>Full-body</b> workouts: each muscle group is trained <b>two or three times a week</b>."} Sets and reps follow your training goal (<b>${esc(gName)}</b>), and the exercises are the ones you log most for each muscle group.</p>
+    <table>${four?row("Mon","UA","Chest, back, shoulders, arms")+row("Tue","LA","Legs, calves, core")+row("Wed","C",`${C.min} min`)+row("Thu","UB","Chest, back, shoulders, arms")+row("Fri","C",`${C.min} min`)+row("Sat","LB","Legs, calves, core")+row("Sun","R","Full rest")
+      :row("Mon","FA","Whole body")+row("Tue","C",`${C.min} min`)+row("Wed","FB","Whole body")+row("Thu","C",`${C.min} min`)+row("Fri","R","Rest")+row("Sat","FC","Whole body")+row("Sun","R","Full rest")}</table>
+    <p class="muted" style="margin:0;font-size:.8rem">Monday and Saturday always stay as lifting days. When an Ontario statutory holiday lands on another lifting day, that workout moves to the next free day, or is skipped that week if there isn't room. Cardio is easy to moderate: you should be able to talk in short sentences. If something hurts or you feel unwell, rest and check with your doctor.</p></div>`;
+  const T=today();let title="",h="";
+  if(S.view==="day"){const x=schDay(S.date);const K=SCH_KIND[x.k];const L=schList(x);const dd=parse(S.date);
+    title=`${DOWL[dd.getDay()]}, ${MON[dd.getMonth()]} ${dd.getDate()}${S.date===T?" · Today":""}`;
+    h=`<div class="schday"><div><span class="schtype t-${K[0]}">${K[1]}</span>${x.hol?`<span class="hol">${esc(x.hol)}</span>`:""} ${S.date===T&&!schStatus(T).any?"":schStatusHTML(S.date,x)}</div>${x.note&&x.k!=="R"?`<p class="muted" style="margin:0;font-size:.85rem">${esc(x.note)}</p>`:""}`;
+    if(x.k==="R")h+=`<p style="margin:0">${esc(x.note||"Rest day. Muscles grow while you recover, so an easy walk or some stretching is plenty.")}</p>`;
+    else{h+=`<ol>${L.map(i=>`<li><span class="nm">${dotHTML(i.part)}${esc(i.name)}</span><span class="rx">${i.cardio?i.cardio+" min":planSets(i.name)+" × "+esc(defTarget(i.name))}</span></li>`).join("")}</ol>`;
+      if(x.k!=="C")h+=`<p class="muted" style="margin:0;font-size:.8rem">Sets × reps. Start each exercise with a light warm-up set. About ${Math.round(L.reduce((a,i)=>a+planSets(i.name),0)*2.5+10)} minutes.</p>`;
+      if(S.date>=T)h+=`<div class="row"><button class="primary" data-schadd="${S.date}">Add to ${S.date===T?"today's":"this day's"} log</button></div>`}
+    h+=`</div>`}
+  else if(S.view==="week"){const m=monOf(S.date);const W=schWeek(m);title=`Week of ${short(m)} – ${short(addDays(m,6))}`;
+    h=`<div class="schweek">${W.map(x=>{const dd=parse(x.date);const K=SCH_KIND[x.k];return `<button class="schrow t-${K[0]}${x.date===T?" today":""}" data-schgo="${x.date}"><span class="sd"><span>${DOWL[dd.getDay()].slice(0,3)}</span><b>${dd.getDate()}</b></span><span class="sm"><b>${K[1]}${x.hol?`<span class="hol">${esc(x.hol)}</span>`:""}</b><small>${esc(schSub(x))}</small></span>${schStatusHTML(x.date,x)}</button>`}).join("")}</div>`}
+  else{const dd=parse(S.date);const y=dd.getFullYear(),mo=dd.getMonth();title=`${["January","February","March","April","May","June","July","August","September","October","November","December"][mo]} ${y}`;
+    const first=iso(new Date(y,mo,1));let d=monOf(first);const cells=[];for(let i=0;i<42;i++){cells.push(d);d=addDays(d,1);if(i===34&&parse(d).getMonth()!==mo)break}
+    const AB={upper:"Upper",lower:"Lower",full:"Full",cardio:"Cardio",rest:""};
+    h=`<div class="schmonth">${["M","T","W","T","F","S","S"].map(x=>`<span class="dow">${x}</span>`).join("")}${cells.map(c=>{const x=schDay(c);const K=SCH_KIND[x.k];const S2=c<=T?schStatus(c):null;
+      return `<button class="schcell${parse(c).getMonth()!==mo?" out":""}${c===T?" today":""}" data-schgo="${c}" aria-label="${esc(DOWL[parse(c).getDay()]+" "+short(c)+": "+K[1]+(x.hol?", "+x.hol:""))}"><span class="n">${parse(c).getDate()}${S2&&S2.any?' <span class="ck">✓</span>':""}</span>${x.hol?'<span class="hd"></span>':""}${x.k!=="R"?`<span class="bar t-${K[0]}">${AB[K[0]]}</span>`:""}</button>`}).join("")}</div>
+      <p class="muted" style="margin:8px 0 0;font-size:.78rem">Tap a day to see its workout. An orange dot marks a holiday; ✓ means you logged a workout that day.</p>`}
+  $("schTitle").textContent=title;$("schBody").innerHTML=h}
+document.addEventListener("click",async ev=>{
+  const v=ev.target.closest("[data-schv]");if(v){st.sch=st.sch||{date:today()};st.sch.view=v.dataset.schv;renderSchedule();return}
+  const mv=ev.target.closest("[data-schmove]");if(mv){const S=st.sch=st.sch||{view:"week",date:today()};const n=Number(mv.dataset.schmove);
+    if(S.view==="day")S.date=addDays(S.date,n);else if(S.view==="week")S.date=addDays(S.date,7*n);else{const d=parse(S.date);S.date=iso(new Date(d.getFullYear(),d.getMonth()+n,1))}renderSchedule();return}
+  if(ev.target.closest("[data-schtoday]")){st.sch=st.sch||{view:"week"};st.sch.date=today();renderSchedule();return}
+  const g=ev.target.closest("[data-schgo]");if(g){st.sch.date=g.dataset.schgo;st.sch.view="day";renderSchedule();$("schCalPanel").scrollIntoView({behavior:"smooth",block:"start"});return}
+  const dy=ev.target.closest("[data-schdays]");if(dy){if(!canEdit())return;st.settings.sched={days:Number(dy.dataset.schdays)===3?3:4};renderSchedule();await guard(saveSettings,"schStatus","Saved");return}
+  const ad=ev.target.closest("[data-schadd]");if(ad){if(!canEdit())return;const d=ad.dataset.schadd;const x=schDay(d);const L=schList(x);const prev=st.day;st.day=d;let n=0;
+    for(const i of L){if(st.log.some(e=>e.date===d&&e.exercise===i.name))continue;const e=await addExercise(i.part,i.name,i.cardio||undefined);persist(e.id);n++}
+    renderAll();go("log");window.scrollTo({top:0});toast(n?`Added ${n} exercise${n>1?"s":""} to ${d===today()?"today":short(d)}`:"Those exercises are already in that day's log");return}
+});
 /* ---------- PROGRESS: most improved muscle group ---------- */
 function isoMinus(d,n){const x=new Date(d+"T12:00:00");x.setDate(x.getDate()-n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
 function muscleGains(W){const T=today(),S=isoMinus(T,W),R=isoMinus(T,Math.min(30,Math.max(10,Math.round(W/4)))),mid=isoMinus(T,Math.round(W/2)),pre=isoMinus(S,30);
@@ -3069,11 +3198,12 @@ let railRaf=0;window.addEventListener("scroll",()=>{if(railRaf)return;railRaf=re
 function fitBrand(){const h=document.querySelector("header.top .brand");if(!h)return;const W=h.clientWidth;if(!W)return;
   for(const[c,v] of [["b1","--b1fs"],["b2","--b2fs"]]){const els=[...h.querySelectorAll("."+c)];els.forEach(e=>e.style.fontSize="100px");const w=Math.max(...els.map(e=>e.scrollWidth))||1;const el={style:{}};els.forEach(e=>e.style.fontSize="");const fs=Math.max(18,Math.min(c==="b1"?60:96,100*W/w*0.98*(c==="b1"?0.8:1)));h.style.setProperty(v,fs+"px");el.style.fontSize=""}}
 window.addEventListener("resize",fitBrand);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitBrand);setTimeout(fitBrand,0);setTimeout(fitBrand,800);
-function go(v){if(!["log","food","progress","library","profile"].includes(v))v="log";const was=!$("v-"+v).hidden;
+function go(v){if(!["log","food","progress","schedule","library","profile"].includes(v))v="log";const was=!$("v-"+v).hidden;
   for(const a of document.querySelectorAll("nav.tabs a"))a.setAttribute("aria-current",a.dataset.v===v?"page":"false");
   for(const s of document.querySelectorAll("section.view"))s.hidden=s.id!=="v-"+v;
   if(location.hash!=="#"+v)try{history.replaceState(null,"","#"+v)}catch(_){}
   if(v==="library"&&!was)renderLibrary();
+  if(v==="schedule"&&!was){try{renderSchedule()}catch(err){console.error(err)}}
   if(v==="log"&&!was)setTimeout(jumpToOpenEx,120);
   buildRail();
   if((v==="progress"||v==="food")&&!was)setTimeout(()=>{const n=[...$("v-"+v).querySelectorAll(".coachfold .cnew")];st.jumped=st.jumped||new Set();const fresh=n.find(x=>!st.jumped.has(x.dataset.ck+x.dataset.sig));
@@ -3091,7 +3221,7 @@ function migrateBuiltins(){if(st.ro||!ready.settings||!ready.log)return;const B=
 function renderAll(){
   maybeSeed();migrateBuiltins();buildRail();
   $("unitSel").value=unit();
-  renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();renderInOut();renderBodyForm();renderBodyCharts();renderCoachPanel();paintDayNote();
+  renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();renderInOut();renderBodyForm();renderBodyCharts();renderCoachPanel();paintDayNote();try{renderSchedule()}catch(err){console.error(err)}
 }
 function scheduleRender(){const a=document.activeElement;
   if(a&&a.closest&&a.closest("#v-log,#v-food")&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){st.pending=true;return}renderAll()}
@@ -3117,7 +3247,7 @@ async function connect(){
   db.collection("days").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.days))if(pendD[k]>0)m[k]=st.days[k];st.days=m;ready.days=true;scheduleRender()},()=>{});
   db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender()},()=>{});
   db.collection("foods").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.foods))if(pendFd[k]>0)m[k]=st.foods[k];for(const k of Object.keys(pendFd))if(pendFd[k]>0&&!st.foods[k])delete m[k];st.foods=m;scheduleRender()},()=>{});
-  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,waistUnit:d.waistUnit==="cm"?"cm":"in",lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[],plan:(d.plan&&typeof d.plan==="object")?JSON.parse(JSON.stringify(d.plan)):null}}ready.settings=true;scheduleRender()},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,waistUnit:d.waistUnit==="cm"?"cm":"in",lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[],plan:(d.plan&&typeof d.plan==="object")?JSON.parse(JSON.stringify(d.plan)):null,sched:(d.sched&&typeof d.sched==="object")?{days:Number(d.sched.days)===3?3:4}:null}}ready.settings=true;scheduleRender()},()=>{});
 }
 init();connect();loadEx();
 })();
