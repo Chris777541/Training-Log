@@ -2524,7 +2524,11 @@ $("pfSave").onclick=async()=>{
 const MEALS=[["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snack","Snacks"]];
 const GOALS=[["lose2","Lose about 2 lb (0.9 kg) a week",-1000],["lose1","Lose about 1 lb (0.45 kg) a week",-500],["lose05","Lose about ½ lb (0.23 kg) a week",-250],["maintain","Stay at my current weight",0],["gain","Build muscle with a slow gain",250]];
 /* Built-in recipes: "whole" = the entire dish; each portion is a fraction of it. Nutrition from the Canadian Nutrient File 2015 (Health Canada). */
-const RECIPES=[{key:"r-chicken-burger-patties",name:"Homemade Chicken Burger Patties (Toasted)",yield:"6 patties",grams:570,gml:0.95,byPart:true,
+const RECIPES=[{key:"r-pita-pizza-ham",name:"Pita pizza (ham & cheese)",yield:"1 pita pizza",grams:205,gml:1,byPart:true,
+  whole:{k:345,c:47,f:9,p:19.5,fb:2.5,na:1270},
+  parts:[["1 pita pizza",1],["Half a pita pizza",0.5],["2 pita pizzas",2]],
+  note:"Estimated from a photo: one 7-inch Greek-style pita (about 220 calories), about 3 slices of Piller's Black Forest ham, a light sprinkle of shredded cheese (about 15 g) and 3 to 4 tbsp of pizza sauce."},
+ {key:"r-chicken-burger-patties",name:"Homemade Chicken Burger Patties (Toasted)",yield:"6 patties",grams:570,gml:0.95,byPart:true,
   whole:{k:1319,c:52.5,f:77.3,p:104,fb:5.2,na:4050},
   parts:[["1 patty (1/6 of the batch)",1/6],["2 patties",1/3],["1 small patty (1/8)",1/8],["The whole batch",1]],
   note:"500 g lean ground chicken, 1/4 cup onion, 1 Tbsp garlic, 2 Tbsp parsley, 1/2 cup dry breadcrumbs, 1 egg, 1 Tbsp soy sauce, 1 tsp salt, pepper, paprika, oregano, onion powder, 2 Tbsp oil for frying. Patty only: add the bun, cheese, mayo and toppings separately."},
