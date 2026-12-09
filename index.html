@@ -544,6 +544,11 @@ nav.tabs a[data-v="schedule"]{color:#C2189B}nav.tabs a[data-v="schedule"][aria-c
 .schday li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#E2E8F0)}
 .schday li .nm{display:flex;align-items:center;gap:6px;min-width:0}.schday li .rx{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .schsum{display:grid;gap:8px;font-size:.9rem;line-height:1.5}.schsum table{width:100%;border-collapse:collapse;font-size:.85rem;table-layout:fixed}.schsum td{padding:4px 6px;border-bottom:1px solid var(--line,#E2E8F0);white-space:normal;overflow-wrap:anywhere;vertical-align:middle}.schsum td:first-child{width:50px;white-space:nowrap;overflow-wrap:normal}.schsum td:nth-child(2){width:128px}.schsum .schtype{white-space:nowrap}
+.fillbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}.fillbar .fbl{grid-column:1/-1;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#7B2FF7}
+.fbbtn{all:unset;cursor:pointer;display:grid;gap:2px;padding:10px 12px;border-radius:14px;color:#fff;box-shadow:0 6px 16px rgba(60,0,80,.18);min-width:0}
+.fbbtn b{font-size:1rem}.fbbtn small{font-size:.76rem;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbbtn.sch{background:linear-gradient(120deg,#FF2BD6,#7B2FF7 55%,#00C2CB)}.fbbtn.wk{background:linear-gradient(120deg,#2B5BFF,#7B2FF7)}
+.fbbtn[disabled]{opacity:.45;cursor:default;box-shadow:none}
 .lxbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:underline dotted;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
 .lxbtn[aria-expanded="true"]{font-weight:700;text-decoration:none}
 .lxrow td{padding:6px 4px 12px!important;border-top:0!important}
@@ -777,6 +782,7 @@ button.ghost{font-weight:800}
     </div>
 
 
+    <div id="fillBar" class="fillbar"></div>
     <div id="dayBox" style="display:grid;gap:14px"></div>
     <div class="panel" id="addPanel">
       <div><div class="eyebrow">As you go</div><h2>Add an exercise</h2></div>
@@ -1338,7 +1344,11 @@ function renderDay(){
   $("daySum").innerHTML=`<div class="stat"><b>${items.length}</b><span>Exercises</span></div><div class="stat"><b>${sets}</b><span>Working sets</span></div>
     <div class="stat"><b>${fmtW(v)}</b><span>Volume (${unit()})</span></div>${(()=>{const D=st.days[st.day];if(D&&D.closed){const c=dayCalc(st.day,D.minutes);return `<div class="stat"><b>${c.kcal!==null?"≈ "+c.kcal.toLocaleString():"—"}</b><span>Calories burned</span></div>`}return `<div class="stat"><b>${mins||wu}</b><span>${mins?"Cardio minutes":"Warm-up sets done"}</span></div>`})()}`;
   const src=items.length?null:sourceDay(st.day);
-  $("dayBox").innerHTML=items.length?(items.length>1?`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button>`:"Press and hold an exercise's coloured title bar, then drag to reorder."}</div>`:"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Add one below as you go.${src?`<div class="row" style="justify-content:center;margin-top:10px"><button class="primary" data-copy="${esc(src)}">Copy exercises from ${esc(longD(src))}</button></div>`:""}</div>`;
+  {const D=st.days[st.day];const closed=D&&D.closed;let x=null;try{x=schDay(st.day)}catch(_){}const last=sourceDay(st.day);const have=new Set(items.map(e=>e.exercise));
+   const sL=x&&x.k!=="R"?schList(x):[];const sNew=sL.filter(i=>!have.has(i.name)).length;const lNew=last?st.log.filter(e=>e.date===last&&hasWork(e)&&!have.has(e.exercise)).length:0;
+   $("fillBar").hidden=!!closed||st.ro;
+   $("fillBar").innerHTML=`<span class="fbl">Fill this day</span><button class="fbbtn sch" data-fill="sched"${sNew?"":" disabled"}><b>From Schedule</b><small>${x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already added")):"—"}</small></button><button class="fbbtn wk" data-fill="last"${lNew?"":" disabled"}><b>From last week</b><small>${last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already added"):"No workout in the last 4 weeks"}</small></button>`}
+  $("dayBox").innerHTML=items.length?(items.length>1?`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button>`:"Press and hold an exercise's coloured title bar, then drag to reorder."}</div>`:"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`;
   renderFinish();
 }
 /* ---------- DRAG TO REORDER (press and hold an exercise's title bar) ---------- */
@@ -2049,6 +2059,10 @@ $("lAdd").onclick=async()=>{const p=$("lPart").value,n=$("lName").value.trim();i
 $("lMine").addEventListener("click",async ev=>{const b=ev.target.closest("[data-rm]");if(!b)return;const p=b.dataset.rm,n=b.dataset.n;
   if(st.confirm!=="lib:"+p+n){st.confirm="lib:"+p+n;renderMine();return}st.confirm=null;if(!canEdit())return;
   st.settings.custom[p]=(st.settings.custom[p]||[]).filter(x=>x!==n);await guard(saveSettings,"lStatus","Removed");renderAll()});
+$("fillBar").addEventListener("click",async ev=>{const b=ev.target.closest("[data-fill]");if(!b||b.disabled||!canEdit())return;const d=st.day;let n=0;
+  if(b.dataset.fill==="sched"){const x=schDay(d);for(const i of schList(x)){if(st.log.some(e=>e.date===d&&e.exercise===i.name))continue;const e=await addExercise(i.part,i.name,i.cardio||undefined);persist(e.id);n++}
+    markSeeded(d);renderAll();toast(n?`Added ${n} exercise${n>1?"s":""} from your Schedule (${SCH_KIND[x.k][1]})`:"Already added")}
+  else{const src=sourceDay(d);if(!src)return;const list=copyFrom(src,d);markSeeded(d);renderAll();list.forEach(e=>persist(e.id));toast(`Added ${list.length} exercise${list.length===1?"":"s"} from ${longD(src)}`)}});
 /* ---------- SCHEDULE ---------- */
 /* Ontario statutory holidays (plus Easter Monday, often closed or short hours). */
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
