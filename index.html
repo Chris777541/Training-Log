@@ -499,6 +499,14 @@ header.top .brand .b2{display:block;white-space:nowrap;font-size:var(--b2fs,3.2r
 .schnav{display:flex;gap:6px;align-items:center}.schnav .iconbtn{min-width:40px;font-size:1.3rem;line-height:1}
 .schtype{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;color:#fff;background:var(--tc)}
 .t-upper{--tc:linear-gradient(120deg,#2563EB,#C026D3)}.t-lower{--tc:linear-gradient(120deg,#0D9488,#7C3AED)}
+.schchart{overflow-x:auto;margin-inline:-4px}.schchart table{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;min-width:330px}
+.schchart th,.schchart td{padding:0;text-align:center;font-size:.78rem}.schchart thead th{vertical-align:bottom}
+.schchart .rl{text-align:left;width:60px;font-weight:800;font-size:.72rem;white-space:nowrap;overflow:hidden;text-transform:none!important;letter-spacing:0!important;padding-left:2px}.schchart thead th.tot{text-transform:none;letter-spacing:0;font-size:.68rem}.schchart .rl .dot{width:9px;height:9px;margin-right:4px}
+.schchart td{height:30px;border-radius:7px;background:rgba(255,255,255,.55)}.schchart td.today,.schchart th.today .schch{box-shadow:0 0 0 2px #FF2BD6 inset;border-radius:7px}
+.schch{all:unset;cursor:pointer;display:grid;justify-items:center;gap:1px;padding:4px 0;width:100%;position:relative}.schch span{font-size:.66rem;font-weight:800;color:var(--muted,#64748B)}.schch b{font-size:.9rem}
+.schch i{display:block;width:70%;height:6px;border-radius:4px;background:var(--tc)}.schch .hd{position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;background:#F59E0B}
+.pip{display:grid;place-items:center;height:26px;margin:2px;border-radius:6px;font-weight:800;color:#fff;background:color-mix(in srgb,var(--pc) calc(var(--a)*100%),#CBD5E1);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.schchart .tot{width:62px;text-align:right;padding-right:4px;font-size:.74rem}.schchart td.tot{background:transparent}.schchart .tot small{display:block;color:var(--muted,#64748B);font-size:.66rem}
 .schmodes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.schml{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7B2FF7;min-width:112px}
 .t-back{--tc:linear-gradient(120deg,#2563EB,#06B6D4)}.t-chest{--tc:linear-gradient(120deg,#E11D48,#F97316)}.t-shoulders{--tc:linear-gradient(120deg,#F59E0B,#EAB308)}.t-legs{--tc:linear-gradient(120deg,#7C3AED,#C026D3)}.t-cardio{--tc:linear-gradient(120deg,#059669,#14B8A6)}.t-rest{--tc:linear-gradient(120deg,#64748B,#94A3B8)}
 #v-schedule{position:relative;margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:14px max(16px,env(safe-area-inset-left,0px)) 24px;border-radius:22px;
@@ -1009,9 +1017,9 @@ button.ghost{font-weight:800}
       <div id="plOut" style="display:grid;gap:12px"></div>
     </div>
     <div class="panel">
-      <div><div class="eyebrow">Workout defaults</div><h2>Repeat last week</h2></div>
-      <label class="toggle"><input type="checkbox" id="autoRep"><span>Start each day with the exercises from the same day last week</span></label>
-      <p class="muted" style="margin:0;font-size:.82rem">When you open the Log on a new day, it adds the exercises you did on that weekday last week, with the same rep goals and no sets yet. If you missed last week, it looks back up to four weeks. Remove or add exercises as usual.</p>
+      <div><div class="eyebrow">Workout defaults</div><h2>Pre-fill the Log</h2></div>
+      <label class="toggle"><input type="checkbox" id="autoRep"><span>Start each day with that day's workout from your Schedule</span></label>
+      <p class="muted" style="margin:0;font-size:.82rem">When you open the Log on a new day, it adds the exercises your Schedule plans for that day (whichever plan you've picked), with their sets and rep goals and no sets logged yet. Rest days start empty. Remove or add exercises as usual.</p>
       <div class="status" id="autoStatus"></div>
     </div>
     <div class="panel">
@@ -1031,7 +1039,7 @@ button.ghost{font-weight:800}
     </div>
     <div class="panel" id="schCalPanel">
       <div class="schbar">
-        <div class="chips" role="group" aria-label="Calendar view"><button class="chip" data-schv="day">Day</button><button class="chip" data-schv="week">Week</button><button class="chip" data-schv="month">Month</button></div>
+        <div class="chips" role="group" aria-label="Calendar view"><button class="chip" data-schv="chart">Chart</button><button class="chip" data-schv="day">Day</button><button class="chip" data-schv="week">Week</button><button class="chip" data-schv="month">Month</button></div>
         <div class="schnav"><button class="iconbtn" data-schmove="-1" aria-label="Previous">‹</button><button class="ghost" data-schtoday>Today</button><button class="iconbtn" data-schmove="1" aria-label="Next">›</button></div>
       </div>
       <h2 id="schTitle" style="margin:0"></h2>
@@ -1594,7 +1602,15 @@ function markSeeded(d){st.days[d]=Object.assign({},st.days[d]||{},{seeded:true})
 function maybeSeed(){
   if(!(ready.log&&ready.days&&ready.settings)||st.ro)return;const d=today();
   if(st.day!==d||st.settings.autoRepeat===false)return;const D=st.days[d];if(D&&D.seeded)return;
-  if(st.log.some(e=>e.date===d))return;const src=sourceDay(d);if(!src)return;
+  if(st.log.some(e=>e.date===d))return;
+  let x=null;try{x=schDay(d)}catch(_){}
+  if(x){markSeeded(d);if(x.k==="R")return;const L=schList(x);const made=[];
+    for(const i of L){const e={id:uid(),date:d,type:i.part==="Cardio"?"Cardio":"Lifting",part:i.part,exercise:i.name,ts:Date.now()+made.length,notes:""};
+      if(e.type==="Cardio"){const lf=lastFor(i.name,null)||{};e.minutes=i.cardio||lf.minutes||30;e.distance=0;if(lf.intensity)e.intensity=lf.intensity}
+      else{e.target=defTarget(i.name);e.setGoal=planSets(i.name);e.unit=unit();e.setList=[];e.warmups=[];e.sets=0;e.reps=0;e.weight=0}
+      st.log.push(e);made.push(e)}
+    made.forEach(e=>persist(e.id));if(made.length)setTimeout(()=>toast(`Today's ${SCH_KIND[x.k][1].toLowerCase()} workout from your Schedule is ready`),300);return}
+  const src=sourceDay(d);if(!src)return;
   const list=copyFrom(src,d);markSeeded(d);list.forEach(e=>persist(e.id));
   if(list.length)setTimeout(()=>toast(`Started with ${list.length} exercise${list.length===1?"":"s"} from ${longD(src)}`),300);
 }
@@ -2088,7 +2104,7 @@ function schSub(x){if(x.k==="R")return x.note||"Recovery day: an easy walk or st
   return schList(x).map(i=>i.name).join(", ")}
 async function schSaveCustom(kind,list){if(!canEdit())return;const c=st.settings.sched=st.settings.sched||{mode:"split",custom:{}};c.custom=c.custom||{};if(list)c.custom[kind]=list.map(x=>({part:x.part,name:x.name}));else delete c.custom[kind];
   renderSchedule();await guard(saveSettings,"schEdStatus","Saved")}
-function renderSchedule(){if(!$("schBody"))return;st.sch=st.sch||{view:"week",date:today()};const S=st.sch;const four=schDays()===4;
+function renderSchedule(){if(!$("schBody"))return;st.sch=st.sch||{view:"chart",date:today()};const S=st.sch;const four=schDays()===4;
   const MODE=schCfg().mode;const UL=MODE==="ul4"||MODE==="ul3";document.querySelectorAll("[data-schmode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.schmode===MODE)));
   document.querySelectorAll("[data-schv]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.schv===S.view)));
   const P=(typeof plan==="function")?plan():{goal:"muscle"};const gName=(typeof PLAN_GOALS!=="undefined"&&(PLAN_GOALS.find(x=>x[0]===P.goal)||PLAN_GOALS[0])[1])||"Build muscle";const C=schCardio();
@@ -2103,7 +2119,15 @@ function renderSchedule(){if(!$("schBody"))return;st.sch=st.sch||{view:"week",da
       :row("Mon","BB","")+row("Tue","C",`${C.min} min`)+row("Wed","CT","")+row("Thu","C",`${C.min} min`)+row("Fri","R","Rest")+row("Sat","SL","")+row("Sun","R","Full rest")}</table>
     <p class="muted" style="margin:0;font-size:.8rem">Open any workout day to change, add or remove its exercises; your changes apply to that workout every week. Monday and Saturday always stay as lifting days. When an Ontario statutory holiday lands on another lifting day, that workout moves to the next free day, or is skipped that week if there isn't room. Cardio is easy to moderate: you should be able to talk in short sentences. If something hurts or you feel unwell, rest and check with your doctor.</p></div>`;
   const T=today();let title="",h="";
-  if(S.view==="day"){const x=schDay(S.date);const K=SCH_KIND[x.k];const L=schList(x);const dd=parse(S.date);const lift=x.k!=="R"&&x.k!=="C";
+  if(S.view==="chart"){const m=monOf(S.date);const W=schWeek(m);title=`Week of ${short(m)} – ${short(addDays(m,6))}`;
+    const ROWS=["Chest","Back","Shoulders","Biceps","Triceps","Quads","Hamstrings & glutes","Calves","Core","Cardio"];
+    const cell=(x,part)=>{const L=schList(x).filter(i=>i.part===part);if(!L.length)return 0;return part==="Cardio"?L.reduce((a,i)=>a+i.cardio,0):L.reduce((a,i)=>a+planSets(i.name),0)};
+    const M=ROWS.map(r=>W.map(x=>cell(x,r)));const mx=Math.max(1,...M.slice(0,9).flat());
+    h=`<div class="schchart"><table><colgroup><col style="width:64px"><col span="7"><col style="width:66px"></colgroup><thead><tr><th></th>${W.map(x=>{const dd=parse(x.date);const K=SCH_KIND[x.k];return `<th class="${x.date===T?"today":""}"><button class="schch" data-schgo="${x.date}"><span>${DOWL[dd.getDay()].slice(0,1)}</span><b>${dd.getDate()}</b><i class="t-${K[0]}" title="${esc(K[1])}"></i>${x.hol?'<em class="hd"></em>':""}</button></th>`}).join("")}<th class="tot">Week</th></tr></thead>
+      <tbody>${ROWS.map((r,ri)=>{const v=M[ri];const days=v.filter(Boolean).length;const tot=v.reduce((a,b)=>a+b,0);const card=r==="Cardio";
+        return `<tr><th class="rl" title="${esc(r)}">${esc({"Shoulders":"Shoulder","Hamstrings & glutes":"Hams"}[r]||r)}</th>${v.map((n,di)=>`<td class="${W[di].date===T?"today":""}">${n?`<span class="pip" style="--pc:var(${PARTCOLOR[r]||"--p-full"});--a:${card?1:Math.max(.35,n/mx)}">${n}${card?"′":""}</span>`:""}</td>`).join("")}<td class="tot"><b>${card?tot+" min":tot+" sets"}</b><small>${days}× a week</small></td></tr>`}).join("")}</tbody></table></div>
+      <p class="muted" style="margin:8px 0 0;font-size:.78rem">Numbers are working sets for each muscle group (minutes for cardio). Darker means more sets. Many people build muscle well on about 10–20 hard sets per muscle group each week; if a row is well below that, you can add an exercise for it on one of its days. Tap a day to see or change its workout.</p>`}
+  else if(S.view==="day"){const x=schDay(S.date);const K=SCH_KIND[x.k];const L=schList(x);const dd=parse(S.date);const lift=x.k!=="R"&&x.k!=="C";
     title=`${DOWL[dd.getDay()]}, ${MON[dd.getMonth()]} ${dd.getDate()}${S.date===T?" · Today":""}`;
     h=`<div class="schday"><div><span class="schtype t-${K[0]}">${K[1]}</span>${x.hol?`<span class="hol">${esc(x.hol)}</span>`:""} ${S.date===T&&!schStatus(T).any?"":schStatusHTML(S.date,x)}</div>${x.note&&x.k!=="R"?`<p class="muted" style="margin:0;font-size:.85rem">${esc(x.note)}</p>`:""}`;
     if(x.k==="R")h+=`<p style="margin:0">${esc(x.note||"Rest day. Muscles grow while you recover, so an easy walk or some stretching is plenty.")}</p>`;
@@ -2129,8 +2153,8 @@ document.addEventListener("change",ev=>{const t=ev.target;if(!t.closest||!t.clos
 document.addEventListener("click",async ev=>{
   const v=ev.target.closest("[data-schv]");if(v){st.sch=st.sch||{date:today()};st.sch.view=v.dataset.schv;renderSchedule();return}
   const mv=ev.target.closest("[data-schmove]");if(mv){const S=st.sch=st.sch||{view:"week",date:today()};const n=Number(mv.dataset.schmove);
-    if(S.view==="day")S.date=addDays(S.date,n);else if(S.view==="week")S.date=addDays(S.date,7*n);else{const d=parse(S.date);S.date=iso(new Date(d.getFullYear(),d.getMonth()+n,1))}renderSchedule();return}
-  if(ev.target.closest("[data-schtoday]")){st.sch=st.sch||{view:"week"};st.sch.date=today();renderSchedule();return}
+    if(S.view==="day")S.date=addDays(S.date,n);else if(S.view==="week"||S.view==="chart")S.date=addDays(S.date,7*n);else{const d=parse(S.date);S.date=iso(new Date(d.getFullYear(),d.getMonth()+n,1))}renderSchedule();return}
+  if(ev.target.closest("[data-schtoday]")){st.sch=st.sch||{view:"chart"};st.sch.date=today();renderSchedule();return}
   const g=ev.target.closest("[data-schgo]");if(g){st.sch.date=g.dataset.schgo;st.sch.view="day";renderSchedule();$("schCalPanel").scrollIntoView({behavior:"smooth",block:"start"});return}
   const md=ev.target.closest("[data-schmode]");if(md){if(!canEdit())return;const c=st.settings.sched=st.settings.sched||{custom:{}};c.mode=["combo","ul4","ul3"].includes(md.dataset.schmode)?md.dataset.schmode:"split";c.custom=c.custom||{};renderSchedule();await guard(saveSettings,"schStatus","Saved");return}
   const rm=ev.target.closest("[data-schrm]");if(rm){const x=schDay(st.sch.date);const L=schSession(x.k);if(L.length<=1){setStatus("schEdStatus","Keep at least one exercise.",true);return}L.splice(Number(rm.dataset.schrm),1);schSaveCustom(x.k,L);return}
@@ -3217,7 +3241,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=D
 /* Side index: binder-style tabs down the right edge, one per section heading of the open page. */
 const RAILSHORT={"Most improved muscle":"Improved","Add an exercise":"Add","Hard sets per body part":"Sets","How much you should eat":"Target","What did you eat?":"Add food","What to do next":"Coach","How you're eating":"Food coach",
   "Weekly lifting volume":"Volume","Workouts per week":"Workouts","Waist size over time":"Waist","Weight over time":"Weight","Burned vs eaten":"In vs out","Download your log":"Download",
-  "Your progress":"Glance","Day, week and month":"Totals","Find an exercise":"Find","Add your own exercise":"Add own","Repeat last week":"Repeat","Your daily calories":"Daily cal","Protein, carbs, fat, fibre & sodium":"Macros",
+  "Your progress":"Glance","Day, week and month":"Totals","Find an exercise":"Find","Add your own exercise":"Add own","Pre-fill the Log":"Pre-fill","Your daily calories":"Daily cal","Protein, carbs, fat, fibre & sodium":"Macros",
   "Today's food":"Today","Your calories":"Calories","Cardio minutes":"Cardio min","Calories burned":"Burned","Lift progress":"Lifts","Health data":"Health","Daily activity":"Activity",
   "Finish workout":"Finish","Weight and waist":"Body","Your profile":"Profile","Workout complete":"Finish"};
 function railTop(){let b=0;for(const el of [document.querySelector("nav.tabs"),$("timerbar")]){if(!el)continue;const r=el.getBoundingClientRect();if(r.height>0&&r.top<120&&r.bottom>b&&getComputedStyle(el).position!=="static")b=r.bottom}return b+8}
