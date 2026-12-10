@@ -2835,7 +2835,7 @@ function gPerMl(){const r=st.fsel;if(r&&r.gml)return r.gml;const sg=nn($("fSg").
 function fUnits(extra){const sg=nn($("fSg").value);const serv=$("fServ").value.trim();const r=st.fsel;const u=[];
   if(r){const d=gPerMl();const isG=/^[\d.]+\s?g$/.test(serv);
     if(!r.recipe&&serv&&!isG&&!servMl(serv))u.push({v:"s",label:serv,short:serv,f:1});
-    if(r.m&&(!r.recipe||r.recipe.byPart)&&sg)r.m.forEach(([dd,g],i)=>{const lab=tidyM(dd);if(lab.toLowerCase()===serv.toLowerCase()||/^[\d.]+\s?g$/.test(lab)||servMl(lab)||Math.abs(g-sg)<0.5)return;u.push({v:"m"+i,label:`${lab}`,short:lab,f:g/sg})});
+    if(r.m&&(!r.recipe||r.recipe.byPart)&&sg)r.m.forEach(([dd,g],i)=>{const lab=tidyM(dd);if(lab.toLowerCase()===serv.toLowerCase()||/^[\d.]+\s?g$/.test(lab)||(servMl(lab)&&!(r.recipe&&r.recipe.byPart))||Math.abs(g-sg)<0.5)return;u.push({v:"m"+i,label:`${lab}`,short:lab,f:g/sg})});
     if(sg)u.push({v:"g",label:"grams (g)",short:"g",f:1/sg});
     if(sg&&d)u.push({v:"cup",label:"cups",short:"cup",f:250*d/sg},{v:"tbsp",label:"tablespoons",short:"tbsp",f:15*d/sg},{v:"L",label:"litres",short:"L",f:1000*d/sg});
     if(!u.length)u.push({v:"s",label:serv||"serving",short:serv||"serving",f:1})}
