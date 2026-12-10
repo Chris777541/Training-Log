@@ -549,6 +549,9 @@ nav.tabs a[data-v="schedule"]{color:#C2189B}nav.tabs a[data-v="schedule"][aria-c
 .fbbtn b{font-size:1rem}.fbbtn small{font-size:.76rem;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fbbtn.sch{background:linear-gradient(120deg,#FF2BD6,#7B2FF7 55%,#00C2CB)}.fbbtn.wk{background:linear-gradient(120deg,#2B5BFF,#7B2FF7)}
 .fbbtn[disabled]{opacity:.45;cursor:default;box-shadow:none}
+.fsrow.hasph{grid-template-columns:1fr auto auto}.phbtn{all:unset;cursor:pointer;font-size:1.15rem;padding:6px 8px;border-radius:8px}.phbtn[aria-expanded="true"]{background:color-mix(in srgb,#FF2BD6 18%,transparent)}
+.fphoto{display:grid;gap:4px;padding:6px 4px 10px}.fpstrip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}.fpstrip img{flex:0 0 auto;max-height:240px;max-width:85%;object-fit:contain;border-radius:10px;border:1px solid var(--line,#E2E8F0);scroll-snap-align:start;background:#fff}
+.fphoto small{font-size:.76rem}
 .lxbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:underline dotted;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
 .lxbtn[aria-expanded="true"]{font-weight:700;text-decoration:none}
 .lxrow td{padding:6px 4px 12px!important;border-top:0!important}
@@ -2063,6 +2066,16 @@ $("fillBar").addEventListener("click",async ev=>{const b=ev.target.closest("[dat
   if(b.dataset.fill==="sched"){const x=schDay(d);for(const i of schList(x)){if(st.log.some(e=>e.date===d&&e.exercise===i.name))continue;const e=await addExercise(i.part,i.name,i.cardio||undefined);persist(e.id);n++}
     markSeeded(d);renderAll();toast(n?`Added ${n} exercise${n>1?"s":""} from your Schedule (${SCH_KIND[x.k][1]})`:"Already added")}
   else{const src=sourceDay(d);if(!src)return;const list=copyFrom(src,d);markSeeded(d);renderAll();list.forEach(e=>persist(e.id));toast(`Added ${list.length} exercise${list.length===1?"":"s"} from ${longD(src)}`)}});
+/* ---------- FOOD PHOTOS ---------- */
+const FOODIMG={"l-dempsters-protein-bagel":1,"l-marble-cheese":1,"l-pillers-black-forest-ham":1,"l-pc-hummus":1,"l-pork-snack-stick":2,"l-cottage-cheese-1":1,"l-oikos-greek-0":1,"l-uf-protein-milk":1,"l-basse-trail-mix":2,"l-basse-pumpkin-seeds":1,"l-kraft-peanut-butter":1,"l-ace-sourdough":1,"l-fibre-cereal":1,"l-quaker-granola":1,"l-knorr-sidekicks":1,"l-giuseppe-pizza":1,"l-walmart-beef-burger":1,"l-el-monterey-taquitos":1,"l-erie-breaded-chicken":1,"l-erie-chicken-fries":1,"l-pizza-snacks":1,"l-pc-bm-chicken-breast":1,"l-walmart-dinner-buns":1,"l-nbp-isowhey":1,"l-casa-mendosa-tortilla":1,"l-chipotle-sauce":1,"l-breakfast-egg-wrap":1,"l-pc-tomato-sauce":1,"l-sealtest-skim-milk":1,"l-neilson-choc-milk":1,"l-pc-flour-tortilla":1,"l-greek-pork-strips":2,"l-uf-protein-milk-0":1,"l-yfm-spring-mix":1,"l-unico-lentils":1,"l-greek-dressing-feta":1,"l-noname-flaked-tuna":1,"l-sweet-relish":1,"l-metamucil-orange":1,"l-sparkling-protein-water":1,"l-pc-bm-buffalo-cottage-dip":2,"l-pc-roasted-red-pepper-dip":2,"l-revolution-high-whey":2,"l-pc-protein-tortilla":2,"l-lindt-lindor-assorted":2,"l-orville-buttery-popcorn":2,"l-el-monterey-sw-chicken-taquitos":2,"l-lays-scalloped-potatoes":2,"l-christie-crispers-all-dressed":2,"l-pc-tzatziki":2,"l-hard-boiled-egg":1,"l-shredded-chicken":1,"l-fv-ube-pandesal":1,"r-chicken-casserole":1,"r-chicken-burger-patties":1,"r-pita-pizza-ham":1,"r-chicken-peas-lentils":1};
+function fpKey(id){const k=String(id||"").replace(/^[lr]:/,"");return FOODIMG[k]?k:null}
+function fpKeyByName(n){const L=LABEL_FOODS.find(x=>x.name===n);if(L&&FOODIMG[L.key])return L.key;const nl=String(n||"").toLowerCase();const R=RECIPES.find(x=>nl.startsWith(x.name.toLowerCase()));return R&&FOODIMG[R.key]?R.key:null}
+document.addEventListener("pointerdown",ev=>{if(ev.target.closest&&ev.target.closest("[data-fphoto]"))ev.preventDefault()},true);
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-fphoto]");if(!b)return;ev.preventDefault();ev.stopPropagation();const k=b.dataset.fphoto;const host=b.closest(".fsrow,.fitem");if(!host)return;
+  const nx=host.nextElementSibling;if(nx&&nx.classList.contains("fphoto")){nx.remove();b.setAttribute("aria-expanded","false");return}
+  const n=FOODIMG[k]||0;const d=document.createElement("div");d.className="fphoto";
+  d.innerHTML=`<div class="fpstrip">${[...Array(n)].map((_,i)=>`<img src="foodimg/${k}-${i+1}.jpg" alt="Your photo ${i+1} of ${n}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'muted',textContent:'This photo could not load.'}))">`).join("")}</div><small class="muted">${n>1?"Swipe for the other photo. ":""}Tap 📷 again to hide.</small>`;
+  host.after(d);b.setAttribute("aria-expanded","true")},true);
 /* ---------- SCHEDULE ---------- */
 /* Ontario statutory holidays (plus Easter Monday, often closed or short hours). */
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
@@ -2722,7 +2735,7 @@ function renderFoodMeals(){
     h+=`<section class="fmeal m-${k}" aria-label="${l}"><div class="fmhead"><b>${l}</b><span>${its.length?fmtK(sub)+" calories":"Nothing yet"}</span><button class="ghost sm" data-fmeal="${k}">+ Add</button></div>`;
     for(const i of its){const q=Number(i.qty)||1;const hasA=i.aq!=null&&i.uf;const aq=hasA?i.aq:q;const unitL=hasA?(i.au==="g"?"g":i.au==="oz"?"oz":"× "+(i.as||"serving")):"× "+(i.serv||"serving");
       const sub2=[esc(hasA?amtTxt(i.aq,i.au,i.as||"serving"):(q===1?(i.serv||""):amtTxt(q,"s",i.serv||"serving"))),esc(macroTxt(i,q))].filter(Boolean).join(" · ");
-      const ed=st.fedit&&st.fedit.id===i.id;h+=`<div class="fitem${ed?" editing":""}" data-fid="${esc(i.id)}"><div><b>${esc(i.name)}</b>${sub2?`<small>${sub2}</small>`:""}<span class="fact"><button class="linkbtn" data-fed="1">${ed?"Editing…":"Edit"}</button><button class="linkbtn danger" data-frm="1" aria-label="Remove ${esc(i.name)}">${st.confirm==="f:"+i.id?"Tap again to remove":"Remove"}</button></span></div><label class="fqty"><input type="number" inputmode="decimal" step="any" min="0" value="${r2(aq)}" data-fq="1" aria-label="Amount of ${esc(i.name)}">${/^[gz]$|^oz$/.test(unitL)?esc(unitL):""}</label><span class="fikcal">${fmtK(itemK(i))}</span></div>`}
+      const ed=st.fedit&&st.fedit.id===i.id;h+=`<div class="fitem${ed?" editing":""}" data-fid="${esc(i.id)}"><div><b>${esc(i.name)}</b>${sub2?`<small>${sub2}</small>`:""}<span class="fact"><button class="linkbtn" data-fed="1">${ed?"Editing…":"Edit"}</button>${(()=>{const pk=fpKeyByName(i.name);return pk?`<button class="linkbtn" data-fphoto="${esc(pk)}" aria-expanded="false">📷 Photo</button>`:""})()}<button class="linkbtn danger" data-frm="1" aria-label="Remove ${esc(i.name)}">${st.confirm==="f:"+i.id?"Tap again to remove":"Remove"}</button></span></div><label class="fqty"><input type="number" inputmode="decimal" step="any" min="0" value="${r2(aq)}" data-fq="1" aria-label="Amount of ${esc(i.name)}">${/^[gz]$|^oz$/.test(unitL)?esc(unitL):""}</label><span class="fikcal">${fmtK(itemK(i))}</span></div>`}
     h+=`</section>`}
   $("fdMeals").innerHTML=h;
 }
@@ -2752,7 +2765,7 @@ function renderFoodQuick(){
 }
 function renderSavedList(){const L=$("fSavedL");if(!L)return;const q=($("fSavedQ").value||"").trim().toLowerCase();const w=q.split(/\s+/).filter(Boolean);
   if(!CHAINS)loadChains();
-  const row=e=>`<div class="fsrow"><button data-spick="${esc(e.id)}"><span>${esc(e.name)}</span><small>${esc(e.sub)}</small></button><button class="linkbtn danger" data-sdel="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${st.confirm==="sd:"+e.id?"Tap again":"Delete"}</button></div>`;
+  const row=e=>{const pk=fpKey(e.id);return `<div class="fsrow${pk?" hasph":""}"><button data-spick="${esc(e.id)}"><span>${esc(e.name)}</span><small>${esc(e.sub)}</small></button>${pk?`<button class="phbtn" data-fphoto="${esc(pk)}" aria-expanded="false" aria-label="Show photo of ${esc(e.name)}">📷</button>`:""}<button class="linkbtn danger" data-sdel="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${st.confirm==="sd:"+e.id?"Tap again":"Delete"}</button></div>`};
   const items=savedEntries().filter(e=>w.every(x=>e.name.toLowerCase().includes(x)));let h="",g="";
   for(const e of items){if(e.grp!==g){g=e.grp;h+=`<div class="fsrc">${g}</div>`}h+=row(e)}
   let n=items.length;
