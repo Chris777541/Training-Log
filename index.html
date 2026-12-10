@@ -2524,7 +2524,11 @@ $("pfSave").onclick=async()=>{
 const MEALS=[["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snack","Snacks"]];
 const GOALS=[["lose2","Lose about 2 lb (0.9 kg) a week",-1000],["lose1","Lose about 1 lb (0.45 kg) a week",-500],["lose05","Lose about ½ lb (0.23 kg) a week",-250],["maintain","Stay at my current weight",0],["gain","Build muscle with a slow gain",250]];
 /* Built-in recipes: "whole" = the entire dish; each portion is a fraction of it. Nutrition from the Canadian Nutrient File 2015 (Health Canada). */
-const RECIPES=[{key:"r-pita-pizza-ham",name:"Pita pizza (ham & cheese)",yield:"1 pita pizza",grams:205,gml:1,byPart:true,
+const RECIPES=[{key:"r-chicken-peas-lentils",name:"Chicken, peas & lentils bowl",yield:"1 bowl",grams:355,gml:1,byPart:true,
+  whole:{k:416,c:44.7,f:10.6,p:36.3,fb:11.3,na:950},
+  parts:[["1 bowl (as in the photo)",1],["Half a bowl",0.5],["1½ bowls",1.5]],
+  note:"Estimated from a photo: about 3/4 cup green peas, 1/2 cup canned lentils (Unico), 1/2 cup shredded rotisserie chicken, plus onion, a soy-style sauce and about 1 tsp of oil."},
+ {key:"r-pita-pizza-ham",name:"Pita pizza (ham & cheese)",yield:"1 pita pizza",grams:205,gml:1,byPart:true,
   whole:{k:345,c:47,f:9,p:19.5,fb:2.5,na:1270},
   parts:[["1 pita pizza",1],["Half a pita pizza",0.5],["2 pita pizzas",2]],
   note:"Estimated from a photo: one 7-inch Greek-style pita (about 220 calories), about 3 slices of Piller's Black Forest ham, a light sprinkle of shredded cheese (about 15 g) and 3 to 4 tbsp of pizza sauce."},
