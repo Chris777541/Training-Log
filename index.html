@@ -650,7 +650,7 @@ nav.tabs a[data-v="food"]{color:#9A6B00}nav.tabs a[data-v="food"][aria-current="
 .fmhead b{font-family:var(--display);font-size:1.2rem;text-transform:uppercase;letter-spacing:.04em}
 .fmhead span{flex:1;color:var(--muted);font-size:.85rem}
 button.sm{padding:6px 10px;font-size:.85rem}
-.fitem{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.fitem{display:grid;grid-template-columns:minmax(0,1fr) 54px 44px 62px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .fitem>div{min-width:0}.fitem b{display:block;font-weight:600;overflow-wrap:anywhere}.fitem small{color:var(--muted);font-size:.78rem}
 .fqty{display:flex;align-items:center;gap:4px;font-size:.8rem;color:var(--muted)}.fqty input{width:64px;padding:6px}
 .famt{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
@@ -659,7 +659,13 @@ button.sm{padding:6px 10px;font-size:.85rem}
 .fshownum{display:none;justify-self:start;font-size:.85rem}#fdForm.picked .fshownum{display:inline}
 .ftgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.ftgrid div{background:var(--surface);border-radius:10px;padding:8px 4px;display:grid;justify-items:center;gap:2px}
 .ftgrid b{font-family:var(--display);font-size:1.5rem;line-height:1;font-variant-numeric:tabular-nums}.ftgrid b small{font-size:.8rem;font-weight:600;margin-left:1px}.ftgrid span{font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
-.fikcal{font-family:var(--display);font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
+.fikcal,.fipro{display:grid;justify-items:end;line-height:1.05;font-variant-numeric:tabular-nums;text-align:right}
+.fikcal b{font-family:var(--display);font-weight:700;font-size:1.15rem}
+.fipro b{font-family:var(--display);font-weight:900;font-size:1.08rem;color:var(--mac-p,#2563EB);white-space:nowrap}.fitem .fqty{min-width:0}.fitem .fqty input{width:100%;min-width:0;box-sizing:border-box}
+.fikcal small,.fipro small{font-size:.66rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.fipro{padding:3px 6px;border-radius:8px;background:color-mix(in srgb,var(--mac-p,#2563EB) 10%,transparent)}
+.fcolh{display:grid;grid-template-columns:minmax(0,1fr) 54px 44px 62px;gap:6px;padding:6px 0 0;font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.fcolh span:nth-child(n+2){text-align:right}.fcolh span:nth-child(2){text-align:center}.fcolh span:nth-child(4){color:var(--mac-p,#2563EB);padding-right:6px}
+.fmhead .mhp{color:var(--mac-p,#2563EB);font-weight:800}
 .fchart svg{width:100%;height:auto;display:block}
 .fact{display:flex;gap:16px;margin-top:3px}.fact .linkbtn{font-size:.85rem;padding:2px 0}.linkbtn.danger{color:var(--over)}
 .fitem.editing{background:color-mix(in srgb,var(--mcol) 18%,transparent);border-radius:8px;padding-inline:6px}
@@ -2737,14 +2743,14 @@ function renderFoodSum(){
     <div class="maclist"><div><span><i class="sw" style="background:var(--mac-c)"></i>Carbs</span><b>${g1(x.c)} g</b><small>${pc(kc)}% of calories</small></div><div><span><i class="sw" style="background:var(--mac-f)"></i>Fat</span><b>${g1(x.f)} g</b><small>${pc(kf)}% of calories</small></div><div><span><i class="sw" style="background:var(--mac-p)"></i>Protein</span><b>${g1(x.p)} g</b><small>${T?`Aim for ${T.pLo}–${T.pHi} g`:`${pc(kp)}% of calories`}</small></div></div>`;
   $("fdSum").innerHTML=h;
 }
-function macroTxt(i,q){q=q||1;const parts=[];if(+i.c)parts.push("C "+g1(i.c*q));if(+i.f)parts.push("F "+g1(i.f*q));if(+i.p)parts.push("P "+g1(i.p*q));return parts.length?parts.join(" · ")+" g":""}
+function macroTxt(i,q,noP){q=q||1;const parts=[];if(+i.c)parts.push("C "+g1(i.c*q));if(+i.f)parts.push("F "+g1(i.f*q));if(+i.p&&!noP)parts.push("P "+g1(i.p*q));return parts.length?parts.join(" · ")+" g":""}
 function renderFoodMeals(){
   const items=fdItems(st.fday);let h="";
-  for(const[k,l] of MEALS){const its=items.filter(i=>i.meal===k);const sub=its.reduce((a,i)=>a+itemK(i),0);
-    h+=`<section class="fmeal m-${k}" aria-label="${l}"><div class="fmhead"><b>${l}</b><span>${its.length?fmtK(sub)+" calories":"Nothing yet"}</span><button class="ghost sm" data-fmeal="${k}">+ Add</button></div>`;
+  for(const[k,l] of MEALS){const its=items.filter(i=>i.meal===k);const sub=its.reduce((a,i)=>a+itemK(i),0);const subP=its.reduce((a,i)=>a+(+i.p||0)*(Number(i.qty)||1),0);
+    h+=`<section class="fmeal m-${k}" aria-label="${l}"><div class="fmhead"><b>${l}</b><span>${its.length?`${fmtK(sub)} cal · <span class="mhp">${g1(subP)} g protein</span>`:"Nothing yet"}</span><button class="ghost sm" data-fmeal="${k}">+ Add</button></div>${its.length?`<div class="fcolh" aria-hidden="true"><span>Food</span><span>Amount</span><span>Cal</span><span>Protein</span></div>`:""}`;
     for(const i of its){const q=Number(i.qty)||1;const hasA=i.aq!=null&&i.uf;const aq=hasA?i.aq:q;const unitL=hasA?(i.au==="g"?"g":i.au==="oz"?"oz":"× "+(i.as||"serving")):"× "+(i.serv||"serving");
-      const sub2=[esc(hasA?amtTxt(i.aq,i.au,i.as||"serving"):(q===1?(i.serv||""):amtTxt(q,"s",i.serv||"serving"))),esc(macroTxt(i,q))].filter(Boolean).join(" · ");
-      const ed=st.fedit&&st.fedit.id===i.id;h+=`<div class="fitem${ed?" editing":""}" data-fid="${esc(i.id)}"><div><b>${esc(i.name)}</b>${sub2?`<small>${sub2}</small>`:""}<span class="fact"><button class="linkbtn" data-fed="1">${ed?"Editing…":"Edit"}</button>${(()=>{const pk=fpKeyByName(i.name);return pk?`<button class="linkbtn" data-fphoto="${esc(pk)}" aria-expanded="false">📷 Photo</button>`:""})()}<button class="linkbtn danger" data-frm="1" aria-label="Remove ${esc(i.name)}">${st.confirm==="f:"+i.id?"Tap again to remove":"Remove"}</button></span></div><label class="fqty"><input type="number" inputmode="decimal" step="any" min="0" value="${r2(aq)}" data-fq="1" aria-label="Amount of ${esc(i.name)}">${/^[gz]$|^oz$/.test(unitL)?esc(unitL):""}</label><span class="fikcal">${fmtK(itemK(i))}</span></div>`}
+      const sub2=[esc(hasA?amtTxt(i.aq,i.au,i.as||"serving"):(q===1?(i.serv||""):amtTxt(q,"s",i.serv||"serving"))),esc(macroTxt(i,q,true))].filter(Boolean).join(" · ");
+      const ed=st.fedit&&st.fedit.id===i.id;h+=`<div class="fitem${ed?" editing":""}" data-fid="${esc(i.id)}"><div><b>${esc(i.name)}</b>${sub2?`<small>${sub2}</small>`:""}<span class="fact"><button class="linkbtn" data-fed="1">${ed?"Editing…":"Edit"}</button>${(()=>{const pk=fpKeyByName(i.name);return pk?`<button class="linkbtn" data-fphoto="${esc(pk)}" aria-expanded="false">📷 Photo</button>`:""})()}<button class="linkbtn danger" data-frm="1" aria-label="Remove ${esc(i.name)}">${st.confirm==="f:"+i.id?"Tap again to remove":"Remove"}</button></span></div><label class="fqty"><input type="number" inputmode="decimal" step="any" min="0" value="${r2(aq)}" data-fq="1" aria-label="Amount of ${esc(i.name)}">${/^[gz]$|^oz$/.test(unitL)?esc(unitL):""}</label><span class="fikcal"><b>${fmtK(itemK(i))}</b><small>cal</small></span><span class="fipro"><b>${g1((+i.p||0)*q)} g</b><small>protein</small></span></div>`}
     h+=`</section>`}
   $("fdMeals").innerHTML=h;
 }
