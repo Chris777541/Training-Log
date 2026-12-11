@@ -546,9 +546,12 @@ nav.tabs a[data-v="schedule"]{color:#C2189B}nav.tabs a[data-v="schedule"][aria-c
 .schsum{display:grid;gap:8px;font-size:.9rem;line-height:1.5}.schsum table{width:100%;border-collapse:collapse;font-size:.85rem;table-layout:fixed}.schsum td{padding:4px 6px;border-bottom:1px solid var(--line,#E2E8F0);white-space:normal;overflow-wrap:anywhere;vertical-align:middle}.schsum td:first-child{width:50px;white-space:nowrap;overflow-wrap:normal}.schsum td:nth-child(2){width:128px}.schsum .schtype{white-space:nowrap}
 .fillbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}.fillbar .fbl{grid-column:1/-1;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#7B2FF7}
 .fbbtn{all:unset;cursor:pointer;display:grid;gap:2px;padding:10px 12px;border-radius:14px;color:#fff;box-shadow:0 6px 16px rgba(60,0,80,.18);min-width:0}
-.fbbtn b{font-size:1rem}.fbbtn small{font-size:.76rem;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbbtn b{font-size:1rem}.fbbtn small{font-size:.76rem;opacity:.92;line-height:1.3}
 .fbbtn.sch{background:linear-gradient(120deg,#FF2BD6,#7B2FF7 55%,#00C2CB)}.fbbtn.wk{background:linear-gradient(120deg,#2B5BFF,#7B2FF7)}
 .fbbtn[disabled]{opacity:.45;cursor:default;box-shadow:none}
+.fbbtn.on{outline:3px solid #FFD23F;outline-offset:2px;box-shadow:0 0 0 6px color-mix(in srgb,#FFD23F 30%,transparent),0 8px 20px rgba(60,0,80,.25)}
+.fbbtn.conf{background:linear-gradient(120deg,#E11D48,#9F1239)!important}
+.fillbar .fbl em{font-style:normal;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--muted);margin-left:6px}
 .fsrow.hasph{grid-template-columns:1fr auto auto}.phbtn{all:unset;cursor:pointer;font-size:1.15rem;padding:6px 8px;border-radius:8px}.phbtn[aria-expanded="true"]{background:color-mix(in srgb,#FF2BD6 18%,transparent)}
 .fphoto{display:grid;gap:4px;padding:6px 4px 10px}.fpstrip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}.fpstrip img{flex:0 0 auto;max-height:240px;max-width:85%;object-fit:contain;border-radius:10px;border:1px solid var(--line,#E2E8F0);scroll-snap-align:start;background:#fff}
 .fphoto small{font-size:.76rem}
@@ -634,6 +637,7 @@ nav.tabs a[data-v="food"]{color:#9A6B00}nav.tabs a[data-v="food"][aria-current="
 .wkc span{font-size:.74rem;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.15}
 .wkc.now{background:rgba(255,255,255,.3);outline:2px solid #fff}
 .wkc.fut,.wkc.none{opacity:.55}
+.wlseg{margin:6px 0 4px;flex-wrap:wrap}.wlseg .chip{color:#fff;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4)}.wlseg .chip[aria-pressed="true"]{background:#fff;color:#B3135F;border-color:#fff}
 .brow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:7px 12px;border-radius:10px;background:rgba(0,0,0,.2);color:#fff}
 .brow .bd{font-size:.9rem;font-weight:800;white-space:nowrap}.brow .bv{font-family:var(--display);font-weight:800;font-size:1.45rem;font-variant-numeric:tabular-nums;line-height:1;text-align:right;white-space:nowrap}.brow .bv small{font-size:.8rem;font-weight:700;opacity:.85;margin-left:4px}
 .brow .be{font-size:.8rem;color:#fff;opacity:.85;font-variant-numeric:tabular-nums;min-width:0}
@@ -1364,10 +1368,14 @@ function renderDay(){
   $("daySum").innerHTML=`<div class="stat"><b>${items.length}</b><span>Exercises</span></div><div class="stat"><b>${sets}</b><span>Working sets</span></div>
     <div class="stat"><b>${fmtW(v)}</b><span>Volume (${unit()})</span></div>${(()=>{const D=st.days[st.day];if(D&&D.closed){const c=dayCalc(st.day,D.minutes);return `<div class="stat"><b>${c.kcal!==null?"≈ "+c.kcal.toLocaleString():"—"}</b><span>Calories burned</span></div>`}return `<div class="stat"><b>${mins||wu}</b><span>${mins?"Cardio minutes":"Warm-up sets done"}</span></div>`})()}`;
   const src=items.length?null:sourceDay(st.day);
-  {const D=st.days[st.day];const closed=D&&D.closed;let x=null;try{x=schDay(st.day)}catch(_){}const last=sourceDay(st.day);const have=new Set(items.map(e=>e.exercise));
+  {const D=st.days[st.day];const closed=D&&D.closed;let x=null;try{x=schDay(st.day)}catch(_){}const last=sourceDay(st.day);const fa0=fillOf(st.day);const have=new Set(items.filter(e=>!fa0||e.fill!==fa0).map(e=>e.exercise));
    const sL=x&&x.k!=="R"?schList(x):[];const sNew=sL.filter(i=>!have.has(i.name)).length;const lNew=last?st.log.filter(e=>e.date===last&&hasWork(e)&&!have.has(e.exercise)).length:0;
    $("fillBar").hidden=!!closed||st.ro;
-   $("fillBar").innerHTML=`<span class="fbl">Fill this day</span><button class="fbbtn sch" data-fill="sched"${sNew?"":" disabled"}><b>From Schedule</b><small>${x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already added")):"—"}</small></button><button class="fbbtn wk" data-fill="last"${lNew?"":" disabled"}><b>From last week</b><small>${last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already added"):"No workout in the last 4 weeks"}</small></button>`}
+   const act=fillOf(st.day);const tagged=k=>st.log.filter(e=>e.date===st.day&&e.fill===k);
+   const btn=(k,cls,title,sub,canAdd)=>{const on=act===k;const n=tagged(k).length;const conf=st.confirm==="fill:"+k;const other=act&&!on;
+     const lbl=on?(conf?`Tap again to remove ${n} exercise${n===1?"":"s"}`:`✓ Selected · tap to remove`):conf?`Tap again to swap (removes ${tagged(act).length})`:other?`Switch to this · ${sub}`:sub;
+     return `<button class="fbbtn ${cls}${on?" on":""}${conf?" conf":""}" data-fill="${k}" aria-pressed="${on}"${on||canAdd?"":" disabled"}><b>${on?"✓ ":""}${title}</b><small>${lbl}</small></button>`};
+   $("fillBar").innerHTML=`<span class="fbl">Fill this day <em>pick one, or none</em></span>${btn("sched","sch","From Schedule",x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already added")):"—",!!sNew)}${btn("last","wk","From last week",last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already added"):"No workout in the last 4 weeks",!!lNew)}`}
   $("dayBox").innerHTML=items.length?(items.length>1?`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button>`:"Press and hold an exercise's coloured title bar, then drag to reorder."}</div>`:"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`;
   renderFinish();
 }
@@ -1640,10 +1648,10 @@ function maybeSeed(){
     for(const i of L){const e={id:uid(),date:d,type:i.part==="Cardio"?"Cardio":"Lifting",part:i.part,exercise:i.name,ts:Date.now()+made.length,notes:""};
       if(e.type==="Cardio"){const lf=lastFor(i.name,null)||{};e.minutes=i.cardio||lf.minutes||30;e.distance=0;if(lf.intensity)e.intensity=lf.intensity}
       else{e.target=defTarget(i.name);e.setGoal=planSets(i.name);e.unit=unit();e.setList=[];e.warmups=[];e.sets=0;e.reps=0;e.weight=0}
-      st.log.push(e);made.push(e)}
+      e.fill="sched";st.log.push(e);made.push(e)}
     made.forEach(e=>persist(e.id));if(made.length)setTimeout(()=>toast(`Today's ${SCH_KIND[x.k][1].toLowerCase()} workout from your Schedule is ready`),300);return}
   const src=sourceDay(d);if(!src)return;
-  const list=copyFrom(src,d);markSeeded(d);list.forEach(e=>persist(e.id));
+  const list=copyFrom(src,d);markSeeded(d);list.forEach(e=>{e.fill="last";persist(e.id)});
   if(list.length)setTimeout(()=>toast(`Started with ${list.length} exercise${list.length===1?"":"s"} from ${longD(src)}`),300);
 }
 $("dayBox").addEventListener("click",ev=>{const b=ev.target.closest("[data-copy]");if(!b||!canEdit())return;
@@ -2079,10 +2087,18 @@ $("lAdd").onclick=async()=>{const p=$("lPart").value,n=$("lName").value.trim();i
 $("lMine").addEventListener("click",async ev=>{const b=ev.target.closest("[data-rm]");if(!b)return;const p=b.dataset.rm,n=b.dataset.n;
   if(st.confirm!=="lib:"+p+n){st.confirm="lib:"+p+n;renderMine();return}st.confirm=null;if(!canEdit())return;
   st.settings.custom[p]=(st.settings.custom[p]||[]).filter(x=>x!==n);await guard(saveSettings,"lStatus","Removed");renderAll()});
-$("fillBar").addEventListener("click",async ev=>{const b=ev.target.closest("[data-fill]");if(!b||b.disabled||!canEdit())return;const d=st.day;let n=0;
-  if(b.dataset.fill==="sched"){const x=schDay(d);for(const i of schList(x)){if(st.log.some(e=>e.date===d&&e.exercise===i.name))continue;const e=await addExercise(i.part,i.name,i.cardio||undefined);persist(e.id);n++}
-    markSeeded(d);renderAll();toast(n?`Added ${n} exercise${n>1?"s":""} from your Schedule (${SCH_KIND[x.k][1]})`:"Already added")}
-  else{const src=sourceDay(d);if(!src)return;const list=copyFrom(src,d);markSeeded(d);renderAll();list.forEach(e=>persist(e.id));toast(`Added ${list.length} exercise${list.length===1?"":"s"} from ${longD(src)}`)}});
+function fillOf(d){const e=st.log.find(x=>x.date===d&&x.fill);return e?e.fill:null}
+function unfill(d,k){const gone=st.log.filter(e=>e.date===d&&e.fill===k);st.log=st.log.filter(e=>!(e.date===d&&e.fill===k));gone.forEach(e=>{delete st.ui[e.id];persist(e.id)});return gone.length}
+async function addFill(d,k){let n=0;
+  if(k==="sched"){const x=schDay(d);if(!x||x.k==="R")return 0;for(const i of schList(x)){if(st.log.some(e=>e.date===d&&e.exercise===i.name))continue;const e=await addExercise(i.part,i.name,i.cardio||undefined);e.fill="sched";persist(e.id);n++}}
+  else{const src=sourceDay(d);if(!src)return 0;const list=copyFrom(src,d);list.forEach(e=>{e.fill="last";persist(e.id)});n=list.length}
+  return n}
+$("fillBar").addEventListener("click",async ev=>{const b=ev.target.closest("[data-fill]");if(!b||b.disabled||!canEdit())return;const d=st.day;const k=b.dataset.fill;const act=fillOf(d);
+  if(act){if(st.confirm!=="fill:"+k){st.confirm="fill:"+k;renderDay();return}st.confirm=null;const r=unfill(d,act);
+    if(act===k){markSeeded(d);renderAll();toast(`Removed ${r} exercise${r===1?"":"s"} · nothing selected`);return}
+    const n=await addFill(d,k);markSeeded(d);renderAll();toast(`Swapped: removed ${r}, added ${n} from ${k==="sched"?"your Schedule":"last week"}`);return}
+  st.confirm=null;const n=await addFill(d,k);markSeeded(d);renderAll();
+  toast(n?`Added ${n} exercise${n>1?"s":""} from ${k==="sched"?"your Schedule":"last week"} · tap again to undo`:"Already added")});
 /* ---------- FOOD PHOTOS ---------- */
 const FOODIMG={"r-sausage-potatoes-pan":1,"l-skinnygirl-chipotle-ranch":2,"r-creamy-chicken-mushroom":1,"l-dempsters-protein-bagel":1,"l-marble-cheese":1,"l-pillers-black-forest-ham":1,"l-pc-hummus":1,"l-pork-snack-stick":2,"l-cottage-cheese-1":1,"l-oikos-greek-0":1,"l-uf-protein-milk":1,"l-basse-trail-mix":2,"l-basse-pumpkin-seeds":1,"l-kraft-peanut-butter":1,"l-ace-sourdough":1,"l-fibre-cereal":1,"l-quaker-granola":1,"l-knorr-sidekicks":1,"l-giuseppe-pizza":1,"l-walmart-beef-burger":1,"l-el-monterey-taquitos":1,"l-erie-breaded-chicken":1,"l-erie-chicken-fries":1,"l-pizza-snacks":1,"l-pc-bm-chicken-breast":1,"l-walmart-dinner-buns":1,"l-nbp-isowhey":1,"l-casa-mendosa-tortilla":1,"l-chipotle-sauce":1,"l-breakfast-egg-wrap":1,"l-pc-tomato-sauce":1,"l-sealtest-skim-milk":1,"l-neilson-choc-milk":1,"l-pc-flour-tortilla":1,"l-greek-pork-strips":2,"l-uf-protein-milk-0":1,"l-yfm-spring-mix":1,"l-unico-lentils":1,"l-greek-dressing-feta":1,"l-noname-flaked-tuna":1,"l-sweet-relish":1,"l-metamucil-orange":1,"l-sparkling-protein-water":1,"l-pc-bm-buffalo-cottage-dip":2,"l-pc-roasted-red-pepper-dip":2,"l-revolution-high-whey":2,"l-pc-protein-tortilla":2,"l-lindt-lindor-assorted":2,"l-orville-buttery-popcorn":2,"l-el-monterey-sw-chicken-taquitos":2,"l-lays-scalloped-potatoes":2,"l-christie-crispers-all-dressed":2,"l-pc-tzatziki":2,"l-hard-boiled-egg":1,"l-shredded-chicken":1,"l-fv-ube-pandesal":1,"r-chicken-casserole":1,"r-chicken-burger-patties":1,"r-pita-pizza-ham":1,"r-chicken-peas-lentils":1};
 function fpKey(id){const k=String(id||"").replace(/^[lr]:/,"");return FOODIMG[k]?k:null}
@@ -3231,18 +3247,32 @@ function renderBalance(){paintLow();const box=$("balPanel");if(!box)return;const
   h+=weekLossHTML(t);
   h+=`<details class="bnote"${st.bnOpen?" open":""}><summary>How this is worked out</summary>Minus means you ate less than you burned. The pounds in brackets use the common rule of about 3,500 calories per pound of fat (7,700 per kilogram). Burned is your resting calories plus your fitness tracker's active calories (or your workout calories if they were higher), plus about 10% of what you ate, which your body uses to digest food. On days without tracker data it uses your profile's daily estimate, which already includes workouts. Today counts resting calories only for the hours that have passed, so the number keeps changing through the day and is complete at midnight; past days count the full day. Today's burned is: ${esc(B.src)}.</details>`;
   box.innerHTML=h}
-function weekLossHTML(t){const ws=weekStart(t),we=addDays(ws,6);let net=0,n=0,skip=0;const cells=[];
-  for(let i=0;i<7;i++){const d=addDays(ws,i);const L=DOWL[i].slice(0,3);
-    if(d>t){cells.push(`<div class="wkc fut"><b>${L}</b><span>—</span></div>`);continue}
-    const x=balanceFor(d);const ok=x&&x.n&&(d===t||fdCounts(d));
-    if(!ok){if(d<t)skip++;cells.push(`<div class="wkc none${d===t?" now":""}"><b>${L}</b><span>${d===t?"none yet":"no log"}</span></div>`);continue}
-    net+=x.net;n++;const lb=Math.abs(x.net)/3500;
-    cells.push(`<div class="wkc${d===t?" now":""}"><b>${L}</b><span>${x.net<0?"−":x.net>0?"+":""}${lb.toFixed(2)}</span></div>`)}
-  const lb=Math.abs(net)/3500,lost=net<0;
-  const head=!n?"No food logged yet this week":lost?`${lb.toFixed(2)} lb lost`:net>0?`${lb.toFixed(2)} lb gained`:"No change";
-  return `<div class="wkloss" aria-label="This week's estimated weight change"><div class="wkh"><span class="bl" style="font-size:.85rem">This week so far · ${esc(short(ws))} – ${esc(short(we))}</span>
-    <div class="wkbig${lost?" lost":net>0?" gain":""}">${n?(lost?"−":net>0?"+":""):""}${n?lb.toFixed(2)+" lb":"—"}</div><div class="wksub">${n?`${esc(head)} · ${sgn(net)} calories across ${n} day${n>1?"s":""} (Sunday to now) · ${(Math.abs(net)/7700).toFixed(2)} kg`:esc(head)}${skip?` · ${skip} day${skip>1?"s":""} without food left out`:""}</div></div>
-    <div class="wkgrid" aria-label="Pounds each day">${cells.join("")}</div><div class="wksub" style="font-size:.78rem;opacity:.85">Each day shows pounds lost (−) or gained (+), from eaten minus burned. Today (outlined) keeps updating until midnight; the week resets every Sunday.</div></div>`}
+const WLP=[["1w","1 week"],["2w","2 weeks"],["1m","1 month"],["6m","6 months"],["1y","1 year"]];
+function wlpGet(){try{const v=localStorage.getItem("tlog-wlp");if(WLP.some(x=>x[0]===v))return v}catch(_){}return "1w"}
+function wlpSet(v){try{localStorage.setItem("tlog-wlp",v)}catch(_){}}
+const mAdd=(s,n)=>{const d=parse(monthStart(s));d.setMonth(d.getMonth()+n);return iso(d)};
+function weekLossHTML(t){const P=wlpGet();const ws=weekStart(t);let a,z,title,buckets=[];
+  if(P==="1w"||P==="2w"){a=P==="1w"?ws:addDays(ws,-7);z=addDays(ws,6);title=P==="1w"?"This week so far":"Last 2 weeks so far";
+    for(let d=a;d<=z;d=addDays(d,1))buckets.push({a:d,b:d,l:DOWL[parse(d).getDay()].slice(0,3)+(P==="2w"?" "+parse(d).getDate():""),day:true})}
+  else if(P==="1m"){a=monthStart(t);z=monthEnd(t);title="This month so far";
+    for(let w=weekStart(a);w<=z;w=addDays(w,7)){const b0=w<a?a:w,b1=addDays(w,6)>z?z:addDays(w,6);buckets.push({a:b0,b:b1,l:short(b0)})}}
+  else{const n=P==="6m"?6:12;a=mAdd(t,-(n-1));z=monthEnd(t);title=P==="6m"?"Last 6 months so far":"Last 12 months so far";
+    for(let m=a;m<=z;m=mAdd(m,1))buckets.push({a:m,b:monthEnd(m),l:MSHORT[parse(m).getMonth()]})}
+  let net=0,n=0,skip=0;const fd0=firstDataDay()||t;
+  for(const B of buckets){B.net=0;B.n=0;B.fut=B.a>t;B.now=B.a<=t&&t<=B.b;
+    for(let d=B.a;d<=B.b&&d<=t;d=addDays(d,1)){const x=balanceFor(d);if(x&&x.n&&(d===t||fdCounts(d))){B.net+=x.net;B.n++}else if(d<t&&d>=fd0)skip++}
+    net+=B.net;n+=B.n}
+  const cell=B=>{const L=esc(B.l);if(B.fut)return `<div class="wkc fut"><b>${L}</b><span>—</span></div>`;
+    if(!B.n)return `<div class="wkc none${B.now?" now":""}"><b>${L}</b><span>${B.now&&B.day?"none yet":"no log"}</span></div>`;
+    return `<div class="wkc${B.now?" now":""}"><b>${L}</b><span>${B.net<0?"−":B.net>0?"+":""}${(Math.abs(B.net)/3500).toFixed(2)}</span></div>`};
+  const lb=Math.abs(net)/3500,lost=net<0;const unitW=buckets[0].day?"day":P==="1m"?"week":"month";
+  const head=!n?"No food logged in this period yet":lost?`${lb.toFixed(2)} lb lost`:net>0?`${lb.toFixed(2)} lb gained`:"No change";
+  const cols=P==="1y"||P==="6m"?6:7;
+  return `<div class="wkloss" aria-label="Estimated weight change"><div class="wkh"><span class="bl" style="font-size:.85rem">${title} · ${esc(short(a))} – ${esc(short(t))}</span>
+    <div class="seg wlseg" role="group" aria-label="Period">${WLP.map(([k,l])=>`<button class="chip" data-wlp="${k}" aria-pressed="${k===P}">${l}</button>`).join("")}</div>
+    <div class="wkbig${lost?" lost":net>0?" gain":""}">${n?(lost?"−":net>0?"+":"")+lb.toFixed(2)+" lb":"—"}</div><div class="wksub">${n?`${esc(head)} · ${sgn(net)} calories across ${n} day${n>1?"s":""} logged · ${(Math.abs(net)/7700).toFixed(2)} kg`:esc(head)}${skip?` · ${skip} day${skip>1?"s":""} without food left out`:""}</div></div>
+    <div class="wkgrid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))" aria-label="Pounds each ${unitW}">${buckets.map(cell).join("")}</div><div class="wksub" style="font-size:.78rem;opacity:.85">Each ${unitW} shows pounds lost (−) or gained (+), from eaten minus burned. The outlined ${unitW} is the current one and keeps updating.${P==="6m"||P==="1y"?"":" Weeks run Sunday to Saturday."}</div></div>`}
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-wlp]");if(!b)return;wlpSet(b.dataset.wlp);renderBalance()});
 /* ---------- TRAINING GOAL + MUSCLE TARGET ---------- */
 const TIER_L=[["big","Main lifts: bench, squat, deadlift, overhead press"],["comp","Other compound lifts: rows, pulldowns, presses, lunges"],["iso","Single-joint lifts: curls, raises, extensions"]];
 function renderPlan(){const g=$("plGoal");if(!g)return;const P=plan();const u=unit();
