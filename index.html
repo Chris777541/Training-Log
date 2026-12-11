@@ -623,6 +623,17 @@ nav.tabs a[data-v="food"]{color:#9A6B00}nav.tabs a[data-v="food"][aria-current="
 .balance .bnote{font-size:.85rem;color:#fff;opacity:.85;line-height:1.45}
 .balance a{color:#fff}
 .brows{display:grid;gap:6px}
+.wkloss{display:grid;gap:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.24);color:#fff}
+.wkh{display:grid;gap:2px}
+.wkbig{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,11vw,3.4rem);line-height:1;font-variant-numeric:tabular-nums}
+.wkbig.lost{color:#BBF7D0}.wkbig.gain{color:#FFE4B5}
+.wksub{font-size:.92rem;line-height:1.4}
+.wkgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wkc{display:grid;gap:2px;justify-items:center;text-align:center;padding:6px 2px;border-radius:8px;background:rgba(255,255,255,.14);min-width:0}
+.wkc b{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
+.wkc span{font-size:.74rem;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.15}
+.wkc.now{background:rgba(255,255,255,.3);outline:2px solid #fff}
+.wkc.fut,.wkc.none{opacity:.55}
 .brow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:7px 12px;border-radius:10px;background:rgba(0,0,0,.2);color:#fff}
 .brow .bd{font-size:.9rem;font-weight:800;white-space:nowrap}.brow .bv{font-family:var(--display);font-weight:800;font-size:1.45rem;font-variant-numeric:tabular-nums;line-height:1;text-align:right;white-space:nowrap}.brow .bv small{font-size:.8rem;font-weight:700;opacity:.85;margin-left:4px}
 .brow .be{font-size:.8rem;color:#fff;opacity:.85;font-variant-numeric:tabular-nums;min-width:0}
@@ -3217,8 +3228,21 @@ function renderBalance(){paintLow();const box=$("balPanel");if(!box)return;const
     <div class="bupd">* Burned so far = resting ${B.rest.toLocaleString()} (${B.hrs} of 24 hours of your ${B.restDay.toLocaleString()} a day)${B.parts.map(([l,v])=>` + ${l} ${v.toLocaleString()}`).join("")}${D&&D.steps!=null?` · ${Number(D.steps).toLocaleString()} steps as of ${hm(D.at)}`:""} · Updated ${hm(now.getTime())}</div>`;
   const rows=[];for(let i=1;i<=3;i++){const d=addDays(t,-i);const x=balanceFor(d);if(x&&x.n&&fdCounts(d))rows.push([d,x])}
   if(rows.length)h+=`<div class="bl" style="font-size:.85rem;margin-top:2px">Last 3 days · eaten − burned</div><div class="brows">${rows.map(([d,x])=>`<div class="brow"><span class="bd">${esc(longD(d))}</span><span class="be">${x.eat.toLocaleString()} − ${x.burned.toLocaleString()}</span><span class="bv">${sgn(x.net)}<small>${x.net<0?"−":x.net>0?"+":""}${(Math.round(Math.abs(x.net)/3500*100)/100).toFixed(2)} lb</small></span></div>`).join("")}</div>`;
+  h+=weekLossHTML(t);
   h+=`<details class="bnote"${st.bnOpen?" open":""}><summary>How this is worked out</summary>Minus means you ate less than you burned. The pounds in brackets use the common rule of about 3,500 calories per pound of fat (7,700 per kilogram). Burned is your resting calories plus your fitness tracker's active calories (or your workout calories if they were higher), plus about 10% of what you ate, which your body uses to digest food. On days without tracker data it uses your profile's daily estimate, which already includes workouts. Today counts resting calories only for the hours that have passed, so the number keeps changing through the day and is complete at midnight; past days count the full day. Today's burned is: ${esc(B.src)}.</details>`;
   box.innerHTML=h}
+function weekLossHTML(t){const ws=weekStart(t),we=addDays(ws,6);let net=0,n=0,skip=0;const cells=[];
+  for(let i=0;i<7;i++){const d=addDays(ws,i);const L=DOWL[i].slice(0,3);
+    if(d>t){cells.push(`<div class="wkc fut"><b>${L}</b><span>—</span></div>`);continue}
+    const x=balanceFor(d);const ok=x&&x.n&&(d===t||fdCounts(d));
+    if(!ok){if(d<t)skip++;cells.push(`<div class="wkc none${d===t?" now":""}"><b>${L}</b><span>${d===t?"none yet":"no log"}</span></div>`);continue}
+    net+=x.net;n++;const lb=Math.abs(x.net)/3500;
+    cells.push(`<div class="wkc${d===t?" now":""}"><b>${L}</b><span>${x.net<0?"−":x.net>0?"+":""}${lb.toFixed(2)}</span></div>`)}
+  const lb=Math.abs(net)/3500,lost=net<0;
+  const head=!n?"No food logged yet this week":lost?`${lb.toFixed(2)} lb lost`:net>0?`${lb.toFixed(2)} lb gained`:"No change";
+  return `<div class="wkloss" aria-label="This week's estimated weight change"><div class="wkh"><span class="bl" style="font-size:.85rem">This week so far · ${esc(short(ws))} – ${esc(short(we))}</span>
+    <div class="wkbig${lost?" lost":net>0?" gain":""}">${n?(lost?"−":net>0?"+":""):""}${n?lb.toFixed(2)+" lb":"—"}</div><div class="wksub">${n?`${esc(head)} · ${sgn(net)} calories across ${n} day${n>1?"s":""} (Sunday to now) · ${(Math.abs(net)/7700).toFixed(2)} kg`:esc(head)}${skip?` · ${skip} day${skip>1?"s":""} without food left out`:""}</div></div>
+    <div class="wkgrid" aria-label="Pounds each day">${cells.join("")}</div><div class="wksub" style="font-size:.78rem;opacity:.85">Each day shows pounds lost (−) or gained (+), from eaten minus burned. Today (outlined) keeps updating until midnight; the week resets every Sunday.</div></div>`}
 /* ---------- TRAINING GOAL + MUSCLE TARGET ---------- */
 const TIER_L=[["big","Main lifts: bench, squat, deadlift, overhead press"],["comp","Other compound lifts: rows, pulldowns, presses, lunges"],["iso","Single-joint lifts: curls, raises, extensions"]];
 function renderPlan(){const g=$("plGoal");if(!g)return;const P=plan();const u=unit();
