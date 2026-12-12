@@ -245,6 +245,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .droprow{display:flex;gap:8px;align-items:center;font-size:.78rem;flex-wrap:wrap}
 .tdtag{display:inline-block;padding:0 6px;border-radius:99px;background:#0E9F8E;color:#fff;font-weight:800;font-size:.7rem;letter-spacing:.03em;margin-right:2px}.tdpill{background:#0E9F8E!important;color:#fff!important;border-color:#0E9F8E!important}.tdchip[aria-pressed="true"]{background:#0E9F8E;color:#fff;border-color:#0E9F8E}.tdbox{border-left:4px solid #0E9F8E;padding-left:10px}.tdbox p{margin:.3em 0}
 .qrc[aria-pressed="true"]{background:var(--p-hams);color:#fff;border-color:var(--p-hams);font-weight:700}.qrl small{font-weight:500;text-transform:none;letter-spacing:0}.qrall{font-size:.82rem}
+.cstart{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;margin:6px 0 8px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:.88rem}.cstart.on{background:color-mix(in srgb,#16A34A 16%,transparent);outline:2px solid #16A34A}.cstart span{min-width:0;flex:1 1 180px}
 .chip{border-radius:99px;padding:6px 12px;font-size:.82rem;border:1px solid color-mix(in srgb,var(--p-hams) 50%,var(--line));color:var(--fg);background:var(--surface)}
 .chip.on{background:var(--p-hams);color:#fff;border-color:var(--p-hams)}
 .hbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
@@ -1539,7 +1540,8 @@ function card(e){
     return `<article class="day ${isC?"cardio":"lifting"} locked" data-id="${esc(e.id)}">${head}<div class="exbody">${body}</div></article>`;
   }
   if(isC){
-    body=`${lastBox(e,last)}<div class="grid2"><label>Minutes<select data-c="minutes">${e.minutes?"":'<option value="0" selected>Choose…</option>'}${opts(MINUTES,e.minutes||undefined)}</select></label><label>Distance (km)<input data-c="distance" type="number" inputmode="decimal" step="0.1" min="0" value="${e.distance?esc(e.distance):""}" placeholder="optional"></label></div>${intensityPicker(e)}`;
+    const cs=e.cst&&!e.cend?`<div class="cstart on"><span>▶ Started at <b>${hm(e.cst)}</b> · tap Stop when you finish</span><button class="primary" data-act="cstop">■ Stop</button></div>`:e.cst?`<div class="cstart"><span>Timed ${hm(e.cst)}–${hm(e.cend)} · ${e.minutes} min</span><button class="ghost" data-act="cstart">Restart</button></div>`:`<div class="cstart"><span>Starting now? Tap Start and the workout clock begins.</span><button class="primary" data-act="cstart">▶ Start</button></div>`;
+    body=`${lastBox(e,last)}${cs}<div class="grid2"><label>Minutes<select data-c="minutes">${e.minutes?"":'<option value="0" selected>Choose…</option>'}${opts(MINUTES,e.minutes||undefined)}</select></label><label>Distance (km)<input data-c="distance" type="number" inputmode="decimal" step="0.1" min="0" value="${e.distance?esc(e.distance):""}" placeholder="optional"></label></div>${intensityPicker(e)}`;
   }else{
     const c=coach(e);const ui=uiOf(e,c);const sets=e.setList||[];const goalN=e.setGoal||planSets(e.exercise);
     const tgt=`${lastBox(e,last)}<div class="spread"><label class="inl">Sets<select data-sg="1">${opts([1,2,3,4,5,6,7,8],goalN)}</select></label><label class="inl">${timed?"Time goal":"Rep goal"}<select data-tgt="1">${opts(timed?TIME_TARGETS:TARGETS,e.target)}</select></label></div>`;
@@ -1597,6 +1599,8 @@ $("dayBox").addEventListener("click",async ev=>{
   if(act==="editwu"){if(e.done){toast("Untick Complete to change this exercise.",true);return}const u=uiOf(e,coach(e));u.wuEdit=Number(btn.dataset.k);u.edit=null;renderDay();return}
   if(act==="donewu"){uiOf(e,coach(e)).wuEdit=null;renderDay();return}
   if(!canEdit())return;
+  if(act==="cstart"){e.cst=Date.now();delete e.cend;renderAll();persist(id);toast(`${e.exercise} started at ${hm(e.cst)}`);return}
+  if(act==="cstop"){const now=Date.now();e.cend=now;e.ct=now;e.minutes=Math.max(1,Math.round((now-e.cst)/60000));renderAll();persist(id);toast(`${e.exercise}: ${e.minutes} min`);return}
   if(act==="rmex"){if(st.confirm!=="ex:"+id){st.confirm="ex:"+id;renderDay();return}st.confirm=null;st.log=st.log.filter(x=>x!==e);delete st.ui[id];renderAll();persist(id);toast(`Removed ${e.exercise}`);return}
   if(act==="droptoggle"){const u=uiOf(e,coach(e));u.drop=!u.drop;const s=e.setList||[];const l=s[s.length-1];
     if(u.drop&&l)u.next={w:Number(l.w)?roundW(conv(l.w,e.unit)*0.8):0,r:l.r};else u.next=null;renderDay();return}
@@ -1761,10 +1765,19 @@ function timedSpan(date){
 }
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 function defaultLen(date){const sp=timedSpan(date);return sp&&sp.min>=5?sp.min:null}
+/* Live timing: from the first thing logged (a set, a done warm-up, or a cardio Start) to the moment Finish is tapped.
+   After Reopen, the clock restarts at the reopen time and that stretch is added to the minutes already counted. */
+function firstEntry(date){let t=null;const m=x=>{if(x&&(t===null||x<t))t=x};
+  for(const e of st.log.filter(x=>x.date===date)){for(const s of e.setList||[])m(s.t);for(const w of e.warmups||[])if(w.done)m(w.t);
+    if(e.type==="Cardio"){if(e.cst)m(e.cst);else if(e.ct&&e.minutes)m(e.ct-Number(e.minutes)*60000)}}
+  return t}
+function liveTiming(date){if(date!==today())return null;const D=st.days[date]||{};const now=Date.now();
+  if(D.reopenAt){const add=Math.max(0,Math.round((now-D.reopenAt)/60000));return{start:D.reopenAt,prev:D.prevMin||0,seg:add,min:Math.max(1,(D.prevMin||0)+add),reopened:true}}
+  const f=firstEntry(date);if(!f)return null;const seg=Math.max(1,Math.round((now-f)/60000));return{start:f,prev:0,seg,min:seg}}
 const setFin=(box,h)=>{if(box._h!==h){box._h=h;box.innerHTML=h}};
 function renderFinish(){
   const items=dayItems();const box=$("finishPanel");const bn=$("doneBanner");if(!items.length){box.hidden=true;bn.hidden=true;return}box.hidden=false;
-  const D=st.days[st.day]||{};const calc=dayCalc(st.day,D.closed?D.minutes:(st.finishMin||null));
+  const D=st.days[st.day]||{};const lt0=D.closed?null:liveTiming(st.day);const calc=dayCalc(st.day,D.closed?D.minutes:(st.finishMin||(lt0&&lt0.min>=5?lt0.min:null)));
   bn.hidden=!D.closed;if(D.closed)bn.innerHTML=`<span class="dbtick" aria-hidden="true">✓</span><div><b>Workout finished</b><span>${calc.minutes} min${calc.kcal!=null?` · ≈ ${calc.kcal.toLocaleString()} calories burned`:""} · counted in Progress</span></div><button class="dbgo" type="button" data-seefin="1">Details</button>`;
   const k=calc.kcal;const noProf=k===null;
   if(D.closed){
@@ -1773,10 +1786,10 @@ function renderFinish(){
       ${noProf?`<p class="muted" style="margin:0">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories.</p>`:`<p class="muted" style="margin:0;font-size:.8rem">Estimate based on your profile, the time you trained and published activity values. It includes the calories your body burns at rest during that time.</p>`}
       ${watchBlock()}<div class="row"><button id="reopen">Reopen workout</button></div></div>`);
   }else{
-    const sp=timedSpan(st.day);const auto=defaultLen(st.day);const sel=st.finishMin||auto||calc.est;
+    const sp=timedSpan(st.day);const lt=liveTiming(st.day);const auto=lt?lt.min:defaultLen(st.day);const sel=st.finishMin||auto||calc.est;
     setFin(box,`<div><div class="eyebrow">When you're done</div><h2>Finish workout</h2></div>
       <div class="grid2"><label>Workout length (minutes)<input id="finMin" type="number" inputmode="numeric" min="1" max="600" step="1" value="${sel}"></label><div class="kcal small"><b>${noProf?"—":"≈ "+k.toLocaleString()}</b><span>calories so far</span></div></div>
-      <p class="muted" style="margin:0;font-size:.82rem">${noProf?`Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories. `:""}${st.finishMin?`You set this by hand. <button class="linkbtn" id="finAuto">Use the timed length</button>`:auto?`Timed automatically from your first entry at ${hm(sp.start)} to your last at ${hm(sp.end)}. Type a different number to change it.`:"Estimated from your sets and rest times until you log a few sets. Type a different number to change it."}</p>
+      <p class="muted" style="margin:0;font-size:.82rem">${noProf?`Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories. `:""}${st.finishMin?`You set this by hand. <button class="linkbtn" id="finAuto">Use the timed length</button>`:lt?(lt.reopened?`Reopened at ${hm(lt.start)}: ${lt.prev} min from before + ${lt.seg} min since reopening. It keeps counting until you tap Finish.`:`Timed from your first entry at ${hm(lt.start)} until you tap Finish (${lt.min} min so far). Type a different number to change it.`):auto?`Timed from your first entry at ${hm(sp.start)} to your last at ${hm(sp.end)}. Type a different number to change it.`:"Estimated from your sets and rest times until you log a few sets. Type a different number to change it."}</p>
       ${watchBlock()}<div class="row"><button class="primary" id="finish">Finish workout</button></div>`);
   }
 }
@@ -1794,11 +1807,12 @@ $("finishPanel").addEventListener("click",async ev=>{
     st.wOpen=true;renderFinish();$("wMsg").textContent=t?"That copied text isn't from the Training Log Shortcut. Run the Shortcut again, or type the numbers in.":"Couldn't read the clipboard here. Paste the Shortcut's text into the box below, or type the numbers in.";return}
   if(b.id==="finish"){saveQuickSteps(true);const ds=$("dSteps");if(ds&&ds.dataset.changed==="1"&&ds.value!==""){const P=(st.days[st.day]||{}).daily||{};const n=Math.round(Number(ds.value));const k=stepsKcal(n,st.profile);
       st.days[st.day]=Object.assign({},st.days[st.day]||{},{daily:Object.assign({},P,{steps:n,active:k!=null?k:P.active??null,src:"typed in · calories from steps",at:Date.now()})});st.dOpen=false}
-    const calc=dayCalc(st.day,st.finishMin||null);const auto=defaultLen(st.day);const minutes=st.finishMin||auto||calc.est;const sp=timedSpan(st.day);
+    const calc=dayCalc(st.day,st.finishMin||null);const lt=liveTiming(st.day);const auto=lt?lt.min:defaultLen(st.day);const minutes=st.finishMin||auto||calc.est;const sp0=timedSpan(st.day);const D0=st.days[st.day]||{};
+    const sp=lt?{start:D0.reopenAt?(D0.start||lt.start):lt.start,end:Date.now()}:sp0;
     for(const e of dayItems())if(!e.done){e.done=true;persist(e.id)}
-    st.days[st.day]=Object.assign({},st.days[st.day]||{},{closed:true,minutes,ts:Date.now(),manual:!!st.finishMin,start:sp?sp.start:null,end:sp?sp.end:null});st.finishMin=null;persistDay(st.day);renderAll();
+    st.days[st.day]=Object.assign({},st.days[st.day]||{},{closed:true,minutes,ts:Date.now(),manual:!!st.finishMin,start:sp?sp.start:null,end:sp?sp.end:null,reopenAt:null,prevMin:null});st.finishMin=null;persistDay(st.day);renderAll();
     tmReset();const k=dayCalc(st.day,minutes).kcal;toast(k!==null?`Workout complete · ≈ ${k} calories`:"Workout complete");window.scrollTo({top:0,behavior:"smooth"});return}
-  if(b.id==="reopen"){const D=st.days[st.day];if(D){D.closed=false;st.finishMin=D.manual?D.minutes:null;persistDay(st.day)}renderAll();toast("Workout reopened. Untick Complete on an exercise to edit it.")}
+  if(b.id==="reopen"){const D=st.days[st.day];if(D){D.closed=false;st.finishMin=D.manual?D.minutes:null;if(st.day===today()&&!D.manual){D.reopenAt=Date.now();D.prevMin=Number(D.minutes)||0}persistDay(st.day)}renderAll();toast("Workout reopened. Untick Complete on an exercise to edit it.")}
 });
 $("finishPanel").addEventListener("input",ev=>{if(ev.target.id==="wText"){const w=parseWatch(ev.target.value);if(w)saveWatch(w,"Apple Health")}});
 $("finishPanel").addEventListener("change",ev=>{if(ev.target.id==="finMin"){const v=Math.round(Number(ev.target.value));st.finishMin=v>0&&v<=600?v:null;renderFinish()}});
