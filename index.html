@@ -244,6 +244,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .nextrow.isdrop{background:color-mix(in srgb,var(--p-hams) 12%,var(--sunk))}
 .droprow{display:flex;gap:8px;align-items:center;font-size:.78rem;flex-wrap:wrap}
 .tdtag{display:inline-block;padding:0 6px;border-radius:99px;background:#0E9F8E;color:#fff;font-weight:800;font-size:.7rem;letter-spacing:.03em;margin-right:2px}.tdpill{background:#0E9F8E!important;color:#fff!important;border-color:#0E9F8E!important}.tdchip[aria-pressed="true"]{background:#0E9F8E;color:#fff;border-color:#0E9F8E}.tdbox{border-left:4px solid #0E9F8E;padding-left:10px}.tdbox p{margin:.3em 0}
+.qrc[aria-pressed="true"]{background:var(--p-hams);color:#fff;border-color:var(--p-hams);font-weight:700}.qrl small{font-weight:500;text-transform:none;letter-spacing:0}.qrall{font-size:.82rem}
 .chip{border-radius:99px;padding:6px 12px;font-size:.82rem;border:1px solid color-mix(in srgb,var(--p-hams) 50%,var(--line));color:var(--fg);background:var(--surface)}
 .chip.on{background:var(--p-hams);color:#fff;border-color:var(--p-hams)}
 .hbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
@@ -1845,16 +1846,25 @@ function exGroupOpts(part,sel){
 function refreshQuick(keep){
   const part=$("qPart").value||"Chest";const rec=recentFor(part,6);let cur=keep?$("qEx").value:null;if(!cur&&rec.length)cur=rec[0].n;
   $("qEx").innerHTML=exGroupOpts(part,cur)+(part==="Tendon"?"":`<option value="__new">+ New exercise…</option>`);if(cur&&cur!=="__new")$("qEx").value=cur;
-  const rc=$("qRecent");if(rc)rc.innerHTML=rec.length?`<span class="qrl">Recent</span>`+rec.map(r=>`<button type="button" class="chip qrc" data-qrec="${esc(r.n)}" aria-pressed="${$("qEx").value===r.n}">${esc(r.n)}</button>`).join(""):"";
+  st.qSel=st.qSel||new Set();if(!keep)st.qSel.clear();for(const n of [...st.qSel])if(!rec.some(r=>r.n===n))st.qSel.delete(n);
+  const rc=$("qRecent");if(rc)rc.innerHTML=rec.length?`<span class="qrl">Recent <small>· tap to pick one or more</small></span>`+rec.map(r=>`<button type="button" class="chip qrc" data-qrec="${esc(r.n)}" aria-pressed="${st.qSel.has(r.n)}">${st.qSel.has(r.n)?"✓ ":""}${esc(r.n)}</button>`).join("")+(rec.length>1?`<button type="button" class="linkbtn qrall" data-qall="1">${st.qSel.size===rec.length?"Clear":"Pick all"}</button>`:""):"";
+  qAddLabel();
   if(cur==="__new"&&keep)$("qEx").value="__new";
   $("qNewWrap").hidden=$("qEx").value!=="__new";$("qInfo").hidden=$("qEx").value==="__new"||!EXBY[$("qEx").value];
 }
 $("qPart").onchange=()=>refreshQuick(false);
-$("qRecent").addEventListener("click",ev=>{const b=ev.target.closest("[data-qrec]");if(!b)return;$("qEx").value=b.dataset.qrec;$("qEx").onchange();for(const x of document.querySelectorAll("#qRecent [data-qrec]"))x.setAttribute("aria-pressed",String(x===b))});
+function qAddLabel(){const n=(st.qSel||new Set()).size;$("qAdd").textContent=n>1?`Add ${n} exercises`:n===1?"Add 1 exercise":"Add exercise"}
+$("qRecent").addEventListener("click",ev=>{st.qSel=st.qSel||new Set();
+  if(ev.target.closest("[data-qall]")){const all=[...document.querySelectorAll("#qRecent [data-qrec]")].map(x=>x.dataset.qrec);if(st.qSel.size===all.length)st.qSel.clear();else all.forEach(n=>st.qSel.add(n));refreshQuick(true);return}
+  const b=ev.target.closest("[data-qrec]");if(!b)return;const n=b.dataset.qrec;if(st.qSel.has(n))st.qSel.delete(n);else st.qSel.add(n);refreshQuick(true)});
 $("qInfo").onclick=()=>openDetail($("qEx").value);
-$("qEx").onchange=()=>{for(const x of document.querySelectorAll("#qRecent [data-qrec]"))x.setAttribute("aria-pressed",String(x.dataset.qrec===$("qEx").value));$("qInfo").hidden=$("qEx").value==="__new"||!EXBY[$("qEx").value];$("qNewWrap").hidden=$("qEx").value!=="__new";if(!$("qNewWrap").hidden)$("qNew").focus()};
+$("qEx").onchange=()=>{$("qInfo").hidden=$("qEx").value==="__new"||!EXBY[$("qEx").value];$("qNewWrap").hidden=$("qEx").value!=="__new";if(!$("qNewWrap").hidden)$("qNew").focus()};
 $("qAdd").onclick=async()=>{
   if(!canEdit())return;let part=$("qPart").value;let name=$("qEx").value;
+  if(st.qSel&&st.qSel.size){const names=[...document.querySelectorAll("#qRecent [data-qrec]")].map(x=>x.dataset.qrec).filter(n=>st.qSel.has(n));let first=null;
+    for(const n of names){if(st.log.some(e=>e.date===st.day&&e.exercise===n))continue;const pt=TDN[n]?TDN[n].g:part==="Tendon"?partOf(n):part;const e=await addExercise(pt,n);persist(e.id);first=first||e}
+    st.qSel.clear();renderAll();refreshQuick(false);toast(names.length>1?`Added ${names.length} exercises: ${names.join(", ")}`:`Added ${names[0]}`);
+    if(first){const el=document.querySelector(`[data-id="${CSS.escape(first.id)}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}return}
   if(name==="__new"){name=$("qNew").value.trim();if(!name){toast("Type a name for the new exercise.",true);return}
     const c=st.settings.custom||(st.settings.custom={});c[part]=c[part]||[];if(!exercisesFor(part).includes(name)){c[part].push(name);await guard(saveSettings,null)}
     $("qNew").value="";}
