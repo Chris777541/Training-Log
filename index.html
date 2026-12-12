@@ -907,7 +907,7 @@ button.ghost{font-weight:800}
       <p class="muted" id="ioNote" style="margin:0;font-size:.8rem;font-weight:700"></p>
       <div class="chart" id="cIO"></div>
       <div class="stats" id="ioStats"></div>
-      <p class="muted" style="margin:0;font-size:.78rem">Burned counts every day from when you started using the app: resting calories plus your watch or steps, or your profile's activity estimate. Eaten includes every day you logged food. Turn on "Hide days at or below" to leave out days you only partly logged.</p>
+      <p class="muted" style="margin:0;font-size:.78rem">Burned counts every day from when you started using the app: resting calories plus your watch or steps (3,000 steps a day is assumed when you don't enter any). Eaten includes every day you logged food. Turn on "Hide days at or below" to leave out days you only partly logged.</p>
     </div>
     <div class="panel" id="healthPanel">
       <div><div class="eyebrow">⌚ From Apple Health</div><h2>Health data</h2></div>
@@ -1691,7 +1691,7 @@ function renderDaily(){
   const box=$("dailyPanel");const D=(st.days[st.day]||{}).daily;const b=bmr(st.profile);
   const tile=(v,l,c)=>`<div class="stat" style="--c:${c}"><b>${v}</b><span>${l}</span></div>`;
   box.innerHTML=`<div class="spread"><div><div class="eyebrow">⌚ From your watch</div><h2>Daily activity</h2></div>${D?`<span class="muted" style="font-size:.76rem">Updated ${hm(D.at)}${D.src?` · ${esc(D.src)}`:""}</span>`:""}</div>
-    ${st.dOpen?"":`<div class="qsteps"><label>Steps today<input id="qSteps" type="number" inputmode="numeric" min="0" enterkeyhint="done" value="${D&&D.steps!=null?D.steps:""}" placeholder="e.g. 8500"></label><button class="primary" id="qStepsSave" type="button">${D&&D.steps!=null?"Update steps":"Save steps"}</button></div>`}
+    ${st.dOpen?"":`<div class="qsteps"><label>Steps today<input id="qSteps" type="number" inputmode="numeric" min="0" enterkeyhint="done" value="${D&&D.steps!=null?D.steps:""}" placeholder="3,000 if left blank"></label><button class="primary" id="qStepsSave" type="button">${D&&D.steps!=null?"Update steps":"Save steps"}</button></div>`}
     ${D?`<div class="stats dstats">${tile(D.steps!=null?D.steps.toLocaleString():"—","Steps","#2B5BFF")}${tile(D.active!=null?D.active.toLocaleString():"—","Active calories","#FF6A2B")}
       ${tile(D.active!=null&&b?Math.round(b+D.active).toLocaleString():"—",b?"Total calories today":"Total (add profile)","#C2185B")}</div>
       ${D.src&&D.src.includes("from steps")?`<p class="muted" style="margin:0;font-size:.78rem"><b>Active calories were worked out from your steps</b> (stride from your height, an ordinary walking pace, and your resting calories). Walking only: workouts aren't included in this number.</p>`:""}<div class="calexp"><div><b>Resting calories${b?` · about ${Math.round(b).toLocaleString()} a day`:""}</b><span>What your body burns just staying alive: breathing, your heartbeat, keeping warm, even while you sleep. It's worked out from your age, sex, height and weight on the Profile tab.</span></div>
@@ -3129,10 +3129,12 @@ document.addEventListener("click",ev=>{if(ev.target.isConnected&&!ev.target.clos
 /* ---------- CALORIE BALANCE (eaten minus burned) ---------- */
 /* Today counts resting calories only for the hours already gone (by the hour: at 5:43 pm, 17 of 24 hours). Past days count the full day. */
 const restHours=d=>d===today()?Math.max(1,new Date().getHours()):24;
+const DEF_STEPS=3000;
 function balanceFor(d){const p=st.profile||{};const b0=bmr(p);if(!b0)return null;const hrs=restHours(d);const fr=hrs/24;const b=b0*fr;const E=fdTot(d);const dd=st.days[d]||{};const D=dd.daily;
   const c=dayCalc(d,dd.minutes);const w=st.log.some(e=>e.date===d&&hasWork(e))?Math.max(0,(c&&c.net)||0):0;let burned,src,parts=[];
   if(D&&D.active!=null&&Number(D.active)>=0&&D.src&&D.src.includes("from steps")){const a=Number(D.active);burned=b+a+w;src=w?"resting + walking (from your steps) + workouts":"resting + walking (from your steps)";parts=[["walking from steps",a],["workouts",w]]}
   else if(D&&D.active!=null&&Number(D.active)>=0){const a=Number(D.active);burned=b+Math.max(a,w);src=w>a?"resting + workouts (more than your tracker recorded)":"resting + fitness tracker (includes workouts)";parts=w>a?[["workouts",w]]:[["watch active calories",a]]}
+  else if(stepsKcal(DEF_STEPS,p)!=null){const a=stepsKcal(DEF_STEPS,p)*fr;burned=b+a+w;src=w?"resting + walking (default 3,000 steps) + workouts":"resting + walking (default 3,000 steps)";parts=[["walking, default 3,000 steps (enter your steps to replace)",a],["workouts",w]]}
   else{const act=ACTS.find(x=>x[0]===p.act);if(act){burned=b0*act[2]*fr;src="profile estimate (includes workouts)";parts=[["everyday activity, estimated from your profile",b0*(act[2]-1)*fr]]}else{burned=b+w;src=w?"resting + workouts":"resting only";parts=[["workouts",w]]}}
   if(!src.startsWith("profile estimate")){const tef=(E.kcal||0)*0.10;burned+=tef;parts.push(["digesting food",tef]);src+=" + digesting food (10% of what you ate)"}
   burned=Math.round(burned);return{eat:Math.round(E.kcal),n:E.n,burned,net:Math.round(E.kcal)-burned,src,tracker:!!(D&&D.active!=null),hrs,rest:Math.round(b),restDay:Math.round(b0),parts:parts.filter(x=>x[1]>0).map(x=>[x[0],Math.round(x[1])])}}
@@ -3269,7 +3271,7 @@ function renderBalance(){paintLow();const box=$("balPanel");if(!box)return;const
   const rows=[];for(let i=1;i<=3;i++){const d=addDays(t,-i);const x=balanceFor(d);if(x&&x.n&&fdCounts(d))rows.push([d,x])}
   if(rows.length)h+=`<div class="bl" style="font-size:.85rem;margin-top:2px">Last 3 days · eaten − burned</div><div class="brows">${rows.map(([d,x])=>`<div class="brow"><span class="bd">${esc(longD(d))}</span><span class="be">${x.eat.toLocaleString()} − ${x.burned.toLocaleString()}</span><span class="bv">${sgn(x.net)}<small>${x.net<0?"−":x.net>0?"+":""}${(Math.round(Math.abs(x.net)/3500*100)/100).toFixed(2)} lb</small></span></div>`).join("")}</div>`;
   h+=weekLossHTML(t);
-  h+=`<details class="bnote"${st.bnOpen?" open":""}><summary>How this is worked out</summary>Minus means you ate less than you burned. The pounds in brackets use the common rule of about 3,500 calories per pound of fat (7,700 per kilogram). Burned is your resting calories plus your fitness tracker's active calories (or your workout calories if they were higher), plus about 10% of what you ate, which your body uses to digest food. On days without tracker data it uses your profile's daily estimate, which already includes workouts. Today counts resting calories only for the hours that have passed, so the number keeps changing through the day and is complete at midnight; past days count the full day. Today's burned is: ${esc(B.src)}.</details>`;
+  h+=`<details class="bnote"${st.bnOpen?" open":""}><summary>How this is worked out</summary>Minus means you ate less than you burned. The pounds in brackets use the common rule of about 3,500 calories per pound of fat (7,700 per kilogram). Burned is your resting calories plus your fitness tracker's active calories (or your workout calories if they were higher), plus about 10% of what you ate, which your body uses to digest food. On days when you don't enter steps or tracker data, it assumes 3,000 steps for walking around (counted in proportion through today), plus your logged workouts. Today counts resting calories only for the hours that have passed, so the number keeps changing through the day and is complete at midnight; past days count the full day. Today's burned is: ${esc(B.src)}.</details>`;
   box.innerHTML=h}
 const WLP=[["1w","1 week"],["2w","2 weeks"],["1m","1 month"],["6m","6 months"],["1y","1 year"]];
 function wlpGet(){try{const v=localStorage.getItem("tlog-wlp");if(WLP.some(x=>x[0]===v))return v}catch(_){}return "1w"}
