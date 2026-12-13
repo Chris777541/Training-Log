@@ -2608,10 +2608,10 @@ $("pfSave").onclick=async()=>{
 const MEALS=[["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snack","Snacks"]];
 const GOALS=[["lose2","Lose about 2 lb (0.9 kg) a week",-1000],["lose1","Lose about 1 lb (0.45 kg) a week",-500],["lose05","Lose about ½ lb (0.23 kg) a week",-250],["maintain","Stay at my current weight",0],["gain","Build muscle with a slow gain",250]];
 /* Built-in recipes: "whole" = the entire dish; each portion is a fraction of it. Nutrition from the Canadian Nutrient File 2015 (Health Canada). */
-const RECIPES=[{key:"r-banana-chia-choc-muffins",name:"Banana almond-flour muffins (chia & chocolate chips)",yield:"12 muffins",grams:68,gml:1,byPart:true,
-  whole:{k:191,c:16.3,f:12.7,p:6.8,fb:3.7,na:122},
-  parts:[["1 muffin (batch of 12)",1],["1 muffin (batch of 10)",1.2],["2 muffins (batch of 12)",2]],
-  note:"Family recipe: 3 ripe bananas, 2 cups almond flour, 2 eggs, ½ cup plain 0% Greek yogurt, 1 tsp vanilla, 1 tsp baking powder, ½ tsp baking soda, 1 tsp cinnamon, a pinch of salt, 1 tbsp chia seeds (no walnuts) and ½ cup semi-sweet chocolate chips. Whole batch ≈ 2,290 calories, 82 g protein. Numbers are per muffin when the batch makes 12."},
+const RECIPES=[{key:"r-banana-chia-choc-muffins",name:"Banana almond-flour muffins (chia & chocolate chips)",yield:"11 muffins",grams:75,gml:1,byPart:true,
+  whole:{k:208,c:17.7,f:13.8,p:7.5,fb:4,na:133},
+  parts:[["1 muffin",1],["2 muffins",2],["½ muffin",0.5]],
+  note:"Family recipe: 3 ripe bananas, 2 cups almond flour, 2 eggs, ½ cup plain 0% Greek yogurt, 1 tsp vanilla, 1 tsp baking powder, ½ tsp baking soda, 1 tsp cinnamon, a pinch of salt, 1 tbsp chia seeds (no walnuts) and ½ cup semi-sweet chocolate chips. Whole batch ≈ 2,290 calories, 82 g protein. Numbers are per muffin, with the batch making 11."},
  {key:"r-sausage-potatoes-pan",name:"Portuguese sausage & potatoes (pan-fried)",yield:"about 4 cups",grams:162,gml:1,byPart:true,
   whole:{k:345,c:16.8,f:23.8,p:15.4,fb:1.4,na:755},
   parts:[["1 cup",1],["½ cup",0.5],["1½ cups",1.5],["2 cups",2]],
