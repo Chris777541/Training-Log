@@ -2219,10 +2219,14 @@ function schSuggested(kind){const out=[];for(let [part,n,off] of (SCH_RECIPE[kin
   const o=Math.min(off||0,Math.max(0,U.length-n));for(let i=o;i<o+n&&i<U.length;i++)out.push({part,name:U[i]})}return out}
 function schSession(kind){const c=schCfg().custom[kind];const L=Array.isArray(c)&&c.length?c.map(x=>({part:x.part,name:x.name})):schSuggested(kind);return lgSchedule(kind,L)}
 /* Bench goal: the goal lift opens every chest/push/upper day, and a second weekly session is added to the shoulder day when chest is only trained once. */
+/* Tendon work for a bench goal: the tendons that take the load when benching heavy get their own work 3 days a week, after the main lifts.
+   Triceps tendon (elbow) after the first bench day, rotator cuff after the second, biceps tendon (front of shoulder) on the back/pull day. */
+const LG_TENDON=[{name:"Triceps pushdown isometric hold",kinds:["CT","CH","PUA","UA"]},{name:"Slow cable external rotation",kinds:["SH","SL","SC","PUB","UB"]},{name:"Biceps isometric curl hold",kinds:["BB","BK","PLA","UB"]}];
 function lgSchedule(kind,L){const G=liftGoal();if(!G||!LG_BENCH.has(G.name))return L;const mode=schCfg().mode;
-  const main=["CT","CH","PUA","PUB","UA","UB"],second={split:"SH",combo:"SL",bp5:"SC"}[mode];
-  if(!main.includes(kind)&&kind!==second)return L;const out=L.filter(x=>x.name!==G.name);out.unshift({part:"Chest",name:G.name});
-  if(G.name==="Bench press"&&["CT","CH","PUA","UA"].includes(kind)&&!out.some(x=>x.name==="Close-grip bench press"))out.push({part:"Triceps",name:"Close-grip bench press"});
+  const main=["CT","CH","PUA","PUB","UA","UB"],second={split:"SH",combo:"SL",bp5:"SC"}[mode];let out=L.slice();
+  if(main.includes(kind)||kind===second){out=out.filter(x=>x.name!==G.name);out.unshift({part:"Chest",name:G.name});
+    if(G.name==="Bench press"&&["CT","CH","PUA","UA"].includes(kind)&&!out.some(x=>x.name==="Close-grip bench press"))out.push({part:"Triceps",name:"Close-grip bench press"})}
+  for(const t of LG_TENDON)if(t.kinds.includes(kind)&&TDN[t.name]&&!out.some(x=>x.name===t.name))out.push({part:TDN[t.name].g,name:t.name});
   return out}
 const SCH_KIND={BB:["back","Back & biceps"],CT:["chest","Chest & triceps"],SH:["shoulders","Shoulders"],LG:["legs","Legs"],SL:["legs","Shoulders & legs"],UA:["upper","Upper body A"],UB:["upper","Upper body B"],LA:["lower","Lower body A"],LB:["lower","Lower body B"],CH:["chest","Chest"],BK:["back","Back"],SC:["shoulders","Shoulders & calves"],AR:["arms","Arms"],LGA:["legs","Legs & abs"],
   PUA:["chest","Push A"],PUB:["chest","Push B"],PLA:["back","Pull A"],PLB:["back","Pull B"],LPA:["legs","Legs A"],LPB:["legs","Legs B"],C:["cardio","Cardio"],R:["rest","Rest"]};
@@ -2371,6 +2375,7 @@ function renderLiftGoal(){const pn=$("lgPanel");if(!pn)return;const X=lgStats();
   h+=`<div class="lgplan"><b>How the plan trains it</b><ul>
     <li><b>Heavy day:</b> 5 sets of 3–5 reps. The next ${esc(G.name.toLowerCase())} session is a <b>volume day:</b> 4 sets of 6–8. They alternate automatically${ph?`; your next one is a ${ph==="heavy"?"heavy":ph==="vol"?"volume":"taper"} day`:""}.</li>
     ${LG_BENCH.has(G.name)?`<li>It opens every chest or push day on your Schedule${schCfg().mode==="split"?", and a second session is added to your shoulder day so you bench twice a week":""}. Close-grip bench press is added for triceps lockout strength.</li>`:""}
+    ${LG_BENCH.has(G.name)?`<li><b>Tendons:</b> heavier pressing loads the tendons at the elbow, the front of the shoulder and the rotator cuff, and tendons adapt more slowly than muscle. So 3 days a week end with tendon work: a <b>triceps pushdown hold</b> after your first bench day, <b>slow cable external rotation</b> after the second, and a <b>biceps curl hold</b> on your back day. Find them under Tendon in the Log and Library.</li>`:""}
     <li>In the last 2 weeks it tapers to 3 sets of 2–3 so you're fresh to test it.</li>
     <li>The coach picks each set's weight from your recent sets, as usual.</li></ul></div>`;
   {const T=fdTarget&&fdTarget();if(T&&T.kcal<T.tdee-200)h+=`<p class="muted" style="margin:0;font-size:.8rem">Your calorie goal is set to lose weight. Strength usually climbs more slowly in a calorie deficit, so expect a slower pace while you're cutting.</p>`}
