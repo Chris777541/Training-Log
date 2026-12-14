@@ -252,7 +252,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .lgpill{background:#7C3AED!important;color:#fff!important;border-color:#7C3AED!important}
 .lgbar{position:relative;height:28px;border-radius:99px;background:color-mix(in srgb,#7C3AED 14%,transparent);overflow:hidden}.lgbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#2563EB,#7C3AED);border-radius:99px}.lgbar span{position:relative;display:block;text-align:center;line-height:28px;font-size:.8rem;font-weight:800;color:var(--fg)}
 .lgplan{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#7C3AED 7%,transparent);font-size:.88rem}.lgplan ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
-.exnote{margin:6px 0 8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#F59E0B 14%,transparent);font-size:.84rem;line-height:1.4}
+.exnote{margin:6px 0 8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#F59E0B 14%,transparent);font-size:.84rem;line-height:1.4}.exnote summary{cursor:pointer;list-style:none}.exnote summary::-webkit-details-marker{display:none}.exnote .exmore{color:var(--accent);font-weight:700;text-decoration:underline;white-space:nowrap}.exnote[open] .exmore{display:none}.exnote p{margin:6px 0 0}
 .chip{border-radius:99px;padding:6px 12px;font-size:.82rem;border:1px solid color-mix(in srgb,var(--p-hams) 50%,var(--line));color:var(--fg);background:var(--surface)}
 .chip.on{background:var(--p-hams);color:#fff;border-color:var(--p-hams)}
 .hbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
@@ -1532,9 +1532,9 @@ function wField(attr,val,label,name){const v=val===""||val===undefined||val===nu
   return `<span class="wfield"><input type="number" inputmode="decimal" min="0" step="any" ${attr} value="${v}" placeholder="0 = BW" aria-label="${esc(label)}"><select class="wpick" ${attr} aria-label="Scroll to pick ${esc(label)}">${wOpts(v,name)}</select></span>`}
 
 /* Notes about a specific machine, shown on the exercise card and in its How to page. */
-const EXNOTE={"Nautilus leg press machine":"Starting weight on the Nautilus Angled Leg Press (plate-loaded): the label on the machine says the starting resistance is 100 lb (45.5 kg) before plates, and the resistance you actually push is 71% of the total, because the sled runs at an angle. Example: sled 100 lb + 180 lb of plates = 280 lb total, which pushes like about 199 lb.",
-  "Leg press":"Starting weight on the Nautilus Angled Leg Press (plate-loaded): the label on the machine says the starting resistance is 100 lb (45.5 kg) before plates, and the resistance you actually push is 71% of the total, because the sled runs at an angle. Example: sled 100 lb + 180 lb of plates = 280 lb total, which pushes like about 199 lb. Other brands' sleds weigh differently."};
-const exNoteHTML=n=>EXNOTE[n]?`<div class="exnote">📌 ${esc(EXNOTE[n])}</div>`:"";
+const EXNOTE={"Nautilus leg press machine":{t:"Empty sled: 100 lb (45.5 kg). You push about 71% of sled + plates.",ex:"Example: 100 lb sled + 180 lb of plates = 280 lb total, which pushes like about 199 lb."},
+  "Leg press":{t:"Nautilus Angled Leg Press: empty sled 100 lb (45.5 kg). You push about 71% of sled + plates.",ex:"Example: 100 lb sled + 180 lb of plates = 280 lb total, which pushes like about 199 lb."}};
+const exNoteHTML=n=>{const x=EXNOTE[n];return x?`<details class="exnote"><summary>📌 ${esc(x.t)} <span class="exmore">Example</span></summary><p>${esc(x.ex)}</p></details>`:""};
 function lastBox(e,last){
   if(!last)return `<div class="lastbox"><span class="lbl">Last time</span><span>No previous record. This is your first time logging it.</span></div>`;
   const when=longD(last.date);let main;
@@ -2418,7 +2418,7 @@ async function openDetail(name){
   let h="";
   if(e){
     h+=`<figure class="photo"><div class="ph" id="shPhoto">${e.nf?`<span class="muted">Loading photos…</span>`:`<span class="muted">No photo available for this exercise.</span>`}</div>${e.nf?`<figcaption><span>${e.nf>1?"Start":"Position"}</span><span>${e.nf>1?"Finish":""}</span></figcaption>`:""}</figure>`;
-    if(EXNOTE[name])h+=`<section class="tdbox" style="border-left-color:#B45309"><h3>Machine note</h3><p>${esc(EXNOTE[name])}</p></section>`;
+    if(EXNOTE[name])h+=`<section class="tdbox" style="border-left-color:#B45309"><h3>Machine note</h3>${exNoteHTML(name)}</section>`;
     if(e.td)h+=`<section class="tdbox"><h3>Tendon focus</h3><p><b>${esc(TKIND[e.td.k])}</b> · ${esc(e.td.d)} · target ${esc(e.td.t)}</p><p class="muted">Tendons get stronger from slow, heavy, controlled loading. Do these 2–3 times a week on non-consecutive days; changes in a tendon take about 12 weeks to build. The photo shows the base movement.</p></section>`;
     h+=`<section><h3>What it does</h3><p>${esc(describe(e))}</p></section>`;
     h+=`<section><h3>Muscles worked</h3><div class="mmap">${muscleMap(e.pm,e.sm)}</div><div class="legend mlegend"><span><i style="background:var(--m-pri)"></i>Main: ${esc(cap(listWords(e.pm))||"none listed")}</span>${e.sm.length?`<span><i style="background:var(--m-sec)"></i>Also works: ${esc(cap(listWords(e.sm)))}</span>`:""}</div></section>`;
