@@ -2290,14 +2290,14 @@ document.addEventListener("click",async ev=>{
 });
 /* ---------- PROGRESS: most improved muscle group ---------- */
 function isoMinus(d,n){const x=new Date(d+"T12:00:00");x.setDate(x.getDate()-n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
-/* Strength per session: best estimated 1-rep max from sets of 8–12 reps only, so sessions are compared like for like. */
-const MG_MINR=8,MG_MAXR=12;
+/* Strength per session: best estimated 1-rep max from sets of 6–14 reps only, so sessions are compared like for like. */
+const MG_MINR=6,MG_MAXR=14;
 const e1low=e=>Math.max(0,...(e.setList||[]).filter(s=>{const r=Number(s.r)||0;return r>=MG_MINR&&r<=MG_MAXR}).map(s=>e1one(conv(s.w,e.unit),Number(s.r)||0)));
 const top2=a=>{const v=a.map(x=>x.v).sort((x,y)=>y-x).slice(0,2);return v.length?v.reduce((x,y)=>x+y,0)/v.length:0};
 function muscleGains(W){const T=today(),S=isoMinus(T,W),R=isoMinus(T,Math.min(30,Math.max(10,Math.round(W/4)))),mid=isoMinus(T,Math.round(W/2)),pre=isoMinus(S,30);
   const parts=new Map();
   for(const l of liftStats()){
-    // one value per day (best of that day), sessions with no sets of 8–12 reps are skipped
+    // one value per day (best of that day), sessions with no sets of 6–14 reps are skipped
     const byDay=new Map();for(const e of l.entries){const v=e1low(e);if(v>0)byDay.set(e.date,Math.max(byDay.get(e.date)||0,v))}
     const en=[...byDay].map(([d,v])=>({d,v})).sort((a,b)=>a.d.localeCompare(b.d));if(en.length<2)continue;
     const cur=en.filter(x=>x.d>R);if(!cur.length)continue;
@@ -2315,7 +2315,7 @@ function renderMuscleGains(){if(!$("miList"))return;const W=Number(st.miW||30);d
   $("miTop").innerHTML=top.pct>0?`<div class="mitop">${dotHTML(top.part)}<div><b>${esc(top.part)}</b><span>${fp(top.pct)} stronger over the past ${lbl}</span></div></div>`:`<div class="mitop"><div><b>No gains yet this ${lbl==="6 months"?"period":lbl}</b><span>Strength has held steady or dipped. That's normal during a calorie deficit or a lighter stretch.</span></div></div>`;
   $("miList").innerHTML=G.map((g,i)=>`<details class="mirow"><summary><span class="mirank">${i+1}</span><span class="miname">${dotHTML(g.part)}${esc(g.part)}${g.low?` <span class="milow">low data</span>`:""}</span><span class="mibar"><i style="width:${Math.max(3,Math.abs(g.pct)/mx*100)}%;background:${g.pct>=0?`var(${PARTCOLOR[g.part]||"--p-full"})`:"var(--warn)"}"></i></span><b class="mipct" style="color:${g.pct>0?"var(--good)":g.pct<0?"var(--warn)":"inherit"}">${fp(g.pct)}</b></summary>
     <ul>${g.lifts.map(x=>`<li><span>${esc(x.name)}${x.low?` <span class="milow" title="Few sessions to compare">${x.nb<2&&x.nc<2?"1 session each end":x.nb<2?"1 session at start":"1 recent session"}</span>`:""}</span><span class="muted">${x.freq} session${x.freq===1?"":"s"} · since ${short(x.from)}</span><b>${fp(x.pct)}</b></li>`).join("")}</ul></details>`).join("");
-  $("miNote").innerHTML=`Growth is measured by strength: the change in each lift's estimated 1-rep max, using only sets where you completed 8 to 12 reps, so every session is compared in the same rep range. Sessions without a set of 8–12 reps are left out. It compares your best two sessions around the start of the period with your best two in the last ${W===30?"10":"30"} days. Each muscle group's figure weights its lifts by how often you did them, so a lift you train every week counts more than one you did once. Lifts marked "1 session" have only one session to compare at one end, so treat them as rough. Tap a group to see its lifts. Strength is the best everyday sign of muscle growth, though early gains also come from getting better at the lift. Bodyweight-only lifts aren't counted.`}
+  $("miNote").innerHTML=`Growth is measured by strength: the change in each lift's estimated 1-rep max, using only sets where you completed 6 to 14 reps, so every session is compared in a similar rep range. Sessions without a set of 6–14 reps are left out. It compares your best two sessions around the start of the period with your best two in the last ${W===30?"10":"30"} days. Each muscle group's figure weights its lifts by how often you did them, so a lift you train every week counts more than one you did once. Lifts marked "1 session" have only one session to compare at one end, so treat them as rough. Tap a group to see its lifts. Strength is the best everyday sign of muscle growth, though early gains also come from getting better at the lift. Bodyweight-only lifts aren't counted.`}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-mi]");if(!b)return;st.miW=Number(b.dataset.mi);renderMuscleGains()});
 /* ---------- PROGRESS: tap a lift to show its picture ---------- */
 function lxRowFor(btn){return btn.closest("tr")}
