@@ -248,6 +248,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .cstart{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;margin:6px 0 8px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:.88rem}.cstart.on{background:color-mix(in srgb,#16A34A 16%,transparent);outline:2px solid #16A34A}.timerbar.cardio{background:linear-gradient(120deg,#0E9F6E,#15803D)!important;color:#fff}
 .cstart span{min-width:0;flex:1 1 180px}.cstart .cclock{flex:0 0 auto;font-family:var(--display);font-weight:800;font-size:2rem;line-height:1;font-variant-numeric:tabular-nums;color:#15803D}.cman{flex:1 1 100%;border-top:1px dashed color-mix(in srgb,var(--accent) 30%,transparent);padding-top:8px}.cman label{display:grid;gap:4px;font-size:.84rem}.cmanrow{display:flex;align-items:center;gap:8px}.cmanrow input{width:90px}
 .coldbtn{display:block;margin:8px 0 0;font-size:.82rem}
+.milow{display:inline-block;padding:0 6px;border-radius:99px;background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn);font-size:.68rem;font-weight:800;letter-spacing:.02em;vertical-align:middle}
 .chip{border-radius:99px;padding:6px 12px;font-size:.82rem;border:1px solid color-mix(in srgb,var(--p-hams) 50%,var(--line));color:var(--fg);background:var(--surface)}
 .chip.on{background:var(--p-hams);color:#fff;border-color:var(--p-hams)}
 .hbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
@@ -2289,22 +2290,32 @@ document.addEventListener("click",async ev=>{
 });
 /* ---------- PROGRESS: most improved muscle group ---------- */
 function isoMinus(d,n){const x=new Date(d+"T12:00:00");x.setDate(x.getDate()-n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
+/* Strength per session: best estimated 1-rep max from sets of 1–10 reps only (higher-rep sets overstate it). */
+const MG_MAXR=10;
+const e1low=e=>Math.max(0,...(e.setList||[]).filter(s=>{const r=Number(s.r)||0;return r>0&&r<=MG_MAXR}).map(s=>e1one(conv(s.w,e.unit),Number(s.r)||0)));
+const top2=a=>{const v=a.map(x=>x.v).sort((x,y)=>y-x).slice(0,2);return v.length?v.reduce((x,y)=>x+y,0)/v.length:0};
 function muscleGains(W){const T=today(),S=isoMinus(T,W),R=isoMinus(T,Math.min(30,Math.max(10,Math.round(W/4)))),mid=isoMinus(T,Math.round(W/2)),pre=isoMinus(S,30);
   const parts=new Map();
-  for(const l of liftStats()){const en=l.entries.map(e=>({d:e.date,v:e1rm(e)})).filter(x=>x.v>0);if(en.length<2)continue;
-    const cur=en.filter(x=>x.d>R);if(!cur.length)continue;const now=Math.max(...cur.map(x=>x.v));
-    const before=en.filter(x=>x.d<=S&&x.d>=pre);const early=en.filter(x=>x.d>S&&x.d<=mid);
-    const b=before.length?before[before.length-1]:early[0];if(!b||!(b.v>0))continue;
-    const pct=(now-b.v)/b.v*100;const p=l.part||"Other";const g=parts.get(p)||{part:p,lifts:[]};g.lifts.push({name:l.name,pct,from:b.d});parts.set(p,g)}
-  return [...parts.values()].map(g=>{g.pct=g.lifts.reduce((a,x)=>a+x.pct,0)/g.lifts.length;g.lifts.sort((a,b)=>b.pct-a.pct);return g}).sort((a,b)=>b.pct-a.pct)}
+  for(const l of liftStats()){
+    // one value per day (best of that day), sessions with no sets of 10 reps or fewer are skipped
+    const byDay=new Map();for(const e of l.entries){const v=e1low(e);if(v>0)byDay.set(e.date,Math.max(byDay.get(e.date)||0,v))}
+    const en=[...byDay].map(([d,v])=>({d,v})).sort((a,b)=>a.d.localeCompare(b.d));if(en.length<2)continue;
+    const cur=en.filter(x=>x.d>R);if(!cur.length)continue;
+    const beforeAll=en.filter(x=>x.d<=S&&x.d>=pre);const early=en.filter(x=>x.d>S&&x.d<=mid&&x.d<=R);
+    const base=beforeAll.length?beforeAll.slice(-2):early.slice(0,2);if(!base.length)continue;
+    const b=top2(base),now=top2(cur);if(!(b>0))continue;
+    const freq=en.filter(x=>x.d>S).length;const low=base.length<2||cur.length<2;
+    const pct=(now-b)/b*100;const p=l.part||"Other";const g=parts.get(p)||{part:p,lifts:[]};
+    g.lifts.push({name:l.name,pct,from:base[0].d,nb:base.length,nc:cur.length,freq,low,w:Math.max(1,freq)});parts.set(p,g)}
+  return [...parts.values()].map(g=>{const sw=g.lifts.reduce((a,x)=>a+x.w,0);g.pct=g.lifts.reduce((a,x)=>a+x.pct*x.w,0)/sw;g.sessions=g.lifts.reduce((a,x)=>a+x.freq,0);g.low=g.lifts.every(x=>x.low);g.lifts.sort((a,b)=>b.pct-a.pct);return g}).sort((a,b)=>b.pct-a.pct)}
 function renderMuscleGains(){if(!$("miList"))return;const W=Number(st.miW||30);document.querySelectorAll("[data-mi]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.mi)===W)));
   const lbl=W===30?"month":W===182?"6 months":"year";const G=muscleGains(W);const fp=v=>(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v))+"%";
   if(!G.length){$("miTop").innerHTML="";$("miList").innerHTML=`<div class="empty">Not enough history for the past ${lbl} yet. This fills in once you've done the same lift near the start of the period and again recently.</div>`;$("miNote").innerHTML="";return}
   const top=G[0];const mx=Math.max(...G.map(g=>Math.abs(g.pct)),1);
   $("miTop").innerHTML=top.pct>0?`<div class="mitop">${dotHTML(top.part)}<div><b>${esc(top.part)}</b><span>${fp(top.pct)} stronger over the past ${lbl}</span></div></div>`:`<div class="mitop"><div><b>No gains yet this ${lbl==="6 months"?"period":lbl}</b><span>Strength has held steady or dipped. That's normal during a calorie deficit or a lighter stretch.</span></div></div>`;
-  $("miList").innerHTML=G.map((g,i)=>`<details class="mirow"><summary><span class="mirank">${i+1}</span><span class="miname">${dotHTML(g.part)}${esc(g.part)}</span><span class="mibar"><i style="width:${Math.max(3,Math.abs(g.pct)/mx*100)}%;background:${g.pct>=0?`var(${PARTCOLOR[g.part]||"--p-full"})`:"var(--warn)"}"></i></span><b class="mipct" style="color:${g.pct>0?"var(--good)":g.pct<0?"var(--warn)":"inherit"}">${fp(g.pct)}</b></summary>
-    <ul>${g.lifts.map(x=>`<li><span>${esc(x.name)}</span><span class="muted">since ${short(x.from)}</span><b>${fp(x.pct)}</b></li>`).join("")}</ul></details>`).join("");
-  $("miNote").innerHTML=`Growth is measured by strength: the change in each lift's estimated 1-rep max, from around the start of the period to your best in the last ${W===30?"10":"30"} days, averaged across the lifts for that muscle group. Tap a group to see its lifts. Strength is the best everyday sign of muscle growth, though early gains also come from getting better at the lift. Bodyweight-only lifts aren't counted.`}
+  $("miList").innerHTML=G.map((g,i)=>`<details class="mirow"><summary><span class="mirank">${i+1}</span><span class="miname">${dotHTML(g.part)}${esc(g.part)}${g.low?` <span class="milow">low data</span>`:""}</span><span class="mibar"><i style="width:${Math.max(3,Math.abs(g.pct)/mx*100)}%;background:${g.pct>=0?`var(${PARTCOLOR[g.part]||"--p-full"})`:"var(--warn)"}"></i></span><b class="mipct" style="color:${g.pct>0?"var(--good)":g.pct<0?"var(--warn)":"inherit"}">${fp(g.pct)}</b></summary>
+    <ul>${g.lifts.map(x=>`<li><span>${esc(x.name)}${x.low?` <span class="milow" title="Few sessions to compare">${x.nb<2&&x.nc<2?"1 session each end":x.nb<2?"1 session at start":"1 recent session"}</span>`:""}</span><span class="muted">${x.freq} session${x.freq===1?"":"s"} · since ${short(x.from)}</span><b>${fp(x.pct)}</b></li>`).join("")}</ul></details>`).join("");
+  $("miNote").innerHTML=`Growth is measured by strength: the change in each lift's estimated 1-rep max, using only sets of 10 reps or fewer (higher-rep sets overstate it). It compares your best two sessions around the start of the period with your best two in the last ${W===30?"10":"30"} days. Each muscle group's figure weights its lifts by how often you did them, so a lift you train every week counts more than one you did once. Lifts marked "1 session" have only one session to compare at one end, so treat them as rough. Tap a group to see its lifts. Strength is the best everyday sign of muscle growth, though early gains also come from getting better at the lift. Bodyweight-only lifts aren't counted.`}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-mi]");if(!b)return;st.miW=Number(b.dataset.mi);renderMuscleGains()});
 /* ---------- PROGRESS: tap a lift to show its picture ---------- */
 function lxRowFor(btn){return btn.closest("tr")}
