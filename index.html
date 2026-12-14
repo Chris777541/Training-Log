@@ -252,6 +252,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .lgpill{background:#7C3AED!important;color:#fff!important;border-color:#7C3AED!important}
 .lgbar{position:relative;height:28px;border-radius:99px;background:color-mix(in srgb,#7C3AED 14%,transparent);overflow:hidden}.lgbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#2563EB,#7C3AED);border-radius:99px}.lgbar span{position:relative;display:block;text-align:center;line-height:28px;font-size:.8rem;font-weight:800;color:var(--fg)}
 .lgplan{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#7C3AED 7%,transparent);font-size:.88rem}.lgplan ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
+.exnote{margin:6px 0 8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#F59E0B 14%,transparent);font-size:.84rem;line-height:1.4}
 .chip{border-radius:99px;padding:6px 12px;font-size:.82rem;border:1px solid color-mix(in srgb,var(--p-hams) 50%,var(--line));color:var(--fg);background:var(--surface)}
 .chip.on{background:var(--p-hams);color:#fff;border-color:var(--p-hams)}
 .hbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
@@ -1530,6 +1531,10 @@ const exKcal=e=>{const r=kcalPerMetMin();return r&&hasWork(e)?Math.round(metFor(
 function wField(attr,val,label,name){const v=val===""||val===undefined||val===null?"":r2(Number(val));
   return `<span class="wfield"><input type="number" inputmode="decimal" min="0" step="any" ${attr} value="${v}" placeholder="0 = BW" aria-label="${esc(label)}"><select class="wpick" ${attr} aria-label="Scroll to pick ${esc(label)}">${wOpts(v,name)}</select></span>`}
 
+/* Notes about a specific machine, shown on the exercise card and in its How to page. */
+const EXNOTE={"Nautilus leg press machine":"Starting weight: the Nautilus Angled Leg Press carriage weighs 100 lb (45 kg) before any plates. Its sled runs at an angle, so it feels lighter than 100 lb to push. If your machine has a weight stack with a pin instead, the starting weight is the top plate, which is marked on the stack.",
+  "Leg press":"Starting weight on a Nautilus Angled Leg Press: the carriage weighs 100 lb (45 kg) before any plates. Its sled runs at an angle, so it feels lighter than 100 lb to push. Other brands' sleds weigh differently."};
+const exNoteHTML=n=>EXNOTE[n]?`<div class="exnote">📌 ${esc(EXNOTE[n])}</div>`:"";
 function lastBox(e,last){
   if(!last)return `<div class="lastbox"><span class="lbl">Last time</span><span>No previous record. This is your first time logging it.</span></div>`;
   const when=longD(last.date);let main;
@@ -1570,7 +1575,7 @@ function card(e){
     body=`${lastBox(e,last)}${cs}<div class="grid2"><label>Minutes<select data-c="minutes">${e.minutes?"":'<option value="0" selected>Choose…</option>'}${opts(MINUTES,e.minutes||undefined)}</select></label><label>Distance (km)<input data-c="distance" type="number" inputmode="decimal" step="0.1" min="0" value="${e.distance?esc(e.distance):""}" placeholder="optional"></label></div>${intensityPicker(e)}`;
   }else{
     const c=coach(e);const ui=uiOf(e,c);const sets=e.setList||[];const goalN=e.setGoal||planSets(e.exercise);
-    const tgt=`${lastBox(e,last)}<div class="spread"><label class="inl">Sets<select data-sg="1">${opts([1,2,3,4,5,6,7,8],goalN)}</select></label><label class="inl">${timed?"Time goal":"Rep goal"}<select data-tgt="1">${opts(timed?TIME_TARGETS:TARGETS,e.target)}</select></label></div>`;
+    const tgt=`${lastBox(e,last)}${exNoteHTML(e.exercise)}<div class="spread"><label class="inl">Sets<select data-sg="1">${opts([1,2,3,4,5,6,7,8],goalN)}</select></label><label class="inl">${timed?"Time goal":"Rep goal"}<select data-tgt="1">${opts(timed?TIME_TARGETS:TARGETS,e.target)}</select></label></div>`;
     const cb=c?`<div class="coach${c.up?" up":c.down?" down":""}"><b>${c.up?"Level up":c.down?"Reset":c.first?"Getting started":"Today's goal"}</b> ${esc(c.msg)}</div>`:"";
     let wuHTML="";const firstOf=firstOfPart(e);
     if(!timed&&firstOf&&firstOf!==e&&!(e.warmups||[]).some(w=>w.done)){
@@ -2413,6 +2418,7 @@ async function openDetail(name){
   let h="";
   if(e){
     h+=`<figure class="photo"><div class="ph" id="shPhoto">${e.nf?`<span class="muted">Loading photos…</span>`:`<span class="muted">No photo available for this exercise.</span>`}</div>${e.nf?`<figcaption><span>${e.nf>1?"Start":"Position"}</span><span>${e.nf>1?"Finish":""}</span></figcaption>`:""}</figure>`;
+    if(EXNOTE[name])h+=`<section class="tdbox" style="border-left-color:#B45309"><h3>Machine note</h3><p>${esc(EXNOTE[name])}</p></section>`;
     if(e.td)h+=`<section class="tdbox"><h3>Tendon focus</h3><p><b>${esc(TKIND[e.td.k])}</b> · ${esc(e.td.d)} · target ${esc(e.td.t)}</p><p class="muted">Tendons get stronger from slow, heavy, controlled loading. Do these 2–3 times a week on non-consecutive days; changes in a tendon take about 12 weeks to build. The photo shows the base movement.</p></section>`;
     h+=`<section><h3>What it does</h3><p>${esc(describe(e))}</p></section>`;
     h+=`<section><h3>Muscles worked</h3><div class="mmap">${muscleMap(e.pm,e.sm)}</div><div class="legend mlegend"><span><i style="background:var(--m-pri)"></i>Main: ${esc(cap(listWords(e.pm))||"none listed")}</span>${e.sm.length?`<span><i style="background:var(--m-sec)"></i>Also works: ${esc(cap(listWords(e.sm)))}</span>`:""}</div></section>`;
