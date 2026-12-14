@@ -245,7 +245,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .droprow{display:flex;gap:8px;align-items:center;font-size:.78rem;flex-wrap:wrap}
 .tdtag{display:inline-block;padding:0 6px;border-radius:99px;background:#0E9F8E;color:#fff;font-weight:800;font-size:.7rem;letter-spacing:.03em;margin-right:2px}.tdpill{background:#0E9F8E!important;color:#fff!important;border-color:#0E9F8E!important}.tdchip[aria-pressed="true"]{background:#0E9F8E;color:#fff;border-color:#0E9F8E}.tdbox{border-left:4px solid #0E9F8E;padding-left:10px}.tdbox p{margin:.3em 0}
 .qrc[aria-pressed="true"]{background:var(--p-hams);color:#fff;border-color:var(--p-hams);font-weight:700}.qrl small{font-weight:500;text-transform:none;letter-spacing:0}.qrall{font-size:.82rem}
-.cstart{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;margin:6px 0 8px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:.88rem}.cstart.on{background:color-mix(in srgb,#16A34A 16%,transparent);outline:2px solid #16A34A}.cstart span{min-width:0;flex:1 1 180px}
+.cstart{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;margin:6px 0 8px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:.88rem}.cstart.on{background:color-mix(in srgb,#16A34A 16%,transparent);outline:2px solid #16A34A}.cstart span{min-width:0;flex:1 1 180px}.cman{flex:1 1 100%;border-top:1px dashed color-mix(in srgb,var(--accent) 30%,transparent);padding-top:8px}.cman label{display:grid;gap:4px;font-size:.84rem}.cmanrow{display:flex;align-items:center;gap:8px}.cmanrow input{width:90px}
 .coldbtn{display:block;margin:8px 0 0;font-size:.82rem}
 .chip{border-radius:99px;padding:6px 12px;font-size:.82rem;border:1px solid color-mix(in srgb,var(--p-hams) 50%,var(--line));color:var(--fg);background:var(--surface)}
 .chip.on{background:var(--p-hams);color:#fff;border-color:var(--p-hams)}
@@ -1541,7 +1541,8 @@ function card(e){
     return `<article class="day ${isC?"cardio":"lifting"} locked" data-id="${esc(e.id)}">${head}<div class="exbody">${body}</div></article>`;
   }
   if(isC){
-    const cs=e.cst&&!e.cend?`<div class="cstart on"><span>▶ Started at <b>${hm(e.cst)}</b> · tap Stop when you finish</span><button class="primary" data-act="cstop">■ Stop</button></div>`:e.cst?`<div class="cstart"><span>Timed ${hm(e.cst)}–${hm(e.cend)} · ${e.minutes} min</span><button class="ghost" data-act="cstart">Restart</button></div>`:`<div class="cstart"><span>Starting now? Tap Start and the workout clock begins.</span><button class="primary" data-act="cstart">▶ Start</button></div>`;
+    const cs=e.cst&&!e.cend?`<div class="cstart on"><span>▶ Started at <b>${hm(e.cst)}</b> · tap Stop when you finish</span><button class="primary" data-act="cstop">■ Stop</button></div>`:e.cst?`<div class="cstart"><span>Timed ${hm(e.cst)}–${hm(e.cend)} · ${e.minutes} min</span><button class="ghost" data-act="cstart">Restart</button></div>`:(()=>{const had=Number(e.minutes)>0;return `<div class="cstart">${had?`<span>Logged <b>${e.minutes} min</b>${e.ct?` · finished ${hm(e.ct)}`:""}</span><button class="ghost" data-act="cstart">▶ Start timing</button>`:`<span>Starting now? Tap Start and the workout clock begins.</span><button class="primary" data-act="cstart">▶ Start</button>`}
+      <div class="cman"><label>${had?"Change the minutes you did":"Forgot to tap Start? Type the minutes you did"}<span class="cmanrow"><input type="number" inputmode="numeric" min="1" max="600" step="1" placeholder="e.g. 25" data-cman value="${had?esc(String(e.minutes)):""}" aria-label="Minutes completed"> min<button class="ghost" type="button" data-act="cmansave">Save</button></span></label></div></div>`})();
     body=`${lastBox(e,last)}${cs}<div class="grid2"><label>Minutes<select data-c="minutes">${e.minutes?"":'<option value="0" selected>Choose…</option>'}${opts(MINUTES,e.minutes||undefined)}</select></label><label>Distance (km)<input data-c="distance" type="number" inputmode="decimal" step="0.1" min="0" value="${e.distance?esc(e.distance):""}" placeholder="optional"></label></div>${intensityPicker(e)}`;
   }else{
     const c=coach(e);const ui=uiOf(e,c);const sets=e.setList||[];const goalN=e.setGoal||planSets(e.exercise);
@@ -1600,6 +1601,7 @@ $("dayBox").addEventListener("click",async ev=>{
   if(act==="editwu"){if(e.done){toast("Untick Complete to change this exercise.",true);return}const u=uiOf(e,coach(e));u.wuEdit=Number(btn.dataset.k);u.edit=null;renderDay();return}
   if(act==="donewu"){uiOf(e,coach(e)).wuEdit=null;renderDay();return}
   if(!canEdit())return;
+  if(act==="cmansave"){const inp=btn.closest(".cman").querySelector("[data-cman]");cmanSave(e,id,inp);return}
   if(act==="cstart"){e.cst=Date.now();delete e.cend;renderAll();persist(id);toast(`${e.exercise} started at ${hm(e.cst)}`);return}
   if(act==="cstop"){const now=Date.now();e.cend=now;e.ct=now;e.minutes=Math.max(1,Math.round((now-e.cst)/60000));renderAll();persist(id);toast(`${e.exercise}: ${e.minutes} min`);return}
   if(act==="rmex"){if(st.confirm!=="ex:"+id){st.confirm="ex:"+id;renderDay();return}st.confirm=null;st.log=st.log.filter(x=>x!==e);delete st.ui[id];renderAll();persist(id);toast(`Removed ${e.exercise}`);return}
@@ -1642,6 +1644,7 @@ $("dayBox").addEventListener("change",ev=>{
     if(el.dataset.wu==="done"){s.done=el.checked;if(el.checked){s.t=Date.now();uiOf(e).wuEdit=null}else delete s.t}else{const v=el.value===""?0:Number(el.value);if(!isNaN(v)&&v>=0)s[el.dataset.wu]=v}renderDay();persist(id);
     if(el.dataset.wu==="done"&&el.checked)timerStart(`${e.exercise} warm-up ${k+1}`);
     if(el.dataset.wu==="done"&&el.checked&&e.warmups.every(w=>w.done))toast("Warm-up done. Time for working sets.");return}
+  if(el.dataset.cman!==undefined){cmanSave(e,id,el);return}
   if(el.dataset.c){e[el.dataset.c]=Number(el.value)||0;if(el.dataset.c==="minutes"&&e.minutes)e.ct=Date.now();renderAll();persist(id);return}
   if(el.dataset.note){e.notes=el.value.trim();persist(id);return}
 });
@@ -1768,6 +1771,9 @@ function timedSpan(date){
   return{start,end:last.t,min:Math.max(1,Math.round((last.t-start)/60000))};
 }
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+/* Cardio done without tapping Start: the typed minutes count as just finished (start = now − minutes). */
+function cmanSave(e,id,inp){const m=Math.round(Number(inp&&inp.value));if(!(m>0&&m<=600)){toast("Type the minutes you did, from 1 to 600");return}
+  const now=Date.now();e.minutes=m;e.ct=now;delete e.cst;delete e.cend;renderAll();persist(id);toast(`${e.exercise}: ${m} min saved (${hm(now-m*60000)}–${hm(now)})`)}
 function defaultLen(date){const sp=timedSpan(date);return sp&&sp.min>=5?sp.min:null}
 /* Live timing: from the first thing logged (a set, a done warm-up, or a cardio Start) to the moment Finish is tapped.
    After Reopen, the clock restarts at the reopen time and that stretch is added to the minutes already counted. */
