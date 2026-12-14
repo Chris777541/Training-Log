@@ -1532,8 +1532,8 @@ function wField(attr,val,label,name){const v=val===""||val===undefined||val===nu
   return `<span class="wfield"><input type="number" inputmode="decimal" min="0" step="any" ${attr} value="${v}" placeholder="0 = BW" aria-label="${esc(label)}"><select class="wpick" ${attr} aria-label="Scroll to pick ${esc(label)}">${wOpts(v,name)}</select></span>`}
 
 /* Notes about a specific machine, shown on the exercise card and in its How to page. */
-const EXNOTE={"Nautilus leg press machine":"Starting weight: the Nautilus Angled Leg Press carriage weighs 100 lb (45 kg) before any plates. Its sled runs at an angle, so it feels lighter than 100 lb to push. If your machine has a weight stack with a pin instead, the starting weight is the top plate, which is marked on the stack.",
-  "Leg press":"Starting weight on a Nautilus Angled Leg Press: the carriage weighs 100 lb (45 kg) before any plates. Its sled runs at an angle, so it feels lighter than 100 lb to push. Other brands' sleds weigh differently."};
+const EXNOTE={"Nautilus leg press machine":"Starting weight on the Nautilus Angled Leg Press (plate-loaded): the label on the machine says the starting resistance is 100 lb (45.5 kg) before plates, and the resistance you actually push is 71% of the total, because the sled runs at an angle. Example: sled 100 lb + 180 lb of plates = 280 lb total, which pushes like about 199 lb. If you're on Nautilus's seated machine with a weight stack and pin instead, the starting weight is the top plate, marked on the stack.",
+  "Leg press":"Starting weight on the Nautilus Angled Leg Press (plate-loaded): the label on the machine says the starting resistance is 100 lb (45.5 kg) before plates, and the resistance you actually push is 71% of the total, because the sled runs at an angle. Example: sled 100 lb + 180 lb of plates = 280 lb total, which pushes like about 199 lb. Other brands' sleds weigh differently."};
 const exNoteHTML=n=>EXNOTE[n]?`<div class="exnote">📌 ${esc(EXNOTE[n])}</div>`:"";
 function lastBox(e,last){
   if(!last)return `<div class="lastbox"><span class="lbl">Last time</span><span>No previous record. This is your first time logging it.</span></div>`;
