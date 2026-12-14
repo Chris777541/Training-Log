@@ -245,7 +245,8 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .droprow{display:flex;gap:8px;align-items:center;font-size:.78rem;flex-wrap:wrap}
 .tdtag{display:inline-block;padding:0 6px;border-radius:99px;background:#0E9F8E;color:#fff;font-weight:800;font-size:.7rem;letter-spacing:.03em;margin-right:2px}.tdpill{background:#0E9F8E!important;color:#fff!important;border-color:#0E9F8E!important}.tdchip[aria-pressed="true"]{background:#0E9F8E;color:#fff;border-color:#0E9F8E}.tdbox{border-left:4px solid #0E9F8E;padding-left:10px}.tdbox p{margin:.3em 0}
 .qrc[aria-pressed="true"]{background:var(--p-hams);color:#fff;border-color:var(--p-hams);font-weight:700}.qrl small{font-weight:500;text-transform:none;letter-spacing:0}.qrall{font-size:.82rem}
-.cstart{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;margin:6px 0 8px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:.88rem}.cstart.on{background:color-mix(in srgb,#16A34A 16%,transparent);outline:2px solid #16A34A}.cstart span{min-width:0;flex:1 1 180px}.cstart .cclock{flex:0 0 auto;font-family:var(--display);font-weight:800;font-size:2rem;line-height:1;font-variant-numeric:tabular-nums;color:#15803D}.cman{flex:1 1 100%;border-top:1px dashed color-mix(in srgb,var(--accent) 30%,transparent);padding-top:8px}.cman label{display:grid;gap:4px;font-size:.84rem}.cmanrow{display:flex;align-items:center;gap:8px}.cmanrow input{width:90px}
+.cstart{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;margin:6px 0 8px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:.88rem}.cstart.on{background:color-mix(in srgb,#16A34A 16%,transparent);outline:2px solid #16A34A}.timerbar.cardio{background:linear-gradient(120deg,#0E9F6E,#15803D)!important;color:#fff}
+.cstart span{min-width:0;flex:1 1 180px}.cstart .cclock{flex:0 0 auto;font-family:var(--display);font-weight:800;font-size:2rem;line-height:1;font-variant-numeric:tabular-nums;color:#15803D}.cman{flex:1 1 100%;border-top:1px dashed color-mix(in srgb,var(--accent) 30%,transparent);padding-top:8px}.cman label{display:grid;gap:4px;font-size:.84rem}.cmanrow{display:flex;align-items:center;gap:8px}.cmanrow input{width:90px}
 .coldbtn{display:block;margin:8px 0 0;font-size:.82rem}
 .chip{border-radius:99px;padding:6px 12px;font-size:.82rem;border:1px solid color-mix(in srgb,var(--p-hams) 50%,var(--line));color:var(--fg);background:var(--surface)}
 .chip.on{background:var(--p-hams);color:#fff;border-color:var(--p-hams)}
@@ -1602,8 +1603,8 @@ $("dayBox").addEventListener("click",async ev=>{
   if(act==="donewu"){uiOf(e,coach(e)).wuEdit=null;renderDay();return}
   if(!canEdit())return;
   if(act==="cmansave"){const inp=btn.closest(".cman").querySelector("[data-cman]");cmanSave(e,id,inp);return}
-  if(act==="cstart"){e.cst=Date.now();delete e.cend;renderAll();persist(id);toast(`${e.exercise} started at ${hm(e.cst)}`);return}
-  if(act==="cstop"){const now=Date.now();e.cend=now;e.ct=now;e.minutes=Math.max(1,Math.round((now-e.cst)/60000));renderAll();persist(id);toast(`${e.exercise}: ${e.minutes} min`);return}
+  if(act==="cstart"){e.cst=Date.now();delete e.cend;timerStart(e.exercise,"cardio",e.cst);renderAll();persist(id);toast(`${e.exercise} started at ${hm(e.cst)}`);return}
+  if(act==="cstop"){const now=Date.now();if(tm.kind==="cardio")tmReset();e.cend=now;e.ct=now;e.minutes=Math.max(1,Math.round((now-e.cst)/60000));renderAll();persist(id);toast(`${e.exercise}: ${e.minutes} min`);return}
   if(act==="rmex"){if(st.confirm!=="ex:"+id){st.confirm="ex:"+id;renderDay();return}st.confirm=null;st.log=st.log.filter(x=>x!==e);delete st.ui[id];renderAll();persist(id);toast(`Removed ${e.exercise}`);return}
   if(act==="droptoggle"){const u=uiOf(e,coach(e));u.drop=!u.drop;const s=e.setList||[];const l=s[s.length-1];
     if(u.drop&&l)u.next={w:Number(l.w)?roundW(conv(l.w,e.unit)*0.8):0,r:l.r};else u.next=null;renderDay();return}
@@ -3389,7 +3390,7 @@ try{const v=JSON.parse(localStorage.getItem(TM_KEY)||"null");if(v&&typeof v==="o
 function tmSave(){try{localStorage.setItem(TM_KEY,JSON.stringify(tm))}catch(_){}}
 const tmElapsed=()=>tm.acc+(tm.running&&tm.start?Date.now()-tm.start:0);
 function tmFmt(ms){const s=Math.max(0,Math.floor(ms/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+String(m).padStart(2,"0"):String(m).padStart(2,"0"))+":"+String(x).padStart(2,"0")}
-function timerStart(label){tm={start:Date.now(),acc:0,running:true,label:label||""};tmSave();tmPaint(true)}
+function timerStart(label,kind,at){tm={start:at||Date.now(),acc:0,running:true,label:label||"",kind:kind||""};tmSave();tmPaint(true)}
 function tmPause(){if(!tm.running)return;tm.acc=tmElapsed();tm.running=false;tm.start=null;tmSave();tmPaint(true)}
 function tmResume(){if(tm.running)return;tm.start=Date.now();tm.running=true;tmSave();tmPaint(true)}
 function tmReset(){tm={start:null,acc:0,running:false,label:""};tmSave();tmPaint(true)}
@@ -3397,10 +3398,10 @@ function tmPaint(full){
   const bar=$("timerbar");if(!bar)return;const ms=tmElapsed();const s=ms/1000;const idle=!tm.running&&!tm.acc;
   bar.hidden=idle&&$("v-log").hidden;
   bar.classList.toggle("idle",idle);bar.classList.toggle("paused",!tm.running&&!idle);
-  bar.classList.toggle("z1",tm.running&&s<90);bar.classList.toggle("z2",tm.running&&s>=90&&s<120);bar.classList.toggle("z3",tm.running&&s>=120);
+  bar.classList.toggle("cardio",tm.kind==="cardio");const rz=tm.kind!=="cardio";bar.classList.toggle("z1",rz&&tm.running&&s<90);bar.classList.toggle("z2",rz&&tm.running&&s>=90&&s<120);bar.classList.toggle("z3",rz&&tm.running&&s>=120);
   $("tmTime").textContent=tmFmt(ms);
   if(full){
-    $("tmLabel").textContent=idle?"Rest timer · starts when you log a set":tm.running?(tm.label?`Rest since ${tm.label}`:"Resting"):"Paused";
+    $("tmLabel").textContent=idle?"Rest timer · starts when you log a set":tm.kind==="cardio"?(tm.running?`Cardio · ${tm.label}`:`Cardio paused · ${tm.label}`):tm.running?(tm.label?`Rest since ${tm.label}`:"Resting"):"Paused";
     $("tmPause").textContent=tm.running?"Pause":idle?"Start":"Resume";
     $("tmPause").setAttribute("aria-label",tm.running?"Pause timer":idle?"Start timer":"Resume timer");
     $("tmReset").disabled=idle;
