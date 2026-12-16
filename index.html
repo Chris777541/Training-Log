@@ -603,6 +603,10 @@ nav.tabs a[data-v="schedule"]{color:#C2189B}nav.tabs a[data-v="schedule"][aria-c
 .dropline{position:fixed;height:5px;border-radius:5px;background:linear-gradient(90deg,#2B5BFF,#7B2FF7,#E3349A);z-index:60;pointer-events:none;box-shadow:0 0 0 3px rgba(123,47,247,.22)}
 body.dragmode{-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 .ordnote{font-size:.8rem;color:var(--muted);text-align:center;padding:0 8px}
+.movebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:40;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:linear-gradient(120deg,#2B5BFF,#7B2FF7);color:#fff;font-size:.86rem;box-shadow:0 8px 20px rgba(43,91,255,.3)}.movebar span{flex:1;min-width:0}.movebar .primary{background:#fff;color:#2B5BFF}
+#dayBox.movemode .day{animation:wiggle .9s ease-in-out infinite;cursor:grab;touch-action:none}#dayBox.movemode .day:nth-child(2n){animation-delay:-.45s}#dayBox.movemode .day.dragging{animation:none}
+@keyframes wiggle{0%,100%{transform:rotate(-.35deg)}50%{transform:rotate(.35deg)}}
+@media (prefers-reduced-motion:reduce){#dayBox.movemode .day{animation:none}}
 #dayBox.compact .exbody,#dayBox.compact .hbtns{display:none}
 #dayBox.compact .mgroup{padding:6px;gap:6px}#dayBox.compact .mgbody{gap:6px}
 #dayBox.compact .day{box-shadow:none}
@@ -1387,7 +1391,11 @@ function exRank(e){
 const partKey=e=>e.type==="Cardio"?"Cardio":(e.part||partOf(e.exercise));
 function dayItems(){return orderItems(st.log.filter(e=>e.date===st.day))}
 const isManual=list=>list.some(e=>typeof e.ord==="number");
-function orderItems(list){
+/* Finished muscle groups (every exercise in the group ticked Complete) drop to the bottom of the day, keeping their order. */
+function orderItems(list){const out=orderItems0(list);const by={};for(const e of out){const k=partKey(e);(by[k]=by[k]||[]).push(e)}
+  const doneK=new Set(Object.keys(by).filter(k=>by[k].every(e=>e.done)));if(!doneK.size||doneK.size===Object.keys(by).length)return out;
+  const a=out.filter(e=>!doneK.has(partKey(e))),b=out.filter(e=>doneK.has(partKey(e)));out.length=0;out.push(...a,...b);return out}
+function orderItems0(list){
   if(isManual(list))return list.slice().sort((a,b)=>(typeof a.ord==="number"?a.ord:1e6)-(typeof b.ord==="number"?b.ord:1e6)||(a.ts||0)-(b.ts||0));
   const g={};
   for(const e of list){const k=partKey(e);const r=exRank(e);if(!g[k])g[k]={r,ts:e.ts||0};else{g[k].r=Math.min(g[k].r,r);g[k].ts=Math.min(g[k].ts,e.ts||0)}}
@@ -1420,7 +1428,7 @@ function renderDay(){
      const lbl=on?(conf?`Tap again to remove ${n} exercise${n===1?"":"s"}`:`✓ Selected · tap to remove`):conf?`Tap again to swap (removes ${tagged(act).length})`:other?`Switch to this · ${sub}`:sub;
      return `<button class="fbbtn ${cls}${on?" on":""}${conf?" conf":""}" data-fill="${k}" aria-pressed="${on}"${on||canAdd?"":" disabled"}><b>${on?"✓ ":""}${title}</b><small>${lbl}</small></button>`};
    $("fillBar").innerHTML=`<span class="fbl">Fill this day <em>pick one, or none</em></span>${btn("sched","sch","From Schedule",x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already added")):"—",!!sNew)}${btn("last","wk","From last week",last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already added"):"No workout in the last 4 weeks",!!lNew)}`}
-  $("dayBox").innerHTML=items.length?(items.length>1?`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button>`:"Press and hold an exercise's coloured title bar, then drag to reorder."}</div>`:"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`;
+  $("dayBox").innerHTML=items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`;
   renderFinish();
 }
 /* ---------- DRAG TO REORDER (press and hold an exercise's title bar) ---------- */
@@ -1428,8 +1436,7 @@ let drag=null,lp=null;
 function lpClear(){if(lp){clearTimeout(lp.t);lp=null}}
 function dragBegin(cardEl,y){
   lpClear();const box=$("dayBox");const cards=[...box.querySelectorAll("article.day[data-id]")];if(cards.length<2){toast("Add another exercise to reorder.");return}
-  const head=cardEl.querySelector(".ex-head");const before=head.getBoundingClientRect().top;box.classList.add("compact");
-  const after=head.getBoundingClientRect().top;window.scrollBy(0,after-before);
+  const head=cardEl.querySelector(".ex-head");if(!st.moveMode){const before=head.getBoundingClientRect().top;box.classList.add("compact");const after=head.getBoundingClientRect().top;window.scrollBy(0,after-before)}
   const ln=document.createElement("div");ln.className="dropline";document.body.appendChild(ln);
   drag={cardEl,cards,id:cardEl.dataset.id,startY:y,y,sy:window.scrollY,to:cards.indexOf(cardEl),ln,raf:0};
   cardEl.classList.add("dragging");document.body.classList.add("dragmode");try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
@@ -1444,28 +1451,41 @@ function dragMove(y){if(!drag)return;drag.y=y;const d=drag;
   if(!others.length)top=br.top;else if(to<others.length)top=others[to].getBoundingClientRect().top-7;else top=others[others.length-1].getBoundingClientRect().bottom+3;
   Object.assign(d.ln.style,{top:top+"px",left:(br.left+4)+"px",width:(br.width-8)+"px"});
 }
-function dragEnd(commit){if(!drag)return;const d=drag;drag=null;cancelAnimationFrame(d.raf);d.ln.remove();d.cardEl.classList.remove("dragging");d.cardEl.style.transform="";document.body.classList.remove("dragmode");$("dayBox").classList.remove("compact");
-  const reveal=()=>setTimeout(()=>{const el=document.querySelector(`#dayBox article[data-id="${CSS.escape(d.id)}"]`);if(el)el.scrollIntoView({block:"center",behavior:"smooth"})},30);
+function dragEnd(commit){if(!drag)return;const d=drag;drag=null;cancelAnimationFrame(d.raf);d.ln.remove();d.cardEl.classList.remove("dragging");d.cardEl.style.transform="";document.body.classList.remove("dragmode");if(!st.moveMode)$("dayBox").classList.remove("compact");
+  const reveal=()=>{if(st.moveMode)return;setTimeout(()=>{const el=document.querySelector(`#dayBox article[data-id="${CSS.escape(d.id)}"]`);if(el)el.scrollIntoView({block:"center",behavior:"smooth"})},30)};
   if(!commit){reveal();return}const ids=d.cards.map(c=>c.dataset.id).filter(i=>i!==d.id);ids.splice(d.to,0,d.id);
   const before=d.cards.map(c=>c.dataset.id).join(),after=ids.join();if(before===after&&dayItems().some(e=>typeof e.ord==="number")){reveal();return}
   if(!canEdit()){renderDay();return}
-  ids.forEach((id,i)=>{const e=findE(id);if(e&&e.ord!==i){e.ord=i;persist(id)}});renderAll();toast("New order saved");reveal();
+  ids.forEach((id,i)=>{const e=findE(id);if(e&&e.ord!==i){e.ord=i;persist(id)}});renderAll();if(!st.moveMode)toast("New order saved");reveal();
 }
-function lpStart(ev,y){const head=ev.target.closest(".ex-head");if(!head||ev.target.closest("button,input,select,label,a"))return false;
+/* Move mode: press and hold an exercise to enter; every exercise shrinks to its title bar and can be dragged straight away.
+   Press and hold again (without moving) or tap Done to leave. */
+function moveEnter(cardEl){if(!canEdit())return;const n=$("dayBox").querySelectorAll("article.day[data-id]").length;if(n<2){toast("Add another exercise to reorder.");return}
+  const id=cardEl&&cardEl.dataset.id;st.moveMode=true;$("dayBox").classList.add("compact","movemode");renderDay();try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}
+  setTimeout(()=>{const el=id&&document.querySelector(`#dayBox article[data-id="${CSS.escape(id)}"]`);(el||$("dayBox")).scrollIntoView({block:"center",behavior:"smooth"})},30)}
+function moveExit(){if(!st.moveMode)return;st.moveMode=false;$("dayBox").classList.remove("compact","movemode");renderDay();toast("Order saved");try{navigator.vibrate&&navigator.vibrate([10,40,10])}catch(_){}}
+function lpStart(ev,y){if(ev.target.closest("button,input,select,label,a,[data-movedone]"))return false;const x=ev.touches?ev.touches[0].clientX:ev.clientX;
+  if(st.moveMode){const cardEl=ev.target.closest("article.day[data-id]");if(!cardEl)return false;lpClear();
+    lp={x,y,cardEl,move:true,t:setTimeout(()=>{if(lp&&lp.move&&!drag){lpClear();moveExit()}},650)};cardEl.classList.add("pressing");lp.head=cardEl;return true}
+  const head=ev.target.closest(".ex-head");if(!head)return false;
   const cardEl=head.closest("article.day[data-id]");if(!cardEl)return false;lpClear();
-  lp={x:ev.touches?ev.touches[0].clientX:ev.clientX,y,t:setTimeout(()=>dragBegin(cardEl,lp?lp.y:y),450)};head.classList.add("pressing");lp.head=head;return true}
-function lpMove(x,y){if(lp){if(Math.hypot(x-lp.x,y-lp.y)>10){lp.head&&lp.head.classList.remove("pressing");lpClear()}else lp.y=y}}
+  lp={x,y,t:setTimeout(()=>{lp&&lp.head&&lp.head.classList.remove("pressing");lpClear();moveEnter(cardEl)},450)};head.classList.add("pressing");lp.head=head;return true}
+function lpMove(x,y){if(!lp)return false;const dist=Math.hypot(x-lp.x,y-lp.y);
+  if(lp.move){if(dist>8){const c=lp.cardEl;lp.head&&lp.head.classList.remove("pressing");clearTimeout(lp.t);const sy=lp.y;lp=null;dragBegin(c,sy);dragMove(y);return true}return false}
+  if(dist>10){lp.head&&lp.head.classList.remove("pressing");lpClear()}else lp.y=y;return false}
 const box=$("dayBox");
 box.addEventListener("touchstart",ev=>{if(ev.touches.length===1)lpStart(ev,ev.touches[0].clientY)},{passive:true});
-document.addEventListener("touchmove",ev=>{const t=ev.touches[0];if(drag){ev.preventDefault();dragMove(t.clientY);return}lpMove(t.clientX,t.clientY)},{passive:false});
+document.addEventListener("touchmove",ev=>{const t=ev.touches[0];if(drag){ev.preventDefault();dragMove(t.clientY);return}if(lpMove(t.clientX,t.clientY))ev.preventDefault()},{passive:false});
 document.addEventListener("touchend",()=>{document.querySelectorAll(".pressing").forEach(h=>h.classList.remove("pressing"));lpClear();if(drag)dragEnd(true)});
 document.addEventListener("touchcancel",()=>{lpClear();if(drag)dragEnd(false)});
 box.addEventListener("mousedown",ev=>{if(ev.button===0&&lpStart(ev,ev.clientY))ev.preventDefault()});
 document.addEventListener("mousemove",ev=>{if(drag){dragMove(ev.clientY);return}lpMove(ev.clientX,ev.clientY)});
 document.addEventListener("mouseup",()=>{document.querySelectorAll(".pressing").forEach(h=>h.classList.remove("pressing"));lpClear();if(drag)dragEnd(true)});
-document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&drag)dragEnd(false)});
-box.addEventListener("contextmenu",ev=>{if(ev.target.closest(".ex-head"))ev.preventDefault()});
-box.addEventListener("click",ev=>{const b=ev.target.closest("[data-autoorder]");if(!b)return;if(!canEdit())return;
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){if(drag)dragEnd(false);else moveExit()}});
+box.addEventListener("contextmenu",ev=>{if(ev.target.closest(".ex-head")||st.moveMode)ev.preventDefault()});
+box.addEventListener("click",ev=>{if(ev.target.closest("[data-movedone]")){moveExit();return}
+  if(st.moveMode&&ev.target.closest("article.day")){ev.preventDefault();ev.stopPropagation();return}
+  const b=ev.target.closest("[data-autoorder]");if(!b)return;if(!canEdit())return;
   for(const e of st.log.filter(x=>x.date===st.day))if(typeof e.ord==="number"){delete e.ord;persist(e.id)}renderAll();toast("Back to automatic order")},true);
 
 /* ---------- calories (Compendium of Physical Activities METs + Schofield BMR) ---------- */
