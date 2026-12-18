@@ -2658,7 +2658,7 @@ function rcBars(title,sub,labels,vals,c1,c2,fmt){const[c,x]=rcCanvas(1000,560);r
   rcXLabels(x,P,labels);return c}
 function rcLines(title,sub,labels,series,opt){opt=opt||{};const[c,x]=rcCanvas(1000,560);rcFrame(x,title,sub,series[0]?series[0].color:RC.pal[0]);const P={x0:90,x1:966,y0:130,y1:500};
   const all=series.flatMap(s=>s.vals.filter(v=>v!=null));if(all.length<2){rcEmpty(x,opt.empty||"Not enough data in this period yet");return c}
-  let lo=Math.min(...all),hi=Math.max(...all);if(opt.zero)lo=0;else{const pad=(hi-lo)*.15||Math.max(1,hi*.02);lo=Math.max(0,lo-pad);hi+=pad}
+  let lo=Math.min(...all),hi=Math.max(...all);if(opt.zero)lo=0;else{const pad=(hi-lo)*.15||Math.max(1,hi*.02);lo=opt.neg?lo-pad:Math.max(0,lo-pad);hi+=pad}
   rcAxes(x,P,hi,lo,opt.fmt);const n=labels.length;const X=i=>n<2?(P.x0+P.x1)/2:P.x0+(P.x1-P.x0)*i/(n-1);const Y=v=>P.y1-(P.y1-P.y0)*(v-lo)/(hi-lo||1);
   for(const s of series){const pts=s.vals.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);if(!pts.length)continue;
     if(s.fill){const g=x.createLinearGradient(0,P.y0,0,P.y1);g.addColorStop(0,s.color+"88");g.addColorStop(1,s.color+"00");x.beginPath();x.moveTo(pts[0][0],P.y1);pts.forEach(p=>x.lineTo(p[0],p[1]));x.lineTo(pts[pts.length-1][0],P.y1);x.closePath();x.fillStyle=g;x.fill()}
@@ -2722,6 +2722,18 @@ function reportCharts(R){const u=unit();const t=R.end;let start=R.start;const al
   out.push(rcBars("Daily steps",`Steps ${per}`,labels,steps,"#FACC15","#EA580C"));
   out.push(rcDonut("Where calories came from",fd?`Average of ${fd} logged day${fd===1?"":"s"}`:"No food logged in this period",fd?[{name:"Protein",v:P*4/fd,color:"#22D3EE",label:Math.round(P/fd)+" g"},{name:"Carbs",v:C*4/fd,color:"#FACC15",label:Math.round(C/fd)+" g"},{name:"Fat",v:F*9/fd,color:"#F472B6",label:Math.round(F/fd)+" g"}]:[],fd?Math.round((P*4+C*4+F*9)/fd).toLocaleString():"—","calories a day"));
   return out}
+/* one PDF chart per muscle and per cardio activity */
+function reportMuscleCharts(R){const W=[];for(let w=weekStart(R.start);w<=R.end;w=addDays(w,7))W.push(w);const lab=w=>{const x=parse(w);return (x.getMonth()+1)+"/"+x.getDate()};
+  const cssc=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()||"#60A5FA";const out=[];
+  for(const[p,cv] of PARTS){if(p==="Cardio")continue;const S=muscleSeries(p,W);const nSets=S.sets.reduce((a,v)=>a+v,0);if(!S.n&&!nSets)continue;
+    const chg=S.pts.length?S.pts[S.pts.length-1][1]:null;const col=cssc(cv);
+    const sub=`${chg==null?"Strength change":"Strength "+(chg>=0?"up ":"down ")+Math.abs(chg).toFixed(1)+"%"} since first week · ${S.n} lift${S.n===1?"":"s"} · ${nSets} hard sets`;
+    out.push(rcLines(p,sub,S.pts.map(q=>lab(q[0])),[{name:"% vs first week",color:col,vals:S.pts.map(q=>Math.round(q[1]*10)/10),fill:true}],{neg:true,fmt:v=>(v>0?"+":"")+Math.round(v)+"%",empty:"Not enough sets of 12 reps or fewer in this period"}))}
+  const card=st.log.filter(e=>e.type==="Cardio"&&e.date>=W[0]&&e.date<=R.end&&(Number(e.minutes)>0||Number(e.distance)>0));
+  if(card.length){const names=[...new Set(card.map(e=>e.exercise))];const groups=(names.length>1?[["All cardio",card]]:[]).concat(names.map(n=>[n,card.filter(e=>e.exercise===n)]));const cc=cssc("--p-cardio");
+    for(const[n,list] of groups){const mins=W.map(w=>list.filter(e=>e.date>=w&&e.date<=addDays(w,6)).reduce((a,e)=>a+(Number(e.minutes)||0),0));const tot=mins.reduce((a,v)=>a+v,0);const km=list.reduce((a,e)=>a+(Number(e.distance)||0),0);
+      out.push(rcBars(n,`Cardio minutes per week · ${tot.toLocaleString()} min${km?` · ${fmtW(km)} km`:""} in this period`,W.map(lab),mins,"#5EEAD4",cc))}}
+  return out}
 
 function openPreview(){
   const R=exportRange();lastFocus=document.activeElement;
@@ -2735,7 +2747,7 @@ function pvTable(head,rows,foot,numCols){
 function renderPreview(R){
   R=R||exportRange();let body;
   if(!R.items.length)body=`<div class="empty">No finished exercises in this period yet, so the files would be empty.</div>`;
-  else if(st.pvTab==="charts"){const cs=reportCharts(R);body=`<p class="muted pvnote">PDF pages 1–2: your dashboard. The tables follow on the next pages.</p><div class="rcgrid">${cs.map((c,i)=>`<img class="rcimg${i===0?" rckpi":""}" alt="" src="${c.toDataURL("image/png")}">`).join("")}</div>`}
+  else if(st.pvTab==="charts"){const cs=reportCharts(R),ms=reportMuscleCharts(R);const np=2+Math.ceil(ms.length/4);body=`<p class="muted pvnote">PDF pages 1–${np}: your dashboard${ms.length?`, then ${ms.length} chart${ms.length===1?"":"s"} for each muscle and cardio activity`:""}. The tables follow on the next pages.</p><div class="rcgrid">${cs.map((c,i)=>`<img class="rcimg${i===0?" rckpi":""}" alt="" src="${c.toDataURL("image/png")}">`).join("")}</div>${ms.length?`<h3 class="mch" style="margin-top:14px">Each muscle and cardio activity</h3><div class="rcgrid">${ms.map(c=>`<img class="rcimg" alt="" src="${c.toDataURL("image/png")}">`).join("")}</div>`:""}`}
   else if(st.pvTab==="csv"){const out=csvRows(R);body=`<p class="muted pvnote">One row per set: ${out.length-1} rows. This is what opens in Excel, Numbers or Google Sheets.</p>`+pvTable(out[0],out.slice(1),null,[4,5,6,7,8])}
   else{const P=pdfData(R);body=st.pvTab==="summary"?`<p class="muted pvnote">PDF page 1: one row per workout day, with totals.</p>`+pvTable(P.sumHead,P.dayRows,P.sumFoot,[1,2,3,4,5,6])
     :`<p class="muted pvnote">PDF page 2 onward: every exercise, with warm-ups, working sets and drop sets.</p>`+pvTable(P.detHead,P.rows,null,[6,7])}
@@ -2771,7 +2783,11 @@ async function makePDF(){
   doc.addPage();dark();doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(18);doc.text("MORE OF YOUR NUMBERS",36,36);
   const y2=50,cw2=Math.min((W-72-14)/2,((H-y2-36-12)/2)/0.56),ch2=cw2*0.56;const x2=(W-cw2*2-14)/2;
   doc.addImage(cs[5],"JPEG",x2,y2,cw2,ch2);doc.addImage(cs[6],"JPEG",x2+cw2+14,y2,cw2,ch2);doc.addImage(cs[7],"JPEG",x2,y2+ch2+12,cw2,ch2);doc.addImage(cs[8],"JPEG",x2+cw2+14,y2+ch2+12,cw2,ch2);
-  // page 3 onward: tables
+  // muscle and cardio pages, four charts per page
+  {const toJ=c=>{const o=document.createElement("canvas");o.width=c.width;o.height=c.height;const g=o.getContext("2d");g.fillStyle="#0B1020";g.fillRect(0,0,o.width,o.height);g.drawImage(c,0,0);return o.toDataURL("image/jpeg",0.88)};
+   const ms=reportMuscleCharts(R).map(toJ);for(let i=0;i<ms.length;i+=4){doc.addPage();dark();doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(18);doc.text(i?"EACH MUSCLE AND CARDIO (CONTINUED)":"EACH MUSCLE AND CARDIO",36,36);
+     ms.slice(i,i+4).forEach((im,k)=>doc.addImage(im,"JPEG",x2+(k%2)*(cw2+14),y2+Math.floor(k/2)*(ch2+12),cw2,ch2))}}
+  // tables
   doc.addPage();doc.setFillColor(31,63,168);doc.rect(0,0,W,64,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(pdfTxt("Chris Wood's Training and Food Log"),36,40);
   doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(pdfTxt(`${R.label}: ${longD(R.start)}, ${parse(R.start).getFullYear()} to ${longD(R.end)}, ${parse(R.end).getFullYear()}`),W-36,40,{align:"right"});
   const P=pdfData(R);const dayRows=P.dayRows;
