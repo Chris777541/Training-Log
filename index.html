@@ -280,6 +280,10 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .hin label.sr{display:block;flex:1;font-size:0}
 .hin[hidden]{display:none}
 #pfForm .grid2{align-items:end}
+.bkremind{display:grid;gap:10px;margin:10px 0 14px;padding:16px 18px;border:4px solid #D97706;border-radius:16px;background:color-mix(in srgb,#F59E0B 14%,var(--surface))}
+.bkremind .bkr-t{font-family:var(--display);font-weight:800;font-size:1.7rem;line-height:1.15}
+.bkremind small:empty{display:none}
+.bkremind p{margin:0;font-size:1.08rem;line-height:1.45}.bkremind .row{display:flex;flex-wrap:wrap;gap:8px}
 .backup{display:grid;gap:8px;padding:10px 12px;border-radius:10px;background:var(--sunk)}.backup>div:first-child{display:grid;gap:2px;font-size:.84rem}
 .filebtn{display:inline-flex;align-items:center;font-size:.92rem;font-weight:600;color:var(--fg);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 14px;cursor:pointer;position:relative}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
@@ -772,6 +776,12 @@ button.ghost{font-weight:800}
 
 
 <div class="wrap">
+  <div class="bkremind" id="bkRemind" role="alert" hidden>
+    <div class="bkr-t">💾 Time to back up</div>
+    <p id="bkrMsg">It's the end of the month. Save a backup of everything and keep it in iCloud Drive or Files.</p>
+    <div class="row"><button class="primary" id="bkrNow" type="button">Back up everything now</button><button class="ghost" id="bkrLater" type="button">Remind me tomorrow</button></div>
+    <small class="muted" id="bkrStatus"></small>
+  </div>
   <header class="top">
     <svg class="cross" viewBox="0 0 64 96" role="img" aria-label="Cross"><defs>
 <linearGradient id="xwv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C8915A"/><stop offset=".18" stop-color="#A86F3C"/><stop offset=".55" stop-color="#8A552B"/><stop offset=".85" stop-color="#6E401E"/><stop offset="1" stop-color="#4E2C12"/></linearGradient>
@@ -2563,7 +2573,7 @@ function wTxt(w,e){return Number(w)?fmtW(conv(w,e.unit)):"BW"}
 async function getDownloads(){try{return window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(_){return null}}
 async function saveFile(filename,data){
   const dl=await getDownloads();if(!dl){setStatus("xStatus","Saving files isn't available here.",true);return}
-  try{await dl.save({filename,data});setStatus("xStatus","Saved "+filename)}
+  try{await dl.save({filename,data});setStatus("xStatus","Saved "+filename);return true}
   catch(err){const c=err&&err.code;setStatus("xStatus",c==="declined"?"Download cancelled.":c==="rate_limited"?"A download is already waiting for you to confirm.":"Couldn't save the file. Try again.",c!=="declined")}
 }
 function pdfData(R){
@@ -2762,8 +2772,20 @@ $("xCsv").onclick=async()=>{$("xCsv").disabled=true;try{await makeCSV()}finally{
 /* ---------- BACKUP and RESTORE ---------- */
 async function makeBackup(){
   const data={app:"chris-training-log",version:1,exported:new Date().toISOString(),log:st.log,days:st.days,settings:st.settings,profile:st.profile||null,food:st.food,foods:st.foods,body:st.body};
-  await saveFile(`training-log-backup-${today()}.json`,JSON.stringify(data));
+  const ok=await saveFile(`training-log-backup-${today()}.json`,JSON.stringify(data));
+  if(ok){try{localStorage.setItem("tlog-last-backup",today())}catch(_){}bkCheck()}return ok;
 }
+/* ---------- MONTH-END BACKUP REMINDER (from 31 Jan 2027) ---------- */
+const BK_START="2027-01-31";
+function bkDue(){const t=today();const d=parse(t);const last=new Date(d.getFullYear(),d.getMonth()+1,0);
+  const due=d.getDate()===last.getDate()?t:iso(new Date(d.getFullYear(),d.getMonth(),0));return due>=BK_START?due:null}
+function bkCheck(){const box=$("bkRemind");if(!box)return;const due=bkDue();let last="",snooze="";try{last=localStorage.getItem("tlog-last-backup")||"";snooze=localStorage.getItem("tlog-bk-snooze")||""}catch(_){}
+  const show=!!due&&last<due&&snooze!==today();box.hidden=!show;if(!show)return;
+  const mo=parse(due).toLocaleDateString("en-CA",{month:"long"});
+  $("bkrMsg").textContent=(due===today()?`It's the end of ${mo}. `:`Your ${mo} backup hasn't been done yet. `)+(last?`Your last backup was ${longD(last)}, ${parse(last).getFullYear()}. `:"")+"Save a backup of everything and keep the file in iCloud Drive or Files.";}
+$("bkrNow").onclick=async()=>{$("bkrNow").disabled=true;try{const ok=await makeBackup();$("bkrStatus").textContent=ok?"Backup saved. Thank you!":"The backup wasn't saved. Try again."}finally{$("bkrNow").disabled=false}};
+$("bkrLater").onclick=()=>{try{localStorage.setItem("tlog-bk-snooze",today())}catch(_){}bkCheck()};
+bkCheck();document.addEventListener("visibilitychange",()=>{if(!document.hidden)bkCheck()});
 let pendingRestore=null;
 $("xFile").onchange=async()=>{
   const f=$("xFile").files[0];$("xRestore").hidden=true;pendingRestore=null;if(!f)return;
