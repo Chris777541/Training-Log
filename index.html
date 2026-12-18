@@ -280,6 +280,11 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .hin label.sr{display:block;flex:1;font-size:0}
 .hin[hidden]{display:none}
 #pfForm .grid2{align-items:end}
+.acwrap{position:relative}
+.aclist{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px;display:grid;max-height:min(330px,50vh);overflow-y:auto;background:var(--surface);border:2px solid var(--line,#CBD5E1);border-radius:12px;box-shadow:0 10px 28px rgba(15,23,42,.18)}
+.acopt{display:grid;gap:1px;text-align:left;padding:9px 12px;border:0;border-bottom:1px solid var(--line,#E2E8F0);border-radius:0;background:none;color:inherit;font:inherit;font-weight:500;box-shadow:none;min-height:0}
+.acopt:last-child{border-bottom:0}.acopt b{font-weight:800}.acopt small{color:var(--muted);font-size:.74rem}
+.acopt:hover,.acopt.on{background:var(--sunk)}.acnone{padding:10px 12px;font-size:.84rem;color:var(--muted)}
 .bkremind{display:grid;gap:10px;margin:10px 0 14px;padding:16px 18px;border:4px solid #D97706;border-radius:16px;background:color-mix(in srgb,#F59E0B 14%,var(--surface))}
 .bkremind .bkr-t{font-family:var(--display);font-weight:800;font-size:1.7rem;line-height:1.15}
 .bkremind small:empty{display:none}
@@ -1093,7 +1098,7 @@ button.ghost{font-weight:800}
       <p class="muted" style="margin:0;font-size:.78rem">Leave the muscle boxes empty if you don't have a muscle target.</p>
       <div id="plLifts"></div>
       <div class="grid2">
-        <label>Add or update a lift goal<select id="plLift"></select></label>
+        <label class="acwrap">Add or update a lift goal<input id="plLift" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Start typing a lift…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="plLiftList"><div class="aclist" id="plLiftList" role="listbox" hidden></div></label>
         <label><span id="plLiftWL">Target 1-rep max (lb)</span><input id="plLiftW" type="number" inputmode="decimal" min="0" step="5" placeholder="e.g. 275"></label>
         <label>By<input id="plLiftBy" type="date"></label>
       </div>
@@ -2425,6 +2430,28 @@ function lgSeed2(){try{if(localStorage.getItem("tlog-lg-seed2")==="1")return}cat
 function lgSeed(){try{if(localStorage.getItem("tlog-lg-seed")==="1")return}catch(_){}if(!canEdit()||!st.settings)return;const P=plan();if(P.lift)return;
   st.settings.plan=Object.assign({},P,(st.settings.plan||{}),{lift:{name:"Bench press",target:275,unit:"lb",by:"2027-09-06",start:today()},savedAt:(st.settings.plan&&st.settings.plan.savedAt)||new Date().toISOString()});
   try{localStorage.setItem("tlog-lg-seed","1")}catch(_){}saveSettings().catch(()=>{});reapplyPlan()}
+/* ---------- type-ahead for the lift goal box ---------- */
+function lgAcNames(){const mine=[...new Set(liftGoals().map(L=>L.name).concat(liftStats().map(l=>l.name)))];const all=libAll().filter(e=>e.p!=="Cardio");const partOfN=n=>{const e=all.find(x=>x.n===n);return e?e.p:(partOf?partOf(n):"")};
+  const seen=new Set();const out=[];for(const n of mine.concat(LG_LIFTS))if(!seen.has(n)){seen.add(n);out.push({n,p:partOfN(n),mine:mine.includes(n)})}
+  for(const e of all)if(!seen.has(e.n)){seen.add(e.n);out.push({n:e.n,p:e.p,mine:false})}return out}
+function lgAcShow(){const inp=$("plLift"),box=$("plLiftList");const q=inp.value.trim().toLowerCase();const words=q.split(/\s+/).filter(Boolean);
+  let list=lgAcNames();if(words.length){list=list.filter(x=>{const n=x.n.toLowerCase();return words.every(w=>n.includes(w))});
+    const sc=x=>{const n=x.n.toLowerCase();const m=n===q?0:n.startsWith(q)?1:n.split(/[\s-]+/).some(w=>w.startsWith(words[0]))?2:3;return(m===0?-10:0)+(x.mine?0:LG_LIFTS.includes(x.n)?4:8)+m};list.sort((a,b)=>sc(a)-sc(b)||a.n.localeCompare(b.n))}
+  else list=list.filter(x=>x.mine||LG_LIFTS.includes(x.n));
+  list=list.slice(0,8);st.lgAcI=-1;
+  if(!list.length){box.innerHTML=`<div class="acnone">No match. You can still save "${esc(inp.value.trim())}" as a new lift.</div>`}
+  else{const hi=t=>{let h=esc(t);if(words[0]){const i=t.toLowerCase().indexOf(words[0]);if(i>=0)h=esc(t.slice(0,i))+"<b>"+esc(t.slice(i,i+words[0].length))+"</b>"+esc(t.slice(i+words[0].length))}return h};
+    box.innerHTML=list.map((x,i)=>`<button type="button" role="option" class="acopt" data-acn="${esc(x.n)}" id="plAc${i}"><span>${hi(x.n)}</span><small>${esc(x.p||"")}${x.mine?" · you've logged it":""}</small></button>`).join("")}
+  box.hidden=false;inp.setAttribute("aria-expanded","true")}
+function lgAcHide(){const box=$("plLiftList");if(box){box.hidden=true;$("plLift").setAttribute("aria-expanded","false")}}
+function lgAcPick(n){$("plLift").value=n;lgAcHide();const L=lgGoalFor(n);if(L){$("plLiftW").value=Math.round(conv(Number(L.target),L.unit||"lb"));$("plLiftBy").value=L.by}$("plLiftW").focus()}
+$("plLift").addEventListener("input",lgAcShow);$("plLift").addEventListener("focus",lgAcShow);
+$("plLift").addEventListener("blur",()=>setTimeout(lgAcHide,180));
+$("plLift").addEventListener("keydown",ev=>{const box=$("plLiftList");const opts=[...box.querySelectorAll(".acopt")];if(box.hidden||!opts.length)return;
+  if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ev.preventDefault();st.lgAcI=(st.lgAcI+(ev.key==="ArrowDown"?1:-1)+opts.length)%opts.length;opts.forEach((o,i)=>o.classList.toggle("on",i===st.lgAcI))}
+  else if(ev.key==="Enter"&&st.lgAcI>=0){ev.preventDefault();lgAcPick(opts[st.lgAcI].dataset.acn)}else if(ev.key==="Escape")lgAcHide()});
+$("plLiftList").addEventListener("pointerdown",ev=>ev.preventDefault());
+$("plLiftList").addEventListener("click",ev=>{const b=ev.target.closest("[data-acn]");if(b)lgAcPick(b.dataset.acn)});
 function renderLiftGoal(){const pn=$("lgPanel");if(!pn)return;const goals=liftGoals();if(!goals.length){pn.hidden=true;return}pn.hidden=false;$("lgTitle").textContent=goals.length>1?"Your lift goals":"Your lift goal";const press=goals.some(G=>LG_BENCH.has(G.name)||LG_OHP(G.name));const T=fdTarget&&fdTarget();
   $("lgBody").innerHTML=goals.map(lgBlock).join('<hr class="lgsep">')+`<div class="lgplan"><b>For ${goals.length>1?"all your lift goals":"this goal"}</b><ul>
     ${press?`<li><b>Tendons:</b> heavier pressing loads the tendons at the elbow, the front of the shoulder and the rotator cuff, and tendons adapt more slowly than muscle. So 3 days a week end with tendon work: a <b>triceps pushdown hold</b> after your chest day, <b>slow cable external rotation</b> after your shoulder day, and a <b>biceps curl hold</b> on your back day.</li>`:""}
@@ -3601,7 +3628,6 @@ function renderPlan(){const g=$("plGoal");if(!g)return;const P=plan();const u=un
   const a=document.activeElement;if(!(a&&a.closest&&a.closest("#planPanel"))){g.value=P.goal;$("plExp").value=P.exp;$("plAmt").value=P.gainKg?Math.round(conv(P.gainKg,"kg")*10)/10:"";$("plMo").value=P.months||""}
   $("plAmtL").textContent=`Muscle to add (${u})`;$("plLiftWL").textContent=`Target 1-rep max (${u})`;
   {const names=[...new Set(LG_LIFTS.concat(liftGoals().map(L=>L.name),liftStats().map(l=>l.name)))];const cur=$("plLift").value;
-   if($("plLift").options.length!==names.length+1)$("plLift").innerHTML=`<option value="">Choose a lift…</option>`+names.map(n=>`<option>${esc(n)}</option>`).join("");
    if(!(a&&a.closest&&a.closest("#planPanel")))$("plLift").value="";else $("plLift").value=cur;
    $("plLifts").innerHTML=liftGoals().map(L=>`<div class="lgrow"><span>🎯 <b>${esc(L.name)}</b>: ${Math.round(conv(Number(L.target),L.unit||"lb"))} ${u} by ${esc(short(L.by))}, ${parse(L.by).getFullYear()}</span><button type="button" class="linkbtn" data-lgedit="${esc(L.name)}">Change</button><button type="button" class="linkbtn" data-lgrm="${esc(L.name)}">Remove</button></div>`).join("")}
   {const SP=(st.settings&&st.settings.plan)||null;const box=$("plSaved");
@@ -3640,7 +3666,7 @@ document.addEventListener("click",async ev=>{const ed=ev.target.closest("[data-l
 $("plSave").onclick=async()=>{if(!canEdit())return;const u=unit();const av=$("plAmt").value.trim(),a=Number(av),m=Number($("plMo").value);
   if(av&&!(a>0&&a<100)){setStatus("plStatus","Check the amount of muscle.",true);return}
   if(a>0&&!(m>=1&&m<=36)){setStatus("plStatus","Enter how many months, from 1 to 36.",true);return}
-  const ln=$("plLift").value,lw=Number($("plLiftW").value),lb=$("plLiftBy").value;
+  const ln0=$("plLift").value.trim(),lnM=ln0&&lgAcNames().find(x=>x.n.toLowerCase()===ln0.toLowerCase()),ln=lnM?lnM.n:ln0,lw=Number($("plLiftW").value),lb=$("plLiftBy").value;
   if(ln&&!(lw>0)){setStatus("plStatus","Enter the weight for your strength goal.",true);return}
   if(ln&&!(lb&&lb>today())){setStatus("plStatus","Pick a strength goal date in the future.",true);return}
   const prev=plan();const gainKg=a>0?r2(u==="kg"?a:a/KG):0;const months=a>0?Math.round(m):0;
