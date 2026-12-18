@@ -25,7 +25,7 @@
     get:async()=>snapCol(c),onSnapshot:(next)=>{setTimeout(()=>next(snapCol(c)),0);return on(colL,c,next)}}}
   const db={doc,collection:col};
   const user={id:async()=>"me",me:async()=>({id:"me"}),isOwner:()=>true,canEdit:()=>true,can:async()=>true,profiles:async()=>({})};
-  const MIME={pdf:"application/pdf",csv:"text/csv",json:"application/json"};
+  const MIME={pdf:"application/pdf",csv:"text/csv",json:"application/json",png:"image/png"};
   function sheet(filename,blob){return new Promise((res,rej)=>{
     const wrap=document.createElement("div");wrap.className="savesheet";
     wrap.innerHTML=`<div class="savecard" role="dialog" aria-modal="true" aria-label="Save file"><b>Your file is ready</b><span></span><div class="row"><button class="primary" data-a="save">Save or share</button><button data-a="cancel">Cancel</button></div></div>`;
