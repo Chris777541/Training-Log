@@ -281,10 +281,12 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .hin label.sr{display:block;flex:1;font-size:0}
 .hin[hidden]{display:none}
 #pfForm .grid2{align-items:end}
-.jumpbtn{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;max-width:min(88vw,420px);padding:10px 18px 10px 12px;border:0;border-radius:99px;background:var(--fg);color:var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.28);font:inherit;text-align:left;cursor:pointer;animation:jin .2s ease-out}
+.jumpwrap{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:stretch;gap:8px;width:max-content;max-width:min(88vw,420px);pointer-events:none}
+.jumpwrap .jumpbtn{pointer-events:auto}
+.jumpbtn{display:flex;align-items:center;gap:10px;max-width:100%;padding:10px 18px 10px 12px;border:0;border-radius:99px;background:var(--fg);color:var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.28);font:inherit;text-align:left;cursor:pointer;animation:jin .2s ease-out}
 .jumpbtn .jarr{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:1.1rem;flex:0 0 auto}
 .jumpbtn .jtx{display:grid;min-width:0}.jumpbtn small{font-size:.7rem;opacity:.75;text-transform:uppercase;letter-spacing:.06em}.jumpbtn b{font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@keyframes jin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes jin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes jfl{0%,100%{box-shadow:0 0 0 0 transparent}30%{box-shadow:0 0 0 4px var(--accent)}}
 article.day.jflash{animation:jfl 1.4s ease-in-out 1}
 .acwrap{position:relative}
@@ -791,7 +793,7 @@ button.ghost{font-weight:800}
 
 
 <div class="wrap">
-  <button class="jumpbtn" id="jumpBtn" type="button" hidden aria-label="Go to the exercise in progress"><span class="jarr" aria-hidden="true">↓</span><span class="jtx"><small>In progress</small><b></b></span></button>
+  <div class="jumpwrap" id="jumpWrap"><button class="jumpbtn" id="jumpBtn2" type="button" hidden><span class="jarr" aria-hidden="true">↓</span><span class="jtx"><small></small><b></b></span></button><button class="jumpbtn" id="jumpBtn" type="button" hidden><span class="jarr" aria-hidden="true">↓</span><span class="jtx"><small></small><b></b></span></button></div>
   <div class="bkremind" id="bkRemind" role="alert" hidden>
     <div class="bkr-t">💾 Time to back up</div>
     <p id="bkrMsg">It's the end of the month. Save a backup of everything and keep it in iCloud Drive or Files.</p>
@@ -1479,20 +1481,28 @@ function renderDay(){
   renderFinish();jumpPaint();
 }
 /* ---------- JUMP TO THE EXERCISE IN PROGRESS ---------- */
-function jumpTarget(){const items=dayItems().filter(e=>!e.done);if(!items.length)return null;
-  const e=items[0];return{e,lbl:e.type==="Cardio"&&e.cst&&!e.cend?"Cardio running":hasWork(e)?"In progress":"Up next"}}
-function jumpPaint(){const b=$("jumpBtn");if(!b)return;const T=!$("v-log").hidden&&!st.moveMode?jumpTarget():null;
-  const el=T&&document.querySelector(`#dayBox article.day[data-id="${CSS.escape(T.e.id)}"]`);
-  let off=true;if(el){const r=el.getBoundingClientRect();const top=($("v-log").querySelector("nav.tabs")||document.querySelector("nav.tabs")).getBoundingClientRect().bottom;off=r.bottom<top+80||r.top>innerHeight-120}
-  if(!T||!el||!off){b.hidden=true;return}
-  b.dataset.jid=T.e.id;b.querySelector("small").textContent=T.lbl;b.querySelector("b").textContent=T.e.exercise;
-  b.querySelector(".jarr").textContent=el.getBoundingClientRect().top>innerHeight/2?"↓":"↑";b.hidden=false}
+/* Two jump buttons: the top open exercise, and the one you logged most recently (if different). Each shows only while its card is off screen. */
+const lastSetT=e=>Math.max(0,...(e.setList||[]).map(x=>Number(x.t)||0),...(e.warmups||[]).map(x=>Number(x.t)||0),e.cst&&!e.cend?Number(e.cst):0);
+function jumpTargets(){const items=dayItems().filter(e=>!e.done);if(!items.length)return[];
+  const st0=e=>e.type==="Cardio"&&e.cst&&!e.cend?"Cardio running":hasWork(e)?"In progress":"Up next";
+  const top=items[0];const out=[{e:top,lbl:"Top open · "+st0(top)}];
+  let last=null,lt=0;for(const e of items){const t=lastSetT(e);if(t>lt){lt=t;last=e}}
+  if(!last&&st.jumpLast)last=items.find(e=>e.id===st.jumpLast&&hasWork(e))||null;
+  if(last&&last!==top)out.push({e:last,lbl:"Last logged · "+st0(last)});return out}
+function jumpPaint(){const btns=[$("jumpBtn"),$("jumpBtn2")];if(!btns[0])return;const T=!$("v-log").hidden&&!st.moveMode?jumpTargets():[];
+  const nav=document.querySelector("nav.tabs");const top=nav?nav.getBoundingClientRect().bottom:0;
+  btns.forEach((b,i)=>{const x=T[i];const el=x&&document.querySelector(`#dayBox article.day[data-id="${CSS.escape(x.e.id)}"]`);
+    let off=false;if(el){const r=el.getBoundingClientRect();off=r.bottom<top+80||r.top>innerHeight-150}
+    if(!x||!el||!off){b.hidden=true;return}
+    b.dataset.jid=x.e.id;b.querySelector("small").textContent=x.lbl;b.querySelector("b").textContent=x.e.exercise;b.setAttribute("aria-label","Go to "+x.e.exercise);
+    b.querySelector(".jarr").textContent=el.getBoundingClientRect().top>innerHeight/2?"↓":"↑";b.hidden=false})}
 let jumpRaf=0;addEventListener("scroll",()=>{if(jumpRaf)return;jumpRaf=requestAnimationFrame(()=>{jumpRaf=0;jumpPaint()})},{passive:true});addEventListener("resize",()=>jumpPaint());
 document.addEventListener("input",ev=>{const a=ev.target.closest&&ev.target.closest("#dayBox article.day[data-id]");if(a)st.jumpLast=a.dataset.id},true);
 document.addEventListener("click",ev=>{const a=ev.target.closest&&ev.target.closest("#dayBox article.day[data-id]");if(a&&!ev.target.closest("[data-done]"))st.jumpLast=a.dataset.id},true);
-$("jumpBtn").onclick=()=>{const el=document.querySelector(`#dayBox article.day[data-id="${CSS.escape($("jumpBtn").dataset.jid||"")}"]`);if(!el)return;
+function jumpGo(b){const el=document.querySelector(`#dayBox article.day[data-id="${CSS.escape(b.dataset.jid||"")}"]`);if(!el)return;
   const navH=(document.querySelector("nav.tabs")||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;
-  scrollTo({top:scrollY+el.getBoundingClientRect().top-navH-10,behavior:"smooth"});el.classList.remove("jflash");void el.offsetWidth;el.classList.add("jflash");$("jumpBtn").hidden=true};
+  scrollTo({top:scrollY+el.getBoundingClientRect().top-navH-10,behavior:"smooth"});el.classList.remove("jflash");void el.offsetWidth;el.classList.add("jflash");b.hidden=true;setTimeout(jumpPaint,700)}
+$("jumpBtn").onclick=()=>jumpGo($("jumpBtn"));$("jumpBtn2").onclick=()=>jumpGo($("jumpBtn2"));
 /* ---------- DRAG TO REORDER (press and hold an exercise's title bar) ---------- */
 let drag=null,lp=null;
 function lpClear(){if(lp){clearTimeout(lp.t);lp=null}}
