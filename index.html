@@ -1182,7 +1182,7 @@ const PARTS=[
 const PARTCOLOR=Object.fromEntries(PARTS);
 const LIB={
  "Chest":["Bench press","Incline bench press","Incline dumbbell press","Dumbbell bench press","Cable chest fly","Pec deck","Push-up","Chest dip"],
- "Back":["Deadlift","Barbell row","Lat pulldown","Lat pulldown, machine","Pull-up","Seated cable row","One-arm dumbbell row","T-bar row","Face pull"],
+ "Back":["Deadlift","Barbell row","Lat pulldown","Nautilus lat pulldown machine","Pull-up","Seated cable row","One-arm dumbbell row","T-bar row","Face pull"],
  "Shoulders":["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Front raise","Rear delt fly","Single-arm cable rear delt fly","Upright row","Shrug"],
  "Biceps":["Barbell curl","Dumbbell curl","Hammer curl","Preacher curl","Cable curl","Incline dumbbell curl"],
  "Triceps":["Triceps pushdown","Overhead triceps extension","Skull crusher","Close-grip bench press","Triceps dip","Triceps kickback"],
@@ -1388,6 +1388,10 @@ const pend={},chain={};
 function handleErr(err){const code=err&&err.code;
   if(code==="invalid_argument"&&st.db){st.ro=true;showBanner("You can view this log, but changes can't be saved from your account.")}
   toast(code==="quota_exceeded"?"Storage is full. Delete some old workouts and try again.":"Couldn't save. Check your connection and try again.",true)}
+/* Exercises that were renamed: old log entries move to the new name so history stays together */
+const EX_RENAME={"Lat pulldown, machine":"Nautilus lat pulldown machine"};
+function exRenameRun(){if(st.ro)return;for(const e of st.log){const n=EX_RENAME[e.exercise];if(n){e.exercise=n;persist(e.id)}}
+  try{const P=st.settings&&st.settings.plan;if(P&&Array.isArray(P.lifts))for(const L of P.lifts)if(EX_RENAME[L.name])L.name=EX_RENAME[L.name]}catch(_){}}
 function persist(id){
   if(!st.db)return Promise.resolve();
   pend[id]=(pend[id]||0)+1;
@@ -1615,7 +1619,8 @@ function wField(attr,val,label,name){const v=val===""||val===undefined||val===nu
   return `<span class="wfield"><input type="number" inputmode="decimal" min="0" step="any" ${attr} value="${v}" placeholder="0 = BW" aria-label="${esc(label)}"><select class="wpick" ${attr} aria-label="Scroll to pick ${esc(label)}">${wOpts(v,name)}</select></span>`}
 
 /* Notes about a specific machine, shown on the exercise card and in its How to page. */
-const EXNOTE={"Nautilus row machine":{t:"Weight stack: 20–240 lb in 10 lb steps. Flip one lever to green ON; the yellow lever adds 5 lb.",ex:"Example: lever on 90 lb plus the yellow lever = 95 lb."},
+const EXNOTE={"Nautilus lat pulldown machine":{t:"Weight stack: 20–240 lb in 10 lb steps. Flip one lever to green ON; the yellow lever adds 5 lb.",ex:"Example: lever on 120 lb plus the yellow lever = 125 lb."},
+  "Nautilus row machine":{t:"Weight stack: 20–240 lb in 10 lb steps. Flip one lever to green ON; the yellow lever adds 5 lb.",ex:"Example: lever on 90 lb plus the yellow lever = 95 lb."},
   "Nautilus leg press machine":{t:"Empty sled: 100 lb (45.5 kg). You push about 71% of sled + plates.",ex:"Example: 100 lb sled + 180 lb of plates = 280 lb total, which pushes like about 199 lb."},
   "Leg press":{t:"Nautilus Angled Leg Press: empty sled 100 lb (45.5 kg). You push about 71% of sled + plates.",ex:"Example: 100 lb sled + 180 lb of plates = 280 lb total, which pushes like about 199 lb."}};
 const exNoteHTML=n=>{const x=EXNOTE[n];return x?`<details class="exnote"><summary>📌 ${esc(x.t)} <span class="exmore">Example</span></summary><p>${esc(x.ex)}</p></details>`:""};
@@ -3851,7 +3856,7 @@ async function connect(){
     const server=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}));
     const local=st.log.filter(e=>pend[e.id]>0);const keep=new Set(local.map(e=>e.id));
     st.log=server.filter(e=>!(pend[e.id]>0)).concat(local).filter((e,i,a)=>!keep.has(e.id)||a.indexOf(e)===a.findIndex(x=>x.id===e.id));
-    ready.log=true;scheduleRender();jumpOnOpen()},()=>showBanner("Lost connection to your saved workouts. Reload to try again."));
+    ready.log=true;exRenameRun();scheduleRender();jumpOnOpen()},()=>showBanner("Lost connection to your saved workouts. Reload to try again."));
   try{const user=await window.claude.use("user");const id=user&&typeof user.id==="function"?await user.id():null;if(id){st.uid=id;
     db.doc("data/users/"+id+"/profile").onSnapshot(s=>{if(s.exists)st.profile=JSON.parse(JSON.stringify(s.data()));st.pfLoaded=true;if(st.bodyLoaded)syncProfileWeight();renderProfile();scheduleRender()},()=>{});
     db.doc("data/users/"+id+"/body").onSnapshot(s=>{if(bodyPend>0)return;const d=s.exists?s.data():null;st.body=d&&d.entries?JSON.parse(JSON.stringify(d.entries)):{};st.bodyLoaded=true;if(st.pfLoaded&&st.profile&&st.profile.wKg)syncProfileWeight();scheduleRender()},()=>{})}}catch(_){}
