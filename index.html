@@ -612,6 +612,9 @@ nav.tabs a[data-v="schedule"]{color:#C2189B}nav.tabs a[data-v="schedule"][aria-c
 .timerbar.idle{background:linear-gradient(115deg,#05070B,#1A1F29)}
 .tmmain{display:grid;line-height:1;min-width:0}
 .tmlabel{font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tmaim{border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;border-radius:99px;padding:4px 10px;font:inherit;font-size:.78rem;font-weight:700;letter-spacing:.02em;min-height:0;box-shadow:none;white-space:nowrap;cursor:pointer}
+.tmaim.ready{background:#fff;color:#0F172A}
 .tmtime{font-family:var(--display);font-weight:700;font-size:2.7rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1.05}
 .tmbtns{display:flex;gap:6px;flex:none}
 .tmbtns button{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);color:#fff;font-weight:700;padding:10px 14px;border-radius:10px;min-width:76px}
@@ -825,7 +828,7 @@ button.ghost{font-weight:800}
     <a href="#library" data-v="library">Library</a>
     <a href="#profile" data-v="profile">Profile</a>
     <div class="timerbar idle" id="timerbar" role="timer" aria-live="off">
-      <div class="tmmain"><span class="tmlabel" id="tmLabel">Rest timer</span><span class="tmtime" id="tmTime">00:00</span></div>
+      <div class="tmmain"><span class="tmlabel" id="tmLabel">Rest timer</span><span class="tmrow"><span class="tmtime" id="tmTime">00:00</span><button class="tmaim" id="tmAim" type="button" hidden></button></span></div>
       <div class="tmbtns"><button id="tmNotify" hidden aria-pressed="false" aria-label="Show a banner when the app is minimized">🔕</button><button id="tmPause">Start</button><button id="tmReset">Reset</button></div>
     </div>
   </nav>
@@ -1737,7 +1740,7 @@ $("dayBox").addEventListener("click",async ev=>{
     normalizeUnit(e);const set={w:Number(w),r,t:Date.now()};if(drop)set.drop=true;e.setList=(e.setList||[]).concat([set]);finalize(e);
     u.next=null;u.wuOpen=false;u.edit=null;u.wuEdit=null;st.confirm=null;
     if(drop){u.next={w:Number(w)?roundW(Number(w)*0.8):0,r}}
-    renderAll();persist(id);timerStart(drop?`${e.exercise} drop set`:`${e.exercise} set ${mainSets(e).length}`);toast(drop?`${e.exercise}: drop set logged`:`${e.exercise}: set ${mainSets(e).length} logged`);return}
+    renderAll();persist(id);const rr=restRec(e);timerStart(drop?`${e.exercise} drop set`:`${e.exercise} set ${mainSets(e).length}`,"",0,rr);toast((drop?`${e.exercise}: drop set logged`:`${e.exercise}: set ${mainSets(e).length} logged`)+(rr?` · rest ${restFmt(rr.s)}`:""));return}
   if(act==="rmset"){const k=Number(btn.closest(".setrow").dataset.k);const key="set:"+id+":"+k;if(st.confirm!==key){st.confirm=key;renderDay();return}
     st.confirm=null;normalizeUnit(e);e.setList.splice(k,1);if(e.setList[k]&&e.setList[k].drop&&(k===0||!e.setList[k-1]))delete e.setList[k].drop;finalize(e);if(ui){ui.next=null;ui.edit=null;if(!e.setList.length)ui.drop=false}renderAll();persist(id);return}
   if(act==="addwu"){materialize(e);const l=e.warmups[e.warmups.length-1];const bar=unit()==="kg"?20:45;const Wk=workW(e,uiOf(e,coach(e)));let nw=l?l.w:bar;if(l&&Wk&&Wk>l.w){const mid=l.w+(Wk-l.w)/2;const s2=stackOf(e.exercise)?snapStack(e.exercise,mid,0):roundW(mid);if(s2>l.w&&s2<Wk)nw=s2}e.warmups.push({w:nw,r:l?Math.max(1,l.r-2):5,done:false});uiOf(e).wuOpen=true;renderDay();persist(id);return}
@@ -1754,7 +1757,7 @@ $("dayBox").addEventListener("change",ev=>{
     if(!e.done&&st.days[e.date]&&st.days[e.date].closed){st.days[e.date].closed=false;persistDay(e.date)}
     renderAll();persist(id);if(e.done){const k=exKcal(e);const pt=e.part||partOf(e.exercise);const its=orderItems(st.log.filter(x=>x.date===e.date));const at=its.indexOf(e);
       const rest=its.filter(x=>x!==e&&!x.done&&x.type!=="Cardio"&&(x.part||partOf(x.exercise))===pt);const nx=rest.find(x=>its.indexOf(x)>at)||rest[0];
-      if(nx&&e.type!=="Cardio"){timerStart(e.exercise);toast(`${e.exercise} complete${k!==null?` · ≈ ${k} cal`:""} · rest timer started (next ${pt.toLowerCase()}: ${nx.exercise})`)}
+      if(nx&&e.type!=="Cardio"){const rr=restRec(nx);if(rr)rr.why="before "+nx.exercise+": "+rr.why;timerStart(e.exercise,"",0,rr);toast(`${e.exercise} complete${k!==null?` · ≈ ${k} cal`:""} · rest ${rr?restFmt(rr.s):""} before ${nx.exercise}`)}
       else{tmReset();toast(`${e.exercise} complete${k!==null?` · ≈ ${k} calories`:""}`)}}return}
   if(e.done){renderDay();return}
   if(el.dataset.nx){const u=uiOf(e,coach(e));u.next[el.dataset.nx]=el.value===""?"":Number(el.value);
@@ -1765,7 +1768,7 @@ $("dayBox").addEventListener("change",ev=>{
   if(el.dataset.s){const k=Number(el.closest(".setrow").dataset.k);normalizeUnit(e);const s=e.setList[k];if(!s)return;const v=el.value===""?0:Number(el.value);if(isNaN(v)||v<0){renderDay();return}s[el.dataset.s]=v;finalize(e);if(st.ui[id])st.ui[id].next=null;renderAll();persist(id);return}
   if(el.dataset.wu){const k=Number(el.closest(".wurow").dataset.k);materialize(e);const s=e.warmups[k];if(!s)return;
     if(el.dataset.wu==="done"){s.done=el.checked;if(el.checked){s.t=Date.now();uiOf(e).wuEdit=null}else delete s.t}else{const v=el.value===""?0:Number(el.value);if(!isNaN(v)&&v>=0)s[el.dataset.wu]=v}renderDay();persist(id);
-    if(el.dataset.wu==="done"&&el.checked)timerStart(`${e.exercise} warm-up ${k+1}`);
+    if(el.dataset.wu==="done"&&el.checked)timerStart(`${e.exercise} warm-up ${k+1}`,"",0,restRec(e,{warmup:true}));
     if(el.dataset.wu==="done"&&el.checked&&e.warmups.every(w=>w.done))toast("Warm-up done. Time for working sets.");return}
   if(el.dataset.cman!==undefined){cmanSave(e,id,el);return}
   if(el.dataset.c){e[el.dataset.c]=Number(el.value)||0;if(el.dataset.c==="minutes"&&e.minutes)e.ct=Date.now();renderAll();persist(id);return}
@@ -3739,15 +3742,35 @@ try{const v=JSON.parse(localStorage.getItem(TM_KEY)||"null");if(v&&typeof v==="o
 function tmSave(){try{localStorage.setItem(TM_KEY,JSON.stringify(tm))}catch(_){}}
 const tmElapsed=()=>tm.acc+(tm.running&&tm.start?Date.now()-tm.start:0);
 function tmFmt(ms){const s=Math.max(0,Math.floor(ms/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+String(m).padStart(2,"0"):String(m).padStart(2,"0"))+":"+String(x).padStart(2,"0")}
-function timerStart(label,kind,at){tm={start:at||Date.now(),acc:0,running:true,label:label||"",kind:kind||""};tmSave();tmPaint(true)}
+function timerStart(label,kind,at,rec){tm={start:at||Date.now(),acc:0,running:true,label:label||"",kind:kind||""};if(rec){tm.aim=rec.s;tm.why=rec.why}tmSave();tmPaint(true)}
+/* Recommended rest, from published guidance: ACSM 2009 position stand (heavy 1-6 RM: 3-5 min; 6-12 RM: 1-2 min),
+   Singer et al. 2024 meta-analysis (a small growth benefit above 60 s, little extra past 90 s),
+   Senna et al. 2011 (multi-joint lifts keep more reps with 3 min than 1 min; single-joint less affected). */
+const REST_TBL={big:{h:180,m:150,l:120},comp:{h:150,m:120,l:90},iso:{h:120,m:90,l:75}};
+function restRec(e,o){o=o||{};if(!e||e.type==="Cardio")return null;
+  if(o.warmup)return{s:60,why:"warm-up set: short rest, save energy for work sets"};
+  if(isTimed(e))return{s:90,why:"timed hold: about 90 s so each hold is full effort"};
+  const tier=exTier(e.exercise);const pt=e.part||partOf(e.exercise);
+  const m=String(e.target||defTarget(e.exercise)||"").match(/(\d+)\D*$/);const top=m?Number(m[1]):10;
+  const z=top<=6?"h":top<=12?"m":"l";let s=REST_TBL[tier][z];const bits=[];
+  bits.push((tier==="big"?"main lift":tier==="comp"?"compound":"isolation")+(z==="h"?", heavy":z==="l"?", light":"")+` (${String(e.target||top+" reps")} reps)`.replace("reps reps","reps"));
+  if(tier==="comp"&&["Quads","Hamstrings & glutes"].includes(pt)&&z!=="l"){s+=30;bits.push("big leg muscles")}
+  if(tier==="iso"&&["Core","Calves","Forearms"].includes(pt)){s=Math.min(s,60)}
+  const ph=typeof lgPhase==="function"?lgPhase(e.exercise):null;if(ph==="heavy"||ph==="taper"){s=Math.max(s,180);bits.push("goal-lift heavy day")}
+  try{const its=orderItems(st.log.filter(x=>x.date===e.date&&x.type!=="Cardio"));const first=its.find(x=>(x.part||partOf(x.exercise))===pt);
+    if(first===e&&tier!=="iso"){s+=30;bits.push(`first ${pt.toLowerCase()} lift, so heaviest`)}}catch(_){}
+  s=Math.max(45,Math.min(300,Math.round(s/15)*15));return{s,why:bits.join(" · ")}}
+const restFmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 function tmPause(){if(!tm.running)return;tm.acc=tmElapsed();tm.running=false;tm.start=null;tmSave();tmPaint(true)}
 function tmResume(){if(tm.running)return;tm.start=Date.now();tm.running=true;tmSave();tmPaint(true)}
 function tmReset(){tm={start:null,acc:0,running:false,label:""};tmSave();tmPaint(true)}
+$("tmAim").onclick=()=>{if(tm.aim)toast(`Recommended rest ${restFmt(tm.aim)}: ${tm.why||""}. Based on ACSM guidance and recent research on rest between sets.`)};
 function tmPaint(full){
   const bar=$("timerbar");if(!bar)return;const ms=tmElapsed();const s=ms/1000;const idle=!tm.running&&!tm.acc;
   bar.hidden=idle&&$("v-log").hidden;
   bar.classList.toggle("idle",idle);bar.classList.toggle("paused",!tm.running&&!idle);
-  bar.classList.toggle("cardio",tm.kind==="cardio");const rz=tm.kind!=="cardio";bar.classList.toggle("z1",rz&&tm.running&&s<90);bar.classList.toggle("z2",rz&&tm.running&&s>=90&&s<120);bar.classList.toggle("z3",rz&&tm.running&&s>=120);
+  bar.classList.toggle("cardio",tm.kind==="cardio");const rz=tm.kind!=="cardio";const A=tm.aim||90,B=tm.aim?tm.aim+45:120;bar.classList.toggle("z1",rz&&tm.running&&s<A);bar.classList.toggle("z2",rz&&tm.running&&s>=A&&s<B);bar.classList.toggle("z3",rz&&tm.running&&s>=B);
+  {const ab=$("tmAim");const show=rz&&!idle&&!!tm.aim;ab.hidden=!show;if(show){const left=tm.aim-Math.floor(s);ab.textContent=left>0?`Aim ${restFmt(tm.aim)} · ${restFmt(left)} left`:`Aim ${restFmt(tm.aim)} · ready ✓`;ab.classList.toggle("ready",left<=0)}}
   $("tmTime").textContent=tmFmt(ms);
   if(full){
     $("tmLabel").textContent=idle?"Rest timer · starts when you log a set":tm.kind==="cardio"?(tm.running?`Cardio · ${tm.label}`:`Cardio paused · ${tm.label}`):tm.running?(tm.label?`Rest since ${tm.label}`:"Resting"):"Paused";
@@ -3767,7 +3790,7 @@ const TMN_KEY="tlog-tmnotify";const canNotify=()=>{try{return "Notification" in 
 const tmnOn=()=>{try{return localStorage.getItem(TMN_KEY)==="1"&&Notification.permission==="granted"}catch(_){return false}};
 function tmnPaint(){const b=$("tmNotify");if(!b)return;b.hidden=!canNotify();const on=tmnOn();b.setAttribute("aria-pressed",String(on));b.textContent=on?"🔔":"🔕";b.title=on?"Banner when minimized: on":"Banner when minimized: off"}
 async function tmnShow(){if(!tmnOn()||!tm.running||!tm.start)return;try{const reg=await navigator.serviceWorker.ready;const st0=tm.start-tm.acc;const el=tmElapsed();
-  await reg.showNotification(`Rest timer · ${tmFmt(el)} so far`,{body:`Rest started ${hm(st0)}${tm.label?` after ${tm.label}`:""}. 1:30 is at ${hm(st0+90000)}, 2:00 at ${hm(st0+120000)}. Tap to go back.`,tag:"rest-timer",icon:"icon-192.png",badge:"icon-192.png"})}catch(_){}}
+  await reg.showNotification(`Rest timer · ${tmFmt(el)} so far`,{body:`Rest started ${hm(st0)}${tm.label?` after ${tm.label}`:""}. ${tm.aim?`Recommended rest ${restFmt(tm.aim)}: ready at ${hm(st0+tm.aim*1000)}.`:`1:30 is at ${hm(st0+90000)}, 2:00 at ${hm(st0+120000)}.`} Tap to go back.`,tag:"rest-timer",icon:"icon-192.png",badge:"icon-192.png"})}catch(_){}}
 async function tmnClear(){try{const reg=await navigator.serviceWorker.getRegistration();if(!reg)return;(await reg.getNotifications({tag:"rest-timer"})).forEach(n=>n.close())}catch(_){}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)tmnShow();else{tmnClear();tmPaint(true)}});
 window.addEventListener("pagehide",()=>tmnShow());
