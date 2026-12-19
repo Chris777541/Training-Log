@@ -281,6 +281,9 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .hin label.sr{display:block;flex:1;font-size:0}
 .hin[hidden]{display:none}
 #pfForm .grid2{align-items:end}
+.focusnote{display:grid;gap:8px;padding:14px 16px;border-radius:16px;border:2px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.focusnote .fnhead{display:grid;gap:2px}.focusnote .fnhead b{font-family:var(--display);font-size:1.15rem;line-height:1.25}
+.focusnote ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}.focusnote li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:.88rem}.focusnote li span:last-child{color:var(--muted)}
 .jumpwrap{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:stretch;gap:8px;width:max-content;max-width:min(88vw,420px);pointer-events:none}
 .jumpwrap .jumpbtn{pointer-events:auto}
 .jumpbtn{display:flex;align-items:center;gap:10px;max-width:100%;padding:10px 18px 10px 12px;border:0;border-radius:99px;background:var(--fg);color:var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.28);font:inherit;text-align:left;cursor:pointer;animation:jin .2s ease-out}
@@ -523,8 +526,11 @@ header.top .brand .b2{display:block;white-space:nowrap;font-size:var(--b2fs,3.2r
 .mirank{font-weight:800;color:var(--muted,#64748B);text-align:center}.miname{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mibar{height:10px;border-radius:6px;background:var(--line,#E2E8F0);overflow:hidden}.mibar i{display:block;height:100%;border-radius:6px}
 .mipct{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.milb{display:block;font-size:.72rem;font-weight:700;color:var(--muted);white-space:nowrap}
+.mclbs{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:3px;font-size:.8rem}.mclbs li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:baseline}
+.mclbs li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mclbs b{font-variant-numeric:tabular-nums}.mclbs b.up{color:var(--good)}.mclbs b.down{color:var(--warn)}
 .mirow ul{list-style:none;margin:4px 0 8px 30px;padding:0;display:grid;gap:4px;font-size:.85rem}
-.mirow li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}.mirow li b{font-variant-numeric:tabular-nums}
+.mirow li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}.mirow .mil{display:grid;gap:1px;min-width:0}.mirow .mil .muted{font-size:.78rem}.mirow li b{text-align:right}.mirow li b{font-variant-numeric:tabular-nums}
 #plOut .stats{gap:8px!important}#plOut .stat{padding:10px 12px!important;min-width:0}#plOut .stat b{font-size:clamp(1rem,4.6vw,1.5rem)!important;line-height:1.15}#plOut .stat span{font-size:.72rem!important}
 .plsaved{border:1px solid color-mix(in srgb,var(--good,#059669) 45%,transparent);background:color-mix(in srgb,var(--good,#059669) 9%,transparent);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
 .plsaved.none{border-style:dashed;border-color:var(--line,#CBD5E1);background:transparent;gap:2px}.plsaved.none span{font-size:.85rem;color:var(--muted,#64748B)}
@@ -856,6 +862,7 @@ button.ghost{font-weight:800}
     </div>
 
 
+    <div id="focusNote" class="focusnote" hidden></div>
     <div id="fillBar" class="fillbar"></div>
     <div id="dayBox" style="display:grid;gap:14px"></div>
     <div class="panel" id="addPanel">
@@ -1460,8 +1467,26 @@ function groupedCards(items){
     h+=card(e)});
   return h?h+`</div></section>`:"";
 }
+/* ---------- BEFORE THE WORKOUT: which muscles to train, by rest and progress ---------- */
+function focusPicks(){const T=today();const since=isoMinus(T,90),wk=isoMinus(T,7);let G={};try{for(const g of muscleGains(42))G[g.part]=g.pct}catch(_){}
+  const rows=[];for(const[p] of PARTS){if(p==="Cardio"||p==="Full body")continue;
+    const L=st.log.filter(e=>e.type!=="Cardio"&&e.date<T&&e.date>=since&&(e.part||partOf(e.exercise))===p&&mainSets(e).length);if(!L.length)continue;
+    const last=L.reduce((a,e)=>e.date>a?e.date:a,"");const days=Math.round((parse(T)-parse(last))/864e5);
+    const sets=L.filter(e=>e.date>=wk).reduce((a,e)=>a+mainSets(e).length,0);const pct=G[p];
+    let sc=Math.min(days,14)+(sets<WK_SET_GOAL?(WK_SET_GOAL-sets)*0.25:0)+(pct!=null&&pct<1?1.5:0);if(days<2)sc-=20;
+    rows.push({p,days,sets,pct,sc})}
+  return rows.sort((a,b)=>b.sc-a.sc)}
+function renderFocus(){const box=$("focusNote");if(!box)return;const t=today();const D=st.days[t];
+  const started=st.log.some(e=>e.date===t&&e.type!=="Cardio"&&mainSets(e).length);
+  if(st.day!==t||(D&&D.closed)||started||st.ro){box.hidden=true;return}
+  const R=focusPicks();if(!R.length){box.hidden=true;return}const ready=R.filter(r=>r.days>=2);const pick=(ready.length?ready:R).slice(0,3);
+  const why=r=>[`${r.days} day${r.days===1?"":"s"} since last`,r.sets<WK_SET_GOAL?`${r.sets} of ${WK_SET_GOAL} weekly sets`:"",r.pct!=null&&r.pct<1?(r.pct<-0.5?"strength dipping":"strength flat"):""].filter(Boolean).join(" · ");
+  const rest=R.filter(r=>r.days<2).map(r=>r.p.toLowerCase());
+  box.innerHTML=`<div class="fnhead"><span class="eyebrow">Before you start</span><b>Focus today: ${pick.map(r=>esc(r.p)).join(", ")}</b></div><ul>${pick.map(r=>`<li>${dotHTML(r.p)}<b>${esc(r.p)}</b><span>${why(r)}</span></li>`).join("")}</ul>${rest.length?`<small class="muted">Resting: ${esc(rest.join(", "))} (trained in the last day).</small>`:""}`;
+  box.hidden=false}
 function renderDay(){
   const t=today();$("dayLabel").textContent=st.day===t?"Today · "+longD(st.day):longD(st.day)+", "+parse(st.day).getFullYear();
+  try{renderFocus()}catch(err){console.error(err)}
   $("dayInput").value=st.day;$("dayToday").hidden=st.day===t;
   const items=dayItems();const lifts=items.filter(e=>e.type!=="Cardio");
   const sets=lifts.reduce((a,e)=>a+mainSets(e).length,0);const wu=lifts.reduce((a,e)=>a+(e.warmups||[]).filter(w=>w.done).length,0);
@@ -2444,13 +2469,22 @@ document.addEventListener("click",async ev=>{
 function isoMinus(d,n){const x=new Date(d+"T12:00:00");x.setDate(x.getDate()-n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
 /* Strength per session: best estimated 1-rep max from sets of 1–12 reps only (higher-rep sets overstate it). */
 const MG_MINR=1,MG_MAXR=12;
+/* heaviest working set (1-12 reps, no drop sets), in the display unit */
+const topWt=e=>Math.max(0,...(e.setList||[]).filter(s=>{const r=Number(s.r)||0;return !s.drop&&r>=MG_MINR&&r<=MG_MAXR&&Number(s.w)>0}).map(s=>conv(s.w,e.unit)));
+const lbFmt=v=>(v>0?"+":v<0?"−":"±")+fmtW(Math.abs(v))+" "+unit();
+/* pounds progress for a muscle over weeks W: each lift's top set weight in its first vs latest week */
+function muscleLbs(part,W){const first=W[0],last=addDays(W[W.length-1],6);const out=[];
+  for(const l of liftStats().filter(l=>l.part===part)){const m=new Map();for(const e of l.entries){if(e.date<first||e.date>last)continue;const v=topWt(e);if(!(v>0))continue;const k=weekStart(e.date);m.set(k,Math.max(m.get(k)||0,v))}
+    if(!m.size)continue;const ks=[...m.keys()].sort();const a=m.get(ks[0]),b=m.get(ks[ks.length-1]);
+    out.push({name:l.name,from:a,to:b,d:b-a,n:l.entries.filter(e=>e.date>=first&&e.date<=last&&topWt(e)>0).length,pts:ks.map(k=>[k,m.get(k)])})}
+  return out.sort((x,y)=>y.n-x.n||y.d-x.d)}
 const e1low=e=>Math.max(0,...(e.setList||[]).filter(s=>{const r=Number(s.r)||0;return r>=MG_MINR&&r<=MG_MAXR}).map(s=>e1one(conv(s.w,e.unit),Number(s.r)||0)));
 const top2=a=>{const v=a.map(x=>x.v).sort((x,y)=>y-x).slice(0,2);return v.length?v.reduce((x,y)=>x+y,0)/v.length:0};
 function muscleGains(W){const T=today(),S=isoMinus(T,W),R=isoMinus(T,Math.min(30,Math.max(10,Math.round(W/4)))),mid=isoMinus(T,Math.round(W/2)),pre=isoMinus(S,30);
   const parts=new Map();
   for(const l of liftStats()){
     // one value per day (best of that day), sessions with no sets of 1–12 reps are skipped
-    const byDay=new Map();for(const e of l.entries){const v=e1low(e);if(v>0)byDay.set(e.date,Math.max(byDay.get(e.date)||0,v))}
+    const byDay=new Map(),byW=new Map();for(const e of l.entries){const v=e1low(e);if(v>0)byDay.set(e.date,Math.max(byDay.get(e.date)||0,v));const tw=topWt(e);if(tw>0)byW.set(e.date,Math.max(byW.get(e.date)||0,tw))}
     const en=[...byDay].map(([d,v])=>({d,v})).sort((a,b)=>a.d.localeCompare(b.d));if(en.length<2)continue;
     const cur=en.filter(x=>x.d>R);if(!cur.length)continue;
     const beforeAll=en.filter(x=>x.d<=S&&x.d>=pre);const early=en.filter(x=>x.d>S&&x.d<=mid&&x.d<=R);
@@ -2458,8 +2492,9 @@ function muscleGains(W){const T=today(),S=isoMinus(T,W),R=isoMinus(T,Math.min(30
     const b=top2(base),now=top2(cur);if(!(b>0))continue;
     const freq=en.filter(x=>x.d>S).length;const low=base.length<2||cur.length<2;
     const pct=(now-b)/b*100;const p=l.part||"Other";const g=parts.get(p)||{part:p,lifts:[]};
-    g.lifts.push({name:l.name,pct,from:base[0].d,nb:base.length,nc:cur.length,freq,low,w:Math.max(1,freq)});parts.set(p,g)}
-  return [...parts.values()].map(g=>{const sw=g.lifts.reduce((a,x)=>a+x.w,0);g.pct=g.lifts.reduce((a,x)=>a+x.pct*x.w,0)/sw;g.sessions=g.lifts.reduce((a,x)=>a+x.freq,0);g.low=g.lifts.every(x=>x.low);g.lifts.sort((a,b)=>b.pct-a.pct);return g}).sort((a,b)=>b.pct-a.pct)}
+    const bw=Math.max(0,...base.map(x=>byW.get(x.d)||0)),nw=Math.max(0,...cur.map(x=>byW.get(x.d)||0));
+    g.lifts.push({name:l.name,pct,from:base[0].d,nb:base.length,nc:cur.length,freq,low,w:Math.max(1,freq),bw,nw,dw:bw&&nw?nw-bw:0});parts.set(p,g)}
+  return [...parts.values()].map(g=>{const sw=g.lifts.reduce((a,x)=>a+x.w,0);g.pct=g.lifts.reduce((a,x)=>a+x.pct*x.w,0)/sw;g.dw=g.lifts.reduce((a,x)=>a+x.dw*x.w,0)/sw;g.sessions=g.lifts.reduce((a,x)=>a+x.freq,0);g.low=g.lifts.every(x=>x.low);g.lifts.sort((a,b)=>b.pct-a.pct);return g}).sort((a,b)=>b.pct-a.pct)}
 function lgSeries(name){const by=new Map();for(const e of st.log){if(e.exercise!==name)continue;for(const s of e.setList||[]){const r=Number(s.r)||0;if(r<1||r>10||s.drop)continue;const v=e1one(conv(s.w,e.unit),r);if(v>0)by.set(e.date,Math.max(by.get(e.date)||0,v))}}
   return [...by].map(([d,v])=>({d,v})).sort((a,b)=>a.d.localeCompare(b.d))}
 function lgStats(G){if(!G)return null;const u=unit();const tgt=conv(Number(G.target),G.unit||"lb");const T=today();const S=lgSeries(G.name);
@@ -2540,17 +2575,20 @@ function muscleSeries(part,W){const lifts=liftStats().filter(l=>l.part===part);c
   const base=per.map(m=>m.get([...m.keys()].sort()[0]));const lastV=per.map(()=>null);const pts=[];
   W.forEach(w=>{let any=false;per.forEach((m,i)=>{if(m.has(w)){lastV[i]=m.get(w)/base[i]*100;any=true}});const have=lastV.filter(v=>v!=null);if(have.length&&(any||pts.length))pts.push([w,have.reduce((a,v)=>a+v,0)/have.length-100])});
   return{pts,sets,n:per.length}}
-function mcCard(id,title,color,sub,chg,c1,c2){return `<div class="mccard" style="--mc:${color}"><div class="mchead"><span class="mgdot"></span><b>${esc(title)}</b>${chg!=null?`<span class="mcchg ${chg>0.05?"up":chg<-0.05?"down":""}">${chg>0?"+":chg<0?"−":""}${Math.abs(chg).toFixed(1)}%</span>`:""}</div>
-  <small class="muted">${sub}</small><small class="mccap">${c1}</small><div class="chart" id="${id}" data-title="${esc(title)}" data-cap="${c1}"></div><small class="mccap" id="${id}cap">${c2}</small><div class="chart" id="${id}b" data-cap="${c2}"></div>
-  <button class="ghost sm chartdl" type="button" data-chartdl="${id}" data-chartdl2="${id}b">⬇ Save chart</button></div>`}
+function mcCard(id,title,color,sub,chg,c1,c2,x3){return `<div class="mccard" style="--mc:${color}"><div class="mchead"><span class="mgdot"></span><b>${esc(title)}</b>${chg!=null?`<span class="mcchg ${chg>0.05?"up":chg<-0.05?"down":""}">${chg>0?"+":chg<0?"−":""}${Math.abs(chg).toFixed(1)}%</span>`:""}</div>
+  <small class="muted">${sub}</small><small class="mccap">${c1}</small><div class="chart" id="${id}" data-title="${esc(title)}" data-cap="${c1}"></div><small class="mccap" id="${id}cap">${c2}</small><div class="chart" id="${id}b" data-cap="${c2}"></div>${x3?`<small class="mccap">${esc(x3.cap)}</small><div class="chart" id="${id}c" data-cap="${esc(x3.cap)}"></div>${x3.list}`:""}
+  <button class="ghost sm chartdl" type="button" data-chartdl="${id}" data-chartdl2="${id}b"${x3?` data-chartdl3="${id}c"`:""}>⬇ Save chart</button></div>`}
 function renderMuscleCharts(){const pm=$("mcMuscles");if(!pm)return;const r=st.mcR==null?91:st.mcR;
   for(const b of document.querySelectorAll("[data-mcr]"))b.setAttribute("aria-pressed",String(Number(b.dataset.mcr)===r));
   const W=mcWeeks();const labs=W.map(w=>short(w));const thin=labs.map((l,i)=>W.length>14&&i%Math.ceil(W.length/8)?"":l);
-  const parts=PARTS.filter(p=>p[0]!=="Cardio").map(([p,c])=>({p,c,S:muscleSeries(p,W)})).filter(x=>x.S.n||x.S.sets.some(v=>v));
-  pm.innerHTML=parts.length?parts.map((x,i)=>{const P=x.S.pts;const chg=P.length?P[P.length-1][1]:null;return mcCard("mcm"+i,x.p,`var(${x.c})`,`${x.S.n} lift${x.S.n===1?"":"s"} tracked · ${x.S.sets.reduce((a,v)=>a+v,0)} hard sets`,chg,"Strength change since first week (%)","Hard sets per week")}).join(""):`<div class="empty">Log some lifts to see a chart for each muscle.</div>`;
+  const parts=PARTS.filter(p=>p[0]!=="Cardio").map(([p,c])=>({p,c,S:muscleSeries(p,W),L:muscleLbs(p,W)})).filter(x=>x.S.n||x.S.sets.some(v=>v));
+  pm.innerHTML=parts.length?parts.map((x,i)=>{const P=x.S.pts;const chg=P.length?P[P.length-1][1]:null;const L=x.L,M=L[0];const lbSub=M?` · ${esc(M.name)} ${lbFmt(M.d)}`:"";
+    const x3=M?{cap:`Top set weight: ${M.name} (${unit()})`,list:`<ul class="mclbs">${L.slice(0,5).map(q=>`<li><span>${esc(q.name)}</span><span class="muted">${fmtW(q.from)} → ${fmtW(q.to)} ${unit()}</span><b class="${q.d>0?"up":q.d<0?"down":""}">${lbFmt(q.d)}</b></li>`).join("")}</ul>`}:null;
+    return mcCard("mcm"+i,x.p,`var(${x.c})`,`${x.S.n} lift${x.S.n===1?"":"s"} tracked · ${x.S.sets.reduce((a,v)=>a+v,0)} hard sets${lbSub}`,chg,"Strength change since first week (%)","Hard sets per week",x3)}).join(""):`<div class="empty">Log some lifts to see a chart for each muscle.</div>`;
   parts.forEach((x,i)=>{const el=$("mcm"+i),eb=$("mcm"+i+"b");const col=getComputedStyle(document.documentElement).getPropertyValue(x.c).trim()||"#2563EB";
     if(x.S.pts.length)lineChart(el,x.S.pts,{color:col,fmt:v=>(v>0?"+":"")+Math.round(v)+"%",unitLbl:"vs first week",label:`${x.p} strength change`});else el.innerHTML=`<div class="empty">Not enough sets of 12 reps or fewer yet.</div>`;
-    vbars(eb,{labels:thin,series:[{name:"Hard sets",values:x.S.sets,color:col}],fmt:v=>String(Math.round(v)),emptyMsg:"No sets in this period."})});
+    vbars(eb,{labels:thin,series:[{name:"Hard sets",values:x.S.sets,color:col}],fmt:v=>String(Math.round(v)),emptyMsg:"No sets in this period."});
+    const M=x.L[0];if(M&&$("mcm"+i+"c")){if(M.pts.length>1)lineChart($("mcm"+i+"c"),M.pts,{color:col,fmt:v=>fmtW(v),unitLbl:unit(),label:`${M.name} top set weight`});else $("mcm"+i+"c").innerHTML=`<div class="empty">Only one week of ${esc(M.name)} so far.</div>`}});
   const card=st.log.filter(e=>e.type==="Cardio"&&(Number(e.minutes)>0||Number(e.distance)>0));const names=[...new Set(card.map(e=>e.exercise))];
   const cRows=[{name:"All cardio",list:card}].concat(names.map(n=>({name:n,list:card.filter(e=>e.exercise===n)})));
   const inW=(e,w)=>e.date>=w&&e.date<=addDays(w,6);
@@ -2578,7 +2616,7 @@ async function chartsToBlob(groups,title){// groups: [{title, svgs:[svg...]}]
 async function saveChartBlob(blob,name){if(!blob){toast("Couldn't make the picture. Try again.");return}const dl=await getDownloads();if(!dl){toast("Saving pictures isn't available here.");return}
   try{await dl.save({filename:name,data:blob});toast("Saved "+name)}catch(err){const c=err&&err.code;toast(c==="declined"?"Save cancelled.":"Couldn't save the picture. Try again.")}}
 const fslug=t=>String(t).toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-chartdl]");if(!b)return;const ids=[b.dataset.chartdl,b.dataset.chartdl2].filter(Boolean);
+document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-chartdl]");if(!b)return;const ids=[b.dataset.chartdl,b.dataset.chartdl2,b.dataset.chartdl3].filter(Boolean);
   const svgs=ids.map(i=>$(i)&&$(i).querySelector("svg")).filter(Boolean);if(!svgs.length){toast("No chart to save yet.");return}
   const el=$(ids[0]);const t=el.dataset.title||(el.closest(".panel")&&el.closest(".panel").querySelector("h2")?el.closest(".panel").querySelector("h2").textContent:"Chart");
   b.disabled=true;const blob=await chartsToBlob([{title:t,svgs}],t);b.disabled=false;saveChartBlob(blob,`${fslug(t)}-${today()}.png`)});
@@ -2591,8 +2629,8 @@ function renderMuscleGains(){if(!$("miList"))return;const W=Number(st.miW||30);d
   if(!G.length){$("miTop").innerHTML="";$("miList").innerHTML=`<div class="empty">Not enough history for the past ${lbl} yet. This fills in once you've done the same lift near the start of the period and again recently.</div>`;$("miNote").innerHTML="";return}
   const top=G[0];const mx=Math.max(...G.map(g=>Math.abs(g.pct)),1);
   $("miTop").innerHTML=top.pct>0?`<div class="mitop">${dotHTML(top.part)}<div><b>${esc(top.part)}</b><span>${fp(top.pct)} stronger over the past ${lbl}</span></div></div>`:`<div class="mitop"><div><b>No gains yet this ${lbl==="6 months"?"period":lbl}</b><span>Strength has held steady or dipped. That's normal during a calorie deficit or a lighter stretch.</span></div></div>`;
-  $("miList").innerHTML=G.map((g,i)=>`<details class="mirow"><summary><span class="mirank">${i+1}</span><span class="miname">${dotHTML(g.part)}${esc(g.part)}${g.low?` <span class="milow">low data</span>`:""}</span><span class="mibar"><i style="width:${Math.max(3,Math.abs(g.pct)/mx*100)}%;background:${g.pct>=0?`var(${PARTCOLOR[g.part]||"--p-full"})`:"var(--warn)"}"></i></span><b class="mipct" style="color:${g.pct>0?"var(--good)":g.pct<0?"var(--warn)":"inherit"}">${fp(g.pct)}</b></summary>
-    <ul>${g.lifts.map(x=>`<li><span>${esc(x.name)}${x.low?` <span class="milow" title="Few sessions to compare">${x.nb<2&&x.nc<2?"1 session each end":x.nb<2?"1 session at start":"1 recent session"}</span>`:""}</span><span class="muted">${x.freq} session${x.freq===1?"":"s"} · since ${short(x.from)}</span><b>${fp(x.pct)}</b></li>`).join("")}</ul></details>`).join("");
+  $("miList").innerHTML=G.map((g,i)=>`<details class="mirow"><summary><span class="mirank">${i+1}</span><span class="miname">${dotHTML(g.part)}${esc(g.part)}${g.low?` <span class="milow">low data</span>`:""}</span><span class="mibar"><i style="width:${Math.max(3,Math.abs(g.pct)/mx*100)}%;background:${g.pct>=0?`var(${PARTCOLOR[g.part]||"--p-full"})`:"var(--warn)"}"></i></span><b class="mipct" style="color:${g.pct>0?"var(--good)":g.pct<0?"var(--warn)":"inherit"}">${fp(g.pct)}<small class="milb">${g.dw?lbFmt(Math.round(g.dw*2)/2)+" avg":""}</small></b></summary>
+    <ul>${g.lifts.map(x=>`<li><span class="mil"><span>${esc(x.name)}${x.low?` <span class="milow" title="Few sessions to compare">${x.nb<2&&x.nc<2?"1 session each end":x.nb<2?"1 session at start":"1 recent session"}</span>`:""}</span><span class="muted">${x.freq} session${x.freq===1?"":"s"} · since ${short(x.from)}${x.bw&&x.nw?` · ${fmtW(x.bw)} → ${fmtW(x.nw)} ${unit()}`:""}</span></span><b>${fp(x.pct)}${x.bw&&x.nw?`<small class="milb">${lbFmt(x.dw)}</small>`:""}</b></li>`).join("")}</ul></details>`).join("");
   $("miNote").innerHTML=`Growth is measured by strength: the change in each lift's estimated 1-rep max, using only sets of 12 reps or fewer (higher-rep sets overstate it). Sessions without a set of 12 reps or fewer are left out. It compares your best two sessions around the start of the period with your best two in the last ${W===30?"10":"30"} days. Each muscle group's figure weights its lifts by how often you did them, so a lift you train every week counts more than one you did once. Lifts marked "1 session" have only one session to compare at one end, so treat them as rough. Tap a group to see its lifts. Strength is the best everyday sign of muscle growth, though early gains also come from getting better at the lift. Bodyweight-only lifts aren't counted.`}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-mi]");if(!b)return;st.miW=Number(b.dataset.mi);renderMuscleGains()});
 /* ---------- PROGRESS: tap a lift to show its picture ---------- */
@@ -2775,7 +2813,7 @@ function reportMuscleCharts(R){const W=[];for(let w=weekStart(R.start);w<=R.end;
   const cssc=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()||"#60A5FA";const out=[];
   for(const[p,cv] of PARTS){if(p==="Cardio")continue;const S=muscleSeries(p,W);const nSets=S.sets.reduce((a,v)=>a+v,0);if(!S.n&&!nSets)continue;
     const chg=S.pts.length?S.pts[S.pts.length-1][1]:null;const col=cssc(cv);
-    const sub=`${chg==null?"Strength change":"Strength "+(chg>=0?"up ":"down ")+Math.abs(chg).toFixed(1)+"%"} since first week · ${S.n} lift${S.n===1?"":"s"} · ${nSets} hard sets`;
+    const sub=`${chg==null?"Strength change":"Strength "+(chg>=0?"up ":"down ")+Math.abs(chg).toFixed(1)+"%"} since first week · ${S.n} lift${S.n===1?"":"s"} · ${nSets} hard sets${(()=>{const M=muscleLbs(p,W)[0];return M?` · ${M.name} ${fmtW(M.from)}→${fmtW(M.to)} ${unit()}`:""})()}`;
     out.push(rcLines(p,sub,S.pts.map(q=>lab(q[0])),[{name:"% vs first week",color:col,vals:S.pts.map(q=>Math.round(q[1]*10)/10),fill:true}],{neg:true,fmt:v=>(v>0?"+":"")+Math.round(v)+"%",empty:"Not enough sets of 12 reps or fewer in this period"}))}
   const card=st.log.filter(e=>e.type==="Cardio"&&e.date>=W[0]&&e.date<=R.end&&(Number(e.minutes)>0||Number(e.distance)>0));
   if(card.length){const names=[...new Set(card.map(e=>e.exercise))];const groups=(names.length>1?[["All cardio",card]]:[]).concat(names.map(n=>[n,card.filter(e=>e.exercise===n)]));const cc=cssc("--p-cardio");
