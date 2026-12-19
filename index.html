@@ -1368,7 +1368,7 @@ function suggestWarmups(name,target,W){
   if(out.length>1)return [out.reduce((a,b)=>Math.abs(b.w/W-.55)<Math.abs(a.w/W-.55)?b:a)];
   return out;
 }
-function setsText(e){const s=e.setList||[];if(isTimed(e))return s.map(x=>x.r+"s").join(", ");
+function setsText(e){const s=e.setList||[];if(isTimed(e))return s.map(x=>x.r+"s"+(Number(x.w)?" @ "+fmtW(conv(x.w,e.unit)):"")).join(", ")+(s.some(x=>Number(x.w))?" "+unit():"");
   return s.map(x=>(x.drop?"↓":"")+(Number(x.w)?fmtW(conv(x.w,e.unit)):"BW")+"×"+x.r).join(", ")+(s.some(x=>Number(x.w))?" "+unit():"")}
 function summary(e){if(e.type==="Cardio")return `${e.minutes||0} min · ${lvName(e)}${e.distance?` · ${e.distance} km`:""}`;const wu=(e.warmups||[]).filter(w=>w.done).length;return setsText(e)+(wu?` · ${wu} warm-up`:"")}
 
@@ -1378,7 +1378,7 @@ function normalizeUnit(e){if(e.type==="Cardio"||!e.unit||e.unit===unit())return;
 function finalize(e){if(e.type==="Cardio")return;const all=e.setList||[];const ms=all.filter(x=>!x.drop);const s=ms.length?ms:all;e.sets=ms.length;let top=null;for(const x of s)if(!top||x.w>top.w||(x.w===top.w&&x.r>top.r))top=x;e.weight=top?top.w:0;e.reps=top?top.r:0;e.unit=e.unit||unit()}
 function defaultNext(e,c){
   const s=e.setList||[];const k=s.length;
-  if(isTimed(e)){const l=s[k-1];return{w:0,r:l?l.r:(parseInt(e.target,10)||45)}}
+  if(isTimed(e)){const l=s[k-1];let w="";if(l)w=Number(l.w)?r2(conv(l.w,e.unit)):"";else{try{const p=lastFor(e.exercise,e);const pw=p?Math.max(0,...(p.setList||[]).map(x=>Number(x.w)||0)):0;if(pw)w=r2(conv(pw,p.unit))}catch(_){}}return{w,r:l?l.r:(parseInt(e.target,10)||45)}}
   const rr=repRange(e.target)||[10,10];
   if(k){const ms=s.filter(x=>!x.drop);const l=ms[ms.length-1]||s[k-1];return{w:r2(conv(l.w,e.unit)),r:l.r}}
   if(c&&!c.first)return{w:c.w,r:c.reps[0]};
@@ -1644,11 +1644,11 @@ function lastBox(e,last){
   if(!last)return `<div class="lastbox"><span class="lbl">Last time</span><span>No previous record. This is your first time logging it.</span>${wkNote(e)}</div>`;
   const when=longD(last.date);let main;
   if(e.type==="Cardio")main=`<b>${last.minutes||0} min · ${esc(lvName(last))}</b>${last.distance?` · ${last.distance} km`:""}`;
-  else if(isTimed(e)){const m=Math.max(...(last.setList||[]).map(s=>Number(s.r)||0));main=`<b>Longest hold ${m} sec</b> · ${mainSets(last).length} set${mainSets(last).length===1?"":"s"}`}
+  else if(isTimed(e)){const m=Math.max(...(last.setList||[]).map(s=>Number(s.r)||0));const mw=Math.max(0,...(last.setList||[]).map(s=>Number(s.w)||0));main=`<b>Longest hold ${m} sec${mw?" · "+fmtW(conv(mw,last.unit))+" "+unit():""}</b> · ${mainSets(last).length} set${mainSets(last).length===1?"":"s"}`}
   else{const ss=setsOf(last);const W=Math.max(...ss.map(s=>s.w));const R=Math.max(...ss.filter(s=>s.w===W).map(s=>s.r));
     main=`<b>Max ${W?fmtW(W)+" "+unit():"body weight"} × ${R} reps</b> · ${ss.length} set${ss.length===1?"":"s"}`}
   let rec="";
-  if(isTimed(e)){const m=Math.max(...(last.setList||[]).map(s=>Number(s.r)||0));const n=SECS.find(x=>x>m)||m;rec=`<b>Hold ${n} sec</b>${n>m?` <span class="up">+${n-m} sec</span>`:""}`}
+  if(isTimed(e)){const m=Math.max(...(last.setList||[]).map(s=>Number(s.r)||0));const n=SECS.find(x=>x>m)||m;const mw=Math.max(0,...(last.setList||[]).map(s=>Number(s.w)||0));rec=`<b>Hold ${n} sec${mw?" with "+fmtW(conv(mw,last.unit))+" "+unit():""}</b>${n>m?` <span class="up">+${n-m} sec</span>`:""}`}
   else if(e.type!=="Cardio"){const c=coach(e);if(c&&!c.first){const ss=setsOf(last);const W=Math.max(...ss.map(s=>s.w));const d=c.w-W;const same=c.reps.every(r=>r===c.reps[0]);
     rec=`<b>${c.w?fmtW(c.w)+" "+unit():"Body weight"} × ${same?c.reps[0]:c.reps.join(", ")} reps</b>${same&&c.reps.length>1?` · ${c.reps.length} sets`:""} ${d>0?`<span class="up">▲ +${fmtW(d)} ${unit()}</span>`:d<0?`<span class="down">▼ ${fmtW(d)} ${unit()}</span>`:`<span class="same">same weight, more reps</span>`}`}}
   return `<div class="lastbox"><span class="lbl">Last time · ${esc(when)}</span><span>${main}</span>${e.type!=="Cardio"?`<small>${esc(setsText(last))}</small>`:""}${rec?`<div class="recline"><span class="lbl">Recommended today</span><span>${rec}</span></div>`:""}${wkNote(e)}</div>`;
@@ -1697,13 +1697,13 @@ function card(e){
     let main=0;
     const rows=sets.map((s,k)=>{const lab=s.drop?"↳":String(++main);
       const nm=s.drop?"drop set":"set "+main;
-      if(ui.edit!==k)return `<button class="setrow ro${s.drop?" drop":""}" data-act="editset" data-k="${k}" aria-label="Edit ${nm}"><span class="sn${s.drop?" d":""}">${lab}</span><span class="rov">${timed?"":Number(s.w)?fmtW(conv(s.w,e.unit))+" "+unit():"Body wt"}</span><span class="rov">${s.r} ${timed?"sec":"reps"}</span><span class="pen" aria-hidden="true">✎</span></button>`;
-      return `<div class="setrow editing${s.drop?" drop":""}" data-k="${k}"><span class="sn${s.drop?" d":""}" title="${s.drop?"Drop set":"Set "+main}">${lab}</span>${timed?"<span></span>":wField('data-s="w"',r2(conv(s.w,e.unit)),`${nm} weight`,e.exercise)}<select data-s="r" aria-label="${cap(nm)} ${timed?"seconds":"reps"}">${opts(timed?SECS:REPS,s.r)}</select><button class="icon danger" data-act="rmset" aria-label="Remove ${nm}">${st.confirm==="set:"+e.id+":"+k?"?":"×"}</button>
+      if(ui.edit!==k)return `<button class="setrow ro${s.drop?" drop":""}" data-act="editset" data-k="${k}" aria-label="Edit ${nm}"><span class="sn${s.drop?" d":""}">${lab}</span><span class="rov">${Number(s.w)?fmtW(conv(s.w,e.unit))+" "+unit():timed?"No weight":"Body wt"}</span><span class="rov">${s.r} ${timed?"sec":"reps"}</span><span class="pen" aria-hidden="true">✎</span></button>`;
+      return `<div class="setrow editing${s.drop?" drop":""}" data-k="${k}"><span class="sn${s.drop?" d":""}" title="${s.drop?"Drop set":"Set "+main}">${lab}</span>${wField('data-s="w"',Number(s.w)||!timed?r2(conv(s.w,e.unit)):"",`${nm} weight`,e.exercise)}<select data-s="r" aria-label="${cap(nm)} ${timed?"seconds":"reps"}">${opts(timed?SECS:REPS,s.r)}</select><button class="icon danger" data-act="rmset" aria-label="Remove ${nm}">${st.confirm==="set:"+e.id+":"+k?"?":"×"}</button>
         <div class="editbar"><span class="muted">Editing ${esc(nm)}</span><button class="primary" data-act="doneedit">Done</button></div></div>`}).join("");
     const nx=ui.next;const drop=!!ui.drop&&sets.length>0&&!timed;const nextNo=mainSets(e).length+1;
-    const nextRow=`<div class="nextrow${timed?" t":""}${drop?" isdrop":""}"><span class="snx">${drop?"↳":nextNo}</span>${timed?"":`<label>${drop?"Drop weight":"Weight"} (${unit()})${wField('data-nx="w"',nx.w,drop?"drop set weight":"next set weight",e.exercise)}</label>`}<label>${timed?"Seconds":"Reps"}<select data-nx="r">${opts(timed?SECS:REPS,nx.r)}</select></label><button class="primary" data-act="logset">${drop?"Log drop":"Log set "+nextNo+(nextNo<=goalN?" of "+goalN:"")}</button></div>
+    const nextRow=`<div class="nextrow${drop?" isdrop":""}"><span class="snx">${drop?"↳":nextNo}</span><label>${drop?"Drop weight":timed?"Weight · optional":"Weight"} (${unit()})${wField('data-nx="w"',nx.w,drop?"drop set weight":timed?"hold weight, optional":"next set weight",e.exercise)}</label><label>${timed?"Seconds":"Reps"}<select data-nx="r">${opts(timed?SECS:REPS,nx.r)}</select></label><button class="primary" data-act="logset">${drop?"Log drop":"Log set "+nextNo+(nextNo<=goalN?" of "+goalN:"")}</button></div>
       ${!timed&&sets.length?`<div class="droprow"><button class="chip${drop?" on":""}" data-act="droptoggle" aria-pressed="${drop}">${drop?"✓ Drop set on":"+ Drop set"}</button><span class="muted">${drop?"Lift straight after the last set with about 20% less weight. Tap again to go back to normal sets.":"Right after a set, cut the weight about 20% and keep going."}</span></div>`:""}`;
-    body=`${tgt}${cb}${wuHTML}<div class="work"><div class="eyebrow">Working sets · ${main} of ${goalN} logged${sets.length>main?` + ${sets.length-main} drop`:""}</div>${sets.length?`<div class="sethead"><span>Set</span><span>${timed?"":"Weight"}</span><span>${timed?"Seconds":"Reps"}</span><span></span></div>${rows}`:""}${main>=goalN?`<div class="wunote"><b>Sets done</b> All ${goalN} working sets logged. Tick Complete, or log an extra set if you have more in you.</div>`:""}${nextRow}</div>`;
+    body=`${tgt}${cb}${wuHTML}<div class="work"><div class="eyebrow">Working sets · ${main} of ${goalN} logged${sets.length>main?` + ${sets.length-main} drop`:""}</div>${sets.length?`<div class="sethead"><span>Set</span><span>Weight</span><span>${timed?"Seconds":"Reps"}</span><span></span></div>${rows}`:""}${main>=goalN?`<div class="wunote"><b>Sets done</b> All ${goalN} working sets logged. Tick Complete, or log an extra set if you have more in you.</div>`:""}${nextRow}</div>`;
   }
   body+=`<label>Notes<input data-note="1" value="${esc(e.notes||"")}" maxlength="200" enterkeyhint="done" placeholder="How it felt, form cues"></label>`;
   return `<article class="day ${isC?"cardio":"lifting"}" data-id="${esc(e.id)}">${head}<div class="exbody">${body}</div></article>`;
@@ -1742,7 +1742,8 @@ $("dayBox").addEventListener("click",async ev=>{
   if(act==="droptoggle"){const u=uiOf(e,coach(e));u.drop=!u.drop;const s=e.setList||[];const l=s[s.length-1];
     if(u.drop&&l)u.next={w:Number(l.w)?roundW(conv(l.w,e.unit)*0.8):0,r:l.r};else u.next=null;renderDay();return}
   if(act==="logset"){clearTimeout(wuT);const u=uiOf(e,coach(e));const row=btn.closest(".nextrow");
-    const wi=row.querySelector('input[data-nx="w"]');const w=isTimed(e)?0:(wi?wi.value:"");const r=Number(row.querySelector('select[data-nx="r"]').value)||0;
+    const wi=row.querySelector('input[data-nx="w"]');const w=isTimed(e)?(wi&&wi.value!==""?wi.value:0):(wi?wi.value:"");const r=Number(row.querySelector('select[data-nx="r"]').value)||0;
+    if(isTimed(e)&&(isNaN(Number(w))||Number(w)<0)){toast("Enter a weight, or leave it blank for no weight.",true);return}
     if(!isTimed(e)&&(w===""||isNaN(Number(w))||Number(w)<0)){toast("Enter a weight first (0 for body weight).",true);return}
     const drop=!!u.drop&&(e.setList||[]).length>0;
     normalizeUnit(e);const set={w:Number(w),r,t:Date.now()};if(drop)set.drop=true;e.setList=(e.setList||[]).concat([set]);finalize(e);
