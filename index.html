@@ -274,6 +274,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .lastbox .lbl{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .lastbox b{font-weight:700}
 .recline{display:grid;gap:2px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.wknote{display:grid;gap:1px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:.86rem}.wknote b{color:var(--p-back)}.wknote.met b{color:var(--good)}
 .recline .up{color:var(--good);font-weight:700;font-size:.8rem}.recline .down{color:var(--warn);font-weight:700;font-size:.8rem}.recline .same{color:var(--p-back);font-weight:600;font-size:.8rem}.lastbox small{color:var(--muted);font-size:.76rem}
 .hfield{display:grid;gap:4px;min-width:0}.hlbl{font-size:.78rem;font-weight:600;color:var(--muted)}
 .hin{display:flex;align-items:center;gap:6px}.hin input{width:100%;min-width:0}.hin span{font-size:.85rem;color:var(--muted)}
@@ -1617,8 +1618,13 @@ function wField(attr,val,label,name){const v=val===""||val===undefined||val===nu
 const EXNOTE={"Nautilus leg press machine":{t:"Empty sled: 100 lb (45.5 kg). You push about 71% of sled + plates.",ex:"Example: 100 lb sled + 180 lb of plates = 280 lb total, which pushes like about 199 lb."},
   "Leg press":{t:"Nautilus Angled Leg Press: empty sled 100 lb (45.5 kg). You push about 71% of sled + plates.",ex:"Example: 100 lb sled + 180 lb of plates = 280 lb total, which pushes like about 199 lb."}};
 const exNoteHTML=n=>{const x=EXNOTE[n];return x?`<details class="exnote"><summary>📌 ${esc(x.t)} <span class="exmore">Example</span></summary><p>${esc(x.ex)}</p></details>`:""};
+/* Weekly hard sets for this muscle (last 7 days) against the coach's 10-set growth target */
+const WK_SET_GOAL=10;
+function wkNote(e){if(e.type==="Cardio")return "";const pt=e.part||partOf(e.exercise);if(!pt||["Cardio","Full body"].includes(pt))return "";
+  const d0=addDays(e.date,-6);const n=st.log.filter(x=>x.date>=d0&&x.date<=e.date&&x.type!=="Cardio"&&(x.part||partOf(x.exercise))===pt).reduce((a,x)=>a+mainSets(x).length,0);
+  const left=WK_SET_GOAL-n;return `<div class="wknote${left<=0?" met":""}"><span class="lbl">Weekly sets for growth</span><span>${left>0?`<b>${left} more ${esc(pt.toLowerCase())} set${left===1?"":"s"}</b> to reach ${WK_SET_GOAL} this week (${n} done)`:`<b>✓ ${esc(pt)}: ${n} sets</b> this week, target met`}</span></div>`}
 function lastBox(e,last){
-  if(!last)return `<div class="lastbox"><span class="lbl">Last time</span><span>No previous record. This is your first time logging it.</span></div>`;
+  if(!last)return `<div class="lastbox"><span class="lbl">Last time</span><span>No previous record. This is your first time logging it.</span>${wkNote(e)}</div>`;
   const when=longD(last.date);let main;
   if(e.type==="Cardio")main=`<b>${last.minutes||0} min · ${esc(lvName(last))}</b>${last.distance?` · ${last.distance} km`:""}`;
   else if(isTimed(e)){const m=Math.max(...(last.setList||[]).map(s=>Number(s.r)||0));main=`<b>Longest hold ${m} sec</b> · ${mainSets(last).length} set${mainSets(last).length===1?"":"s"}`}
@@ -1628,7 +1634,7 @@ function lastBox(e,last){
   if(isTimed(e)){const m=Math.max(...(last.setList||[]).map(s=>Number(s.r)||0));const n=SECS.find(x=>x>m)||m;rec=`<b>Hold ${n} sec</b>${n>m?` <span class="up">+${n-m} sec</span>`:""}`}
   else if(e.type!=="Cardio"){const c=coach(e);if(c&&!c.first){const ss=setsOf(last);const W=Math.max(...ss.map(s=>s.w));const d=c.w-W;const same=c.reps.every(r=>r===c.reps[0]);
     rec=`<b>${c.w?fmtW(c.w)+" "+unit():"Body weight"} × ${same?c.reps[0]:c.reps.join(", ")} reps</b>${same&&c.reps.length>1?` · ${c.reps.length} sets`:""} ${d>0?`<span class="up">▲ +${fmtW(d)} ${unit()}</span>`:d<0?`<span class="down">▼ ${fmtW(d)} ${unit()}</span>`:`<span class="same">same weight, more reps</span>`}`}}
-  return `<div class="lastbox"><span class="lbl">Last time · ${esc(when)}</span><span>${main}</span>${e.type!=="Cardio"?`<small>${esc(setsText(last))}</small>`:""}${rec?`<div class="recline"><span class="lbl">Recommended today</span><span>${rec}</span></div>`:""}</div>`;
+  return `<div class="lastbox"><span class="lbl">Last time · ${esc(when)}</span><span>${main}</span>${e.type!=="Cardio"?`<small>${esc(setsText(last))}</small>`:""}${rec?`<div class="recline"><span class="lbl">Recommended today</span><span>${rec}</span></div>`:""}${wkNote(e)}</div>`;
 }
 function partWords(e){const p=e.part||partOf(e.exercise);return ({"Hamstrings & glutes":"hamstrings and glutes","Full body":"body","Core":"core"})[p]||p.toLowerCase()}
 function firstOfPart(e){if(e.type==="Cardio"||isTimed(e))return null;const pt=e.part||partOf(e.exercise);
