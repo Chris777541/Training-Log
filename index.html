@@ -280,6 +280,12 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .hin label.sr{display:block;flex:1;font-size:0}
 .hin[hidden]{display:none}
 #pfForm .grid2{align-items:end}
+.jumpbtn{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;max-width:min(88vw,420px);padding:10px 18px 10px 12px;border:0;border-radius:99px;background:var(--fg);color:var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.28);font:inherit;text-align:left;cursor:pointer;animation:jin .2s ease-out}
+.jumpbtn .jarr{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:1.1rem;flex:0 0 auto}
+.jumpbtn .jtx{display:grid;min-width:0}.jumpbtn small{font-size:.7rem;opacity:.75;text-transform:uppercase;letter-spacing:.06em}.jumpbtn b{font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes jin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes jfl{0%,100%{box-shadow:0 0 0 0 transparent}30%{box-shadow:0 0 0 4px var(--accent)}}
+article.day.jflash{animation:jfl 1.4s ease-in-out 1}
 .acwrap{position:relative}
 .aclist{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px;display:grid;max-height:min(330px,50vh);overflow-y:auto;background:var(--surface);border:2px solid var(--line,#CBD5E1);border-radius:12px;box-shadow:0 10px 28px rgba(15,23,42,.18)}
 .acopt{display:grid;gap:1px;text-align:left;padding:9px 12px;border:0;border-bottom:1px solid var(--line,#E2E8F0);border-radius:0;background:none;color:inherit;font:inherit;font-weight:500;box-shadow:none;min-height:0}
@@ -781,6 +787,7 @@ button.ghost{font-weight:800}
 
 
 <div class="wrap">
+  <button class="jumpbtn" id="jumpBtn" type="button" hidden aria-label="Go to the exercise in progress"><span class="jarr" aria-hidden="true">↓</span><span class="jtx"><small>In progress</small><b></b></span></button>
   <div class="bkremind" id="bkRemind" role="alert" hidden>
     <div class="bkr-t">💾 Time to back up</div>
     <p id="bkrMsg">It's the end of the month. Save a backup of everything and keep it in iCloud Drive or Files.</p>
@@ -1461,8 +1468,25 @@ function renderDay(){
      return `<button class="fbbtn ${cls}${on?" on":""}${conf?" conf":""}" data-fill="${k}" aria-pressed="${on}"${on||canAdd?"":" disabled"}><b>${on?"✓ ":""}${title}</b><small>${lbl}</small></button>`};
    $("fillBar").innerHTML=`<span class="fbl">Fill this day <em>pick one, or none</em></span>${btn("sched","sch","From Schedule",x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already added")):"—",!!sNew)}${btn("last","wk","From last week",last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already added"):"No workout in the last 4 weeks",!!lNew)}`}
   $("dayBox").innerHTML=items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`;
-  renderFinish();
+  renderFinish();jumpPaint();
 }
+/* ---------- JUMP TO THE EXERCISE IN PROGRESS ---------- */
+function jumpTarget(){const items=dayItems().filter(e=>!e.done);if(!items.length)return null;
+  const run=items.find(e=>e.type==="Cardio"&&e.cst&&!e.cend);if(run)return{e:run,lbl:"Cardio running"};
+  const cur=st.jumpLast&&items.find(e=>e.id===st.jumpLast&&hasWork(e));if(cur)return{e:cur,lbl:"In progress"};
+  const w=items.find(e=>hasWork(e));if(w)return{e:w,lbl:"In progress"};return{e:items[0],lbl:"Up next"}}
+function jumpPaint(){const b=$("jumpBtn");if(!b)return;const T=!$("v-log").hidden&&!st.moveMode?jumpTarget():null;
+  const el=T&&document.querySelector(`#dayBox article.day[data-id="${CSS.escape(T.e.id)}"]`);
+  let off=true;if(el){const r=el.getBoundingClientRect();const top=($("v-log").querySelector("nav.tabs")||document.querySelector("nav.tabs")).getBoundingClientRect().bottom;off=r.bottom<top+80||r.top>innerHeight-120}
+  if(!T||!el||!off){b.hidden=true;return}
+  b.dataset.jid=T.e.id;b.querySelector("small").textContent=T.lbl;b.querySelector("b").textContent=T.e.exercise;
+  b.querySelector(".jarr").textContent=el.getBoundingClientRect().top>innerHeight/2?"↓":"↑";b.hidden=false}
+let jumpRaf=0;addEventListener("scroll",()=>{if(jumpRaf)return;jumpRaf=requestAnimationFrame(()=>{jumpRaf=0;jumpPaint()})},{passive:true});addEventListener("resize",()=>jumpPaint());
+document.addEventListener("input",ev=>{const a=ev.target.closest&&ev.target.closest("#dayBox article.day[data-id]");if(a)st.jumpLast=a.dataset.id},true);
+document.addEventListener("click",ev=>{const a=ev.target.closest&&ev.target.closest("#dayBox article.day[data-id]");if(a&&!ev.target.closest("[data-done]"))st.jumpLast=a.dataset.id},true);
+$("jumpBtn").onclick=()=>{const el=document.querySelector(`#dayBox article.day[data-id="${CSS.escape($("jumpBtn").dataset.jid||"")}"]`);if(!el)return;
+  const navH=(document.querySelector("nav.tabs")||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;
+  scrollTo({top:scrollY+el.getBoundingClientRect().top-navH-10,behavior:"smooth"});el.classList.remove("jflash");void el.offsetWidth;el.classList.add("jflash");$("jumpBtn").hidden=true};
 /* ---------- DRAG TO REORDER (press and hold an exercise's title bar) ---------- */
 let drag=null,lp=null;
 function lpClear(){if(lp){clearTimeout(lp.t);lp=null}}
@@ -3780,6 +3804,7 @@ window.addEventListener("resize",fitBrand);if(document.fonts&&document.fonts.rea
 function go(v){if(!["log","food","progress","schedule","library","profile"].includes(v))v="log";const was=!$("v-"+v).hidden;
   for(const a of document.querySelectorAll("nav.tabs a"))a.setAttribute("aria-current",a.dataset.v===v?"page":"false");
   for(const s of document.querySelectorAll("section.view"))s.hidden=s.id!=="v-"+v;
+  setTimeout(()=>{try{jumpPaint()}catch(_){}},60);
   if(location.hash!=="#"+v)try{history.replaceState(null,"","#"+v)}catch(_){}
   if(v==="library"&&!was)renderLibrary();
   if(v==="schedule"&&!was){try{renderSchedule()}catch(err){console.error(err)}}
