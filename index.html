@@ -1198,9 +1198,9 @@ const LIB={
  "Cardio":["Treadmill walk","Incline walk","Treadmill run","Stationary bike","Recumbent bike","Rowing machine","Elliptical","Stair climber","Step mill","Jump rope","Interval session","Outdoor walk","Outdoor run","Outdoor cycling","Swimming"]};
 const TIMED=new Set(["Plank","Side plank","Farmer's carry"]);
 const TARGETS=["3–5","4–6","5–8","6–8","6–10","8–10","8–12","10–12","10–15","12–15","15–20"];
-const TIME_TARGETS=["20 sec","30 sec","45 sec","60 sec","90 sec"];
+const TIME_TARGETS=Array.from({length:23},(_,i)=>(10+i*5)+" sec");
 const REPS=Array.from({length:30},(_,k)=>k+1);
-const SECS=[10,15,20,30,40,45,60,75,90,120];
+const SECS=Array.from({length:24},(_,i)=>5+i*5).concat([135,150,165,180]);
 const MINUTES=[5,10,15,20,25,30,35,40,45,50,60,75,90,120];
 const KG=2.20462;
 // warm-up schemes (StrengthLog ramp-up guidance): [fraction of working weight, reps]
