@@ -1480,9 +1480,7 @@ function renderDay(){
 }
 /* ---------- JUMP TO THE EXERCISE IN PROGRESS ---------- */
 function jumpTarget(){const items=dayItems().filter(e=>!e.done);if(!items.length)return null;
-  const run=items.find(e=>e.type==="Cardio"&&e.cst&&!e.cend);if(run)return{e:run,lbl:"Cardio running"};
-  const cur=st.jumpLast&&items.find(e=>e.id===st.jumpLast&&hasWork(e));if(cur)return{e:cur,lbl:"In progress"};
-  const w=items.find(e=>hasWork(e));if(w)return{e:w,lbl:"In progress"};return{e:items[0],lbl:"Up next"}}
+  const e=items[0];return{e,lbl:e.type==="Cardio"&&e.cst&&!e.cend?"Cardio running":hasWork(e)?"In progress":"Up next"}}
 function jumpPaint(){const b=$("jumpBtn");if(!b)return;const T=!$("v-log").hidden&&!st.moveMode?jumpTarget():null;
   const el=T&&document.querySelector(`#dayBox article.day[data-id="${CSS.escape(T.e.id)}"]`);
   let off=true;if(el){const r=el.getBoundingClientRect();const top=($("v-log").querySelector("nav.tabs")||document.querySelector("nav.tabs")).getBoundingClientRect().bottom;off=r.bottom<top+80||r.top>innerHeight-120}
