@@ -303,6 +303,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .rhnote{display:grid;gap:1px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:.84rem}.rhnote .lbl{color:#0284C7}.rhnote.warn .lbl{color:#DC2626}
 .focusnote{display:grid;gap:8px;padding:14px 16px;border-radius:16px;border:2px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
 .focusnote .fnhead{display:grid;gap:2px}.focusnote .fnhead b{font-family:var(--display);font-size:1.15rem;line-height:1.25}
+.focusnote .fnin{color:var(--good);font-weight:700}
 .focusnote ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}.focusnote li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:.88rem}.focusnote li span:last-child{color:var(--muted)}
 .jumpwrap{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:stretch;gap:8px;width:max-content;max-width:min(88vw,420px);pointer-events:none}
 .jumpwrap .jumpbtn{pointer-events:auto}
@@ -1520,11 +1521,11 @@ function focusPicks(){const T=today();const since=isoMinus(T,90),wk=isoMinus(T,7
   return rows.sort((a,b)=>b.sc-a.sc)}
 function focusHTML(){const t=today();const D=st.days[t];
   const started=st.log.some(e=>e.date===t&&e.type!=="Cardio"&&mainSets(e).length);
-  if(st.day!==t||(D&&D.closed)||started||st.ro)return "";
+  if(st.day!==t||(D&&D.closed)||st.ro)return "";const todayParts=new Set(st.log.filter(e=>e.date===t&&e.type!=="Cardio").map(e=>e.part||partOf(e.exercise)));
   const R=focusPicks();if(!R.length)return "";const ready=R.filter(r=>r.days>=2);const pick=(ready.length?ready:R).slice(0,3);
   const why=r=>[`${r.days} day${r.days===1?"":"s"} since last`,r.sets<r.G?`${r.sets} of ${r.G} weekly sets`:"",r.pct!=null&&r.pct<1?(r.pct<-0.5?"strength dipping":"strength flat"):""].filter(Boolean).join(" · ");
   const rest=R.filter(r=>r.days<2).map(r=>r.p.toLowerCase());
-  return `<div class="focusnote" id="focusNote"><div class="fnhead"><span class="eyebrow">Before you start</span><b>Focus today: ${pick.map(r=>esc(r.p)).join(", ")}</b></div><ul>${pick.map(r=>`<li>${dotHTML(r.p)}<b>${esc(r.p)}</b><span>${why(r)}</span></li>`).join("")}</ul>${rest.length?`<small class="muted">Resting: ${esc(rest.join(", "))} (trained in the last day).</small>`:""}${rhStage()&&rhStage()<3?`<small class="muted">Biceps are left out: the blue rehab section covers them for now. Keep pulls 2–3 reps short of failure.</small>`:""}</div>`;}
+  return `<div class="focusnote" id="focusNote"><div class="fnhead"><span class="eyebrow">${started?"Today's focus":"Before you start"}</span><b>Focus today: ${pick.map(r=>esc(r.p)).join(", ")}</b></div><ul>${pick.map(r=>`<li>${dotHTML(r.p)}<b>${esc(r.p)}</b><span>${why(r)}${todayParts.has(r.p)?` · <b class="fnin">✓ in today's workout</b>`:""}</span></li>`).join("")}</ul>${rest.length?`<small class="muted">Resting: ${esc(rest.join(", "))} (trained in the last day).</small>`:""}${rhStage()&&rhStage()<3?`<small class="muted">Biceps are left out: the blue rehab section covers them for now. Keep pulls 2–3 reps short of failure.</small>`:""}</div>`;}
 function renderDay(){
   const t=today();$("dayLabel").textContent=st.day===t?"Today · "+longD(st.day):longD(st.day)+", "+parse(st.day).getFullYear();
   {const b=$("rhCheck");if(b)b.hidden=true}
@@ -1543,7 +1544,7 @@ function renderDay(){
      const lbl=on?(conf?`Tap again to remove ${n} exercise${n===1?"":"s"}`:`✓ Selected · tap to remove`):conf?`Tap again to swap (removes ${tagged(act).length})`:other?`Switch to this · ${sub}`:sub;
      return `<button class="fbbtn ${cls}${on?" on":""}${conf?" conf":""}" data-fill="${k}" aria-pressed="${on}"${on||canAdd?"":" disabled"}><b>${on?"✓ ":""}${title}</b><small>${lbl}</small></button>`};
    $("fillBar").innerHTML=`<span class="fbl">Fill this day <em>pick one, or none</em></span>${btn("sched","sch","From Schedule",x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already added")):"—",!!sNew)}${btn("last","wk","From last week",last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already added"):"No workout in the last 4 weeks",!!lNew)}`}
-  $("dayBox").innerHTML=rhSectionHTML()+(()=>{try{return focusHTML()}catch(err){console.error(err);return ""}})()+(items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`);
+  $("dayBox").innerHTML=(()=>{try{return focusHTML()}catch(err){console.error(err);return ""}})()+(items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`)+rhSectionHTML();
   renderFinish();jumpPaint();
 }
 /* ---------- JUMP TO THE EXERCISE IN PROGRESS ---------- */
