@@ -281,6 +281,17 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .hin label.sr{display:block;flex:1;font-size:0}
 .hin[hidden]{display:none}
 #pfForm .grid2{align-items:end}
+.rhsec{display:grid;gap:10px;padding:14px;border-radius:18px;border:2px solid #0EA5E9;background:color-mix(in srgb,#0EA5E9 9%,var(--surface))}
+.rhsec .rhhead b{display:block;font-family:var(--display);font-size:1.25rem;color:#0369A1}.rhsec .rhhead small{color:var(--muted)}
+:root[data-theme="dark"] .rhsec .rhhead b{color:#7DD3FC}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rhsec .rhhead b{color:#7DD3FC}}
+.rhsec article.day{border-color:color-mix(in srgb,#0EA5E9 55%,var(--line));box-shadow:none}.rhsec article.day .pill{background:#0EA5E9;color:#fff}
+.rhwhy{font-size:.88rem;line-height:1.45;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#0EA5E9 14%,var(--surface))}
+.rhprog{border-top:6px solid #0EA5E9;background:color-mix(in srgb,#0EA5E9 6%,var(--surface))}.rhprog h2{color:#0369A1}
+:root[data-theme="dark"] .rhprog h2{color:#7DD3FC}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rhprog h2{color:#7DD3FC}}
+.rhrec{display:grid;gap:2px;padding:12px 14px;border-radius:14px;border:2px solid #0EA5E9;background:var(--surface)}.rhrec b{font-family:var(--display);font-size:1.5rem}
+.rhbar{position:relative;height:12px;border-radius:99px;background:color-mix(in srgb,#0EA5E9 18%,var(--surface));overflow:hidden}.rhbar i{position:absolute;inset:0 auto 0 0;background:#0EA5E9;border-radius:99px}.rhbar em{position:absolute;top:0;bottom:0;width:2px;background:var(--surface)}
+.rhbarlab{display:flex;justify-content:space-between;gap:10px;font-size:.74rem;color:var(--muted)}.rhbarlab span.on{color:#0369A1;font-weight:800}
+.rhlist li{grid-template-columns:minmax(0,1fr) auto auto}
 .rhcheck{display:grid;gap:8px;padding:12px 14px;border-radius:16px;border:2px solid color-mix(in srgb,#0EA5E9 45%,var(--line));background:color-mix(in srgb,#0EA5E9 7%,var(--surface))}
 .rhq{display:grid;gap:2px}.rhq span{font-size:.8rem}.rhchips{display:flex;flex-wrap:wrap;gap:6px}.rhchips .chip{min-width:38px;justify-content:center;padding:6px 0}.rhchips .chip.on{background:#0EA5E9;color:#fff;border-color:#0EA5E9}
 .rhadv{padding:8px 10px;border-radius:10px;font-size:.86rem;line-height:1.45;background:var(--sunk)}.rhadv.ready,.rhadv.done{background:color-mix(in srgb,var(--good) 14%,var(--surface))}.rhadv.flare{background:color-mix(in srgb,#DC2626 12%,var(--surface))}
@@ -411,6 +422,16 @@ nav.tabs a[data-v="library"][aria-current="page"]{background:var(--g-lib)}nav.ta
 #v-progress .panel:nth-of-type(3n+2){--pc:#FFB000}#v-progress .panel:nth-of-type(3n){--pc:#2B5BFF}
 #v-log .eyebrow{color:#7B2FF7}#v-progress .eyebrow{color:#E8590C}#v-library .eyebrow{color:#0A9B72}#v-profile .eyebrow{color:#B0186E}
 header.top .eyebrow{color:rgba(255,255,255,.85)!important}
+/* biceps tendon rehab: its own sky-blue look */
+#v-progress #rhProg.panel,#v-profile #rhPanel.panel{--pc:#0EA5E9;background:linear-gradient(180deg,color-mix(in srgb,#0EA5E9 12%,var(--surface)),var(--surface) 160px)!important;border-color:color-mix(in srgb,#0EA5E9 40%,var(--line))!important}
+#v-progress #rhProg .eyebrow,#v-profile #rhPanel .eyebrow,#v-log .rhsec .eyebrow{color:#0369A1!important}
+#rhProg .stat{--c:#0284C7!important;background:linear-gradient(135deg,#0284C7,#0EA5E9)!important}
+.rhsec article.day .day-head{background:linear-gradient(135deg,#0369A1,#0EA5E9)!important}
+.rhsec article.day .work .eyebrow{color:#0369A1!important}
+:root[data-theme="dark"] #rhProg .eyebrow,:root[data-theme="dark"] #rhPanel .eyebrow,:root[data-theme="dark"] .rhsec .eyebrow{color:#7DD3FC!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #rhProg .eyebrow,:root:not([data-theme="light"]) #rhPanel .eyebrow,:root:not([data-theme="light"]) .rhsec .eyebrow{color:#7DD3FC!important}}
+.rhbarlab span{white-space:nowrap}
+
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #v-log .eyebrow{color:#B794FF}:root:not([data-theme="light"]) #v-progress .eyebrow{color:#FF9F68}:root:not([data-theme="light"]) #v-library .eyebrow{color:#4FE0B0}:root:not([data-theme="light"]) #v-profile .eyebrow{color:#FF7AB8}}
 :root[data-theme="dark"] #v-log .eyebrow{color:#B794FF}:root[data-theme="dark"] #v-progress .eyebrow{color:#FF9F68}:root[data-theme="dark"] #v-library .eyebrow{color:#4FE0B0}:root[data-theme="dark"] #v-profile .eyebrow{color:#FF7AB8}
 button.primary{background:var(--g-btn);box-shadow:0 4px 14px rgba(123,47,247,.35);transition:transform .12s ease,box-shadow .12s ease}
@@ -1041,6 +1062,10 @@ button.ghost{font-weight:800}
       <div><div class="eyebrow">Last 8 weeks</div><h2>Cardio minutes</h2></div>
       <div class="chart" id="cCardio"></div>
     </div>
+    <div class="panel rhprog" id="rhProg" hidden>
+      <div><div class="eyebrow">Injury plan</div><h2>Biceps tendon recovery</h2></div>
+      <div id="rhProgBody" style="display:grid;gap:12px"></div>
+    </div>
     <div class="panel" id="mcPanel">
       <div class="spread"><div><div class="eyebrow">Progress charts</div><h2>Every muscle and cardio</h2></div>
         <button class="ghost sm" id="mcAll" type="button">⬇ Save all as one image</button></div>
@@ -1332,7 +1357,7 @@ function planSets(name){{const r=rhSets(name);if(r)return r}{const ph=lgPhase(na
 function repRange(t){t=String(t||"");if(/sec|min|AMRAP/i.test(t))return null;const m=t.match(/(\d+)\s*[–-]\s*(\d+)/);if(m)return[Number(m[1]),Number(m[2])];const n=parseInt(t,10);return isNaN(n)?null:[n,n]}
 function incFor(name){const kg=unit()==="kg";const x=EXBY[name];if(LOWER_BIG.has(name)||(isCompound(name)&&["Quads","Hamstrings & glutes","Full body"].includes(x.p)&&!["body only","bands"].includes(x.eq)))return kg?5:10;if(UPPER_BIG.has(name)||isCompound(name))return kg?2.5:5;return kg?1.25:5}
 function setsOf(e){const st_=stackOf(e.exercise);return (e.setList||[]).filter(s=>!s.drop).map(s=>{const w=conv(s.w,e.unit);return{w:st_&&w>0?snapStack(e.exercise,w,0):roundTo(w,unit()==="kg"?1.25:2.5),r:Number(s.r)||0}})}
-function histFor(name,ex){return st.log.filter(e=>e.exercise===name&&e.id!==(ex&&ex.id)&&hasWork(e)&&(!ex||e.date<=ex.date)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0))}
+function histFor(name,ex){return (ex&&ex.rh||RH_NAMES.has(name)?st.log.concat(st.rh||[]):st.log).filter(e=>e.exercise===name&&e.id!==(ex&&ex.id)&&hasWork(e)&&(!ex||e.date<=ex.date)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0))}
 function lastFor(name,ex){return histFor(name,ex)[0]||null}
 function lastTarget(name){const h=st.log.filter(e=>e.exercise===name&&e.target).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));return h[0]?h[0].target:null}
 /* Pain/discomfort notes: an exercise whose recent notes mention pain is held, not pushed. */
@@ -1418,7 +1443,7 @@ function exRenameRun(){if(st.ro)return;for(const e of st.log){const n=EX_RENAME[
 function persist(id){
   if(!st.db)return Promise.resolve();
   pend[id]=(pend[id]||0)+1;
-  const job=async()=>{try{const e=st.log.find(x=>x.id===id);
+  const job=async()=>{try{const e=findE(id);
       if(!e)await st.db.collection("log").doc(id).delete();
       else{const{id:_,...b}=e;await st.db.collection("log").doc(id).set(JSON.parse(JSON.stringify(b)))}}
     catch(err){handleErr(err)}finally{pend[id]--}};
@@ -1442,7 +1467,7 @@ async function guard(fn,statusId,okMsg){
   try{await fn();if(statusId&&okMsg)setStatus(statusId,okMsg);return true}catch(e){handleErr(e);return false}
 }
 function canEdit(){if(st.ro){toast("You can view this log but not change it.",true);return false}return true}
-const findE=id=>st.log.find(x=>x.id===id);
+const findE=id=>st.log.find(x=>x.id===id)||(st.rh||[]).find(x=>x.id===id);
 
 /* ---------- LOG: day ---------- */
 // Order: heavy push/pull lifts, other compound lifts, accessory lifts, abs/core, cardio
@@ -1498,7 +1523,7 @@ function renderFocus(){const box=$("focusNote");if(!box)return;const t=today();c
 function renderDay(){
   const t=today();$("dayLabel").textContent=st.day===t?"Today · "+longD(st.day):longD(st.day)+", "+parse(st.day).getFullYear();
   try{renderFocus()}catch(err){console.error(err)}
-  try{renderRhCheck()}catch(err){console.error(err)}
+  {const b=$("rhCheck");if(b)b.hidden=true}
   $("dayInput").value=st.day;$("dayToday").hidden=st.day===t;
   const items=dayItems();const lifts=items.filter(e=>e.type!=="Cardio");
   const sets=lifts.reduce((a,e)=>a+mainSets(e).length,0);const wu=lifts.reduce((a,e)=>a+(e.warmups||[]).filter(w=>w.done).length,0);
@@ -1514,7 +1539,7 @@ function renderDay(){
      const lbl=on?(conf?`Tap again to remove ${n} exercise${n===1?"":"s"}`:`✓ Selected · tap to remove`):conf?`Tap again to swap (removes ${tagged(act).length})`:other?`Switch to this · ${sub}`:sub;
      return `<button class="fbbtn ${cls}${on?" on":""}${conf?" conf":""}" data-fill="${k}" aria-pressed="${on}"${on||canAdd?"":" disabled"}><b>${on?"✓ ":""}${title}</b><small>${lbl}</small></button>`};
    $("fillBar").innerHTML=`<span class="fbl">Fill this day <em>pick one, or none</em></span>${btn("sched","sch","From Schedule",x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already added")):"—",!!sNew)}${btn("last","wk","From last week",last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already added"):"No workout in the last 4 weeks",!!lNew)}`}
-  $("dayBox").innerHTML=items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`;
+  $("dayBox").innerHTML=rhSectionHTML()+(items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`);
   renderFinish();jumpPaint();
 }
 /* ---------- JUMP TO THE EXERCISE IN PROGRESS ---------- */
@@ -1674,7 +1699,7 @@ const EXNOTE={"Nautilus lat pulldown machine":{t:"Weight stack: 20–240 lb in 1
 const exNoteHTML=n=>{const x=EXNOTE[n];return x?`<details class="exnote"><summary>📌 ${esc(x.t)} <span class="exmore">Example</span></summary><p>${esc(x.ex)}</p></details>`:""};
 /* Weekly hard sets for this muscle (last 7 days) against the coach's 10-set growth target */
 const WK_SET_GOAL=10;
-function wkNote(e){if(e.type==="Cardio")return "";const pt=e.part||partOf(e.exercise);if(!pt||["Cardio","Full body"].includes(pt))return "";
+function wkNote(e){if(e.type==="Cardio"||e.rh)return "";const pt=e.part||partOf(e.exercise);if(!pt||["Cardio","Full body"].includes(pt))return "";
   const d0=addDays(e.date,-6);const n=st.log.filter(x=>x.date>=d0&&x.date<=e.date&&x.type!=="Cardio"&&(x.part||partOf(x.exercise))===pt).reduce((a,x)=>a+mainSets(x).length,0);
   const left=WK_SET_GOAL-n;return `<div class="wknote${left<=0?" met":""}"><span class="lbl">Weekly sets for growth</span><span>${left>0?`<b>${left} more ${esc(pt.toLowerCase())} set${left===1?"":"s"}</b> to reach ${WK_SET_GOAL} this week (${n} done)`:`<b>✓ ${esc(pt)}: ${n} sets</b> this week, target met`}</span></div>`}
 function lastBox(e,last){
@@ -1775,7 +1800,7 @@ $("dayBox").addEventListener("click",async ev=>{
   if(act==="cmansave"){const inp=btn.closest(".cman").querySelector("[data-cman]");cmanSave(e,id,inp);return}
   if(act==="cstart"){e.cst=Date.now();delete e.cend;timerStart(e.exercise,"cardio",e.cst);renderAll();persist(id);toast(`${e.exercise} started at ${hm(e.cst)}`);return}
   if(act==="cstop"){const now=Date.now();if(tm.kind==="cardio")tmReset();e.cend=now;e.ct=now;e.minutes=Math.max(1,Math.round((now-e.cst)/60000));renderAll();persist(id);toast(`${e.exercise}: ${e.minutes} min`);return}
-  if(act==="rmex"){if(st.confirm!=="ex:"+id){st.confirm="ex:"+id;renderDay();return}st.confirm=null;st.log=st.log.filter(x=>x!==e);delete st.ui[id];renderAll();persist(id);toast(`Removed ${e.exercise}`);return}
+  if(act==="rmex"){if(st.confirm!=="ex:"+id){st.confirm="ex:"+id;renderDay();return}st.confirm=null;st.log=st.log.filter(x=>x!==e);if(e.rh){st.rh=(st.rh||[]).filter(x=>x!==e);const D=st.days[e.date]||{};st.days[e.date]=Object.assign({},D,{rhSkip:[...new Set((D.rhSkip||[]).concat(e.exercise))]});persistDay(e.date)}delete st.ui[id];renderAll();persist(id);toast(`Removed ${e.exercise}`);return}
   if(act==="droptoggle"){const u=uiOf(e,coach(e));u.drop=!u.drop;const s=e.setList||[];const l=s[s.length-1];
     if(u.drop&&l)u.next={w:Number(l.w)?roundW(conv(l.w,e.unit)*0.8):0,r:l.r};else u.next=null;renderDay();return}
   if(act==="logset"){clearTimeout(wuT);const u=uiOf(e,coach(e));const row=btn.closest(".nextrow");
@@ -2091,7 +2116,7 @@ function liftStats(){
     s.e1=Math.max(...s.entries.map(e1rm));s.dates=new Set(s.entries.map(e=>e.date)).size;s.volume=s.entries.reduce((a,e)=>a+vol(e),0)}
   return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }
-function renderProgress(){
+function renderProgress(){try{renderRhProgress()}catch(err){console.error(err)}
   const lifts=liftStats();const sel=$("pEx");
   if(!lifts.length){sel.innerHTML=`<option>No lifts logged yet</option>`;sel.disabled=true;
     $("pStats").innerHTML="";$("pChart").innerHTML=`<div class="empty">Your chart appears here once you've logged a lift. Each point is the heaviest weight you used that day.</div>`;
@@ -2402,11 +2427,59 @@ const RH_CHIN=n=>/chin|underhand cable pulldown/i.test(n);
 function rhSchedule(kind,L){const k=rhStage();if(!k||kind==="C"||kind==="R")return L;const mode=schCfg().mode;const H=RH_HSR[mode]||RH_HSR.split;const hi=H.indexOf(kind);
   let out=L.filter(x=>x.name!==RH_ISO);
   if(k<3){out=out.filter(x=>!RH_CURL(x.name));if(out.some(x=>RH_CHIN(x.name))){const sub=st.log.some(e=>e.exercise==="Nautilus lat pulldown machine")?"Nautilus lat pulldown machine":"Lat pulldown";out=out.filter(x=>!RH_CHIN(x.name));if(!out.some(x=>x.name===sub))out.push({part:"Back",name:sub})}}
-  if(k===1){out.push({part:"Biceps",name:RH_ISO})}
-  else if(hi>=0){out.push({part:"Biceps",name:RH_ISO});
-    if(k===2){if(!out.some(x=>x.name===RH_HAM))out.push({part:"Biceps",name:RH_HAM})}
-    else{out=out.filter(x=>!RH_CURL(x.name)||x.name===RH_BAR);const add=hi===0?[RH_BAR]:[RH_HAM,RH_ECC];for(const n of add)if(!out.some(x=>x.name===n))out.push({part:"Biceps",name:n})}}
-  return out}
+  if(k===3&&hi===0)out=out.filter(x=>!RH_CURL(x.name));
+  return out.filter(x=>!RH_NAMES.has(x.name))}
+const RH_NAMES=new Set([RH_ISO,RH_HAM,RH_BAR,RH_ECC]);
+/* What today's rehab section holds: from the stage, the day of the week and this morning's pain */
+function rhToday(date){const k=rhStage();if(!k)return[];const r=rhPlan();const pain=(r.pain||{})[date];let x=null;try{x=schDay(date)}catch(_){}
+  const H=RH_HSR[schCfg().mode]||RH_HSR.split;const hi=x?H.indexOf(x.k):-1;const I=(sets,t)=>({name:RH_ISO,sets,t});
+  if(pain!=null&&pain>=6)return{list:[I(3,"30 sec")],why:`Pain ${pain}/10: light holds only today (3 × 30 s, easy effort). Skip anything that hurts more.`};
+  if(pain!=null&&pain>=4)return{list:[I(k===1?5:4,"45 sec")],why:`Pain ${pain}/10: holds only today to settle it. ${k>1?"The curls wait until pain is 3/10 or less.":""}`};
+  if(k===1)return{list:[I(5,"45 sec")],why:"Stage 1 Settle: 5 holds of 45 s every day."};
+  if(k===2)return hi>=0?{list:[I(3,"45 sec"),{name:RH_HAM,sets:4,t:"8–12"}],why:"Stage 2 Build: warm-up holds, then slow hammer curls."}:{list:[I(3,"45 sec")],why:"Stage 2 Build: holds only today. Slow hammer curls are on "+H.map(q=>SCH_KIND[q][1]).join(" and ")+" days."};
+  if(hi===0)return{list:[I(3,"45 sec"),{name:RH_BAR,sets:4,t:"8–12"}],why:"Stage 3 Strengthen: warm-up holds, then slow heavy barbell curls."};
+  if(hi===1)return{list:[I(3,"45 sec"),{name:RH_HAM,sets:3,t:"8–12"},{name:RH_ECC,sets:3,t:"12–15"}],why:"Stage 3 Strengthen: warm-up holds, slow hammer curls and slow-lowering curls."};
+  return{list:[],why:"Stage 3 Strengthen: rest day for the tendon. Your next tendon session is on "+H.map(q=>SCH_KIND[q][1]).join(" or ")+" day."}}
+let rhBusy=false;
+function rhEnsure(){const d=st.day;if(rhBusy||!rhPlan()||d!==today()||!canEdit()||!ready.log||!ready.settings)return;const T=rhToday(d);const want=T.list||[];
+  const have=(st.rh||[]).filter(e=>e.date===d);const skip=new Set((st.days[d]||{}).rhSkip||[]);let ch=false;
+  for(const e of have){const w=want.find(x=>x.name===e.exercise);const worked=e.done||(e.setList||[]).length;if(!worked&&(!w||w.sets!==e.setGoal||w.t!==e.target)){st.rh=st.rh.filter(x=>x!==e);persist(e.id);ch=true}}
+  want.forEach((w,i)=>{if(skip.has(w.name)||(st.rh||[]).some(e=>e.date===d&&e.exercise===w.name))return;
+    const e={id:uid(),date:d,type:"Lifting",part:"Biceps",exercise:w.name,ts:Date.now()+i,notes:"",rh:true,ord:i,target:w.t,setGoal:w.sets,unit:unit(),setList:[],warmups:[],sets:0,reps:0,weight:0};
+    st.rh=(st.rh||[]).concat(e);persist(e.id);ch=true});
+  if(ch){rhBusy=true;setTimeout(()=>{rhBusy=false},50)}}
+function rhRecovery(){const r=rhPlan();if(!r)return null;const k=rhStage();const T=today();const inStage=Math.round((parse(T)-parse(r.stageAt||r.start||T))/864e5);
+  let left=Math.max(0,RH_STAGES[k].min-inStage);for(let i=k+1;i<=3;i++)left+=RH_STAGES[i].min;
+  const ps=rhPains();const now=ps.length?ps[ps.length-1].v:null;if(now!=null&&now>=6)left+=14;else if(now!=null&&now>=4)left+=7;
+  const total=RH_STAGES[1].min+RH_STAGES[2].min+RH_STAGES[3].min;const done=Math.max(0,Math.min(total,total-left));
+  return{date:addDays(T,left),left,pct:Math.round(done/total*100),inStage,now}}
+function renderRhProgress(){const pn=$("rhProg");if(!pn)return;const r=rhPlan();const all=(st.rh||[]).concat(st.log.filter(e=>RH_NAMES.has(e.exercise)));
+  pn.hidden=!r&&!all.length;if(pn.hidden)return;const B=$("rhProgBody");
+  if(!r){B.innerHTML=`<p class="muted" style="margin:0">The plan is finished or stopped. Your tendon sessions are still listed below.</p>`}
+  const R=rhRecovery();const k=rhStage();const ps=rhPains();
+  const byEx=n=>all.filter(e=>e.exercise===n&&hasWork(e)).sort((a,b)=>a.date.localeCompare(b.date));
+  const iso=byEx(RH_ISO);const isoTop=e=>Math.max(0,...(e.setList||[]).map(x=>Number(x.r)||0));const isoW=e=>Math.max(0,...(e.setList||[]).map(x=>Number(x.w)?conv(x.w,e.unit):0));
+  const lines=[];if(iso.length){const a=iso[0],b=iso[iso.length-1];lines.push(`<li><span>Holds</span><span class="muted">${iso.length} session${iso.length===1?"":"s"}</span><b>${isoTop(a)} s${isoW(a)?" @ "+fmtW(isoW(a)):""} → ${isoTop(b)} s${isoW(b)?" @ "+fmtW(isoW(b))+" "+unit():""}</b></li>`)}
+  for(const n of [RH_HAM,RH_BAR,RH_ECC]){const L=byEx(n);if(!L.length)continue;const a=topWt(L[0])||Math.max(0,...(L[0].setList||[]).map(x=>conv(x.w,L[0].unit))),b=topWt(L[L.length-1])||Math.max(0,...(L[L.length-1].setList||[]).map(x=>conv(x.w,L[L.length-1].unit)));
+    lines.push(`<li><span>${esc(n.replace(/^Slow heavy |^Slow |^Eccentric /,m=>m==="Eccentric "?"Slow-lowering ":""))}</span><span class="muted">${L.length} session${L.length===1?"":"s"}</span><b>${fmtW(a)} → ${fmtW(b)} ${unit()}</b></li>`)}
+  const wk=isoMinus(today(),6);const sess=new Set(all.filter(e=>e.date>=wk&&hasWork(e)).map(e=>e.date)).size;
+  B.innerHTML=(r?`<div class="rhrec"><span class="eyebrow">Expected full recovery</span><b>${longD(R.date)}, ${parse(R.date).getFullYear()}</b><span class="muted">About ${Math.ceil(R.left/7)} week${Math.ceil(R.left/7)===1?"":"s"} to go${R.now!=null&&R.now>=4?`, including extra time because pain is ${R.now}/10`:""}. An estimate: it moves as your pain check-ins change.</span></div>
+    <div class="rhbar" role="img" aria-label="Plan ${R.pct}% complete"><i style="width:${R.pct}%"></i>${[1,2].map(i=>{let x=0;for(let j=1;j<=i;j++)x+=RH_STAGES[j].min;return `<em style="left:${x/(RH_STAGES[1].min+RH_STAGES[2].min+RH_STAGES[3].min)*100}%"></em>`}).join("")}</div>
+    <div class="rhbarlab"><span class="${k===1?"on":""}">1 Settle</span><span class="${k===2?"on":""}">2 Build</span><span class="${k===3?"on":""}">3 Strengthen</span></div>
+    <div class="stats"><div class="stat"><b>${k}/3</b><span>Stage · day ${R.inStage+1}</span></div><div class="stat"><b>${R.now!=null?R.now+"/10":"—"}</b><span>Latest pain</span></div><div class="stat"><b>${sess}</b><span>Tendon days, last 7</span></div></div>`:"")+
+    `<small class="mccap">Elbow-crease pain (0–10) at each morning check-in</small><div class="chart" id="rhPainChart" data-title="Biceps tendon pain"></div>
+    ${lines.length?`<ul class="mclbs rhlist">${lines.join("")}</ul>`:`<small class="muted">Your hold times and curl weights will show here once you log tendon sessions.</small>`}
+    <small class="muted">Most tendon problems like this take about 3 months of steady loading to settle fully, and some take longer. If pain isn't improving after 3–4 weeks, see a physiotherapist.</small>`;
+  const pc=$("rhPainChart");if(ps.length>1)lineChart(pc,ps.map(x=>[x.d,x.v]),{color:"#0EA5E9",fmt:v=>Math.abs(v-Math.round(v))<0.05?String(Math.round(v)):v.toFixed(1),unitLbl:"/10",label:"Pain"});else pc.innerHTML=`<div class="empty">${ps.length?"One check-in so far. The line appears after your second.":"Rate your pain each morning on the Log page to see it here."}</div>`;
+  if(!pc.nextElementSibling||!pc.nextElementSibling.classList.contains("chartdl"))pc.insertAdjacentHTML("afterend",`<button class="ghost sm chartdl" type="button" data-chartdl="rhPainChart">⬇ Save chart</button>`)}
+function rhSectionHTML(){try{rhEnsure()}catch(err){console.error(err)}const d=st.day;const items=(st.rh||[]).filter(e=>e.date===d).sort((a,b)=>(a.ord||0)-(b.ord||0));const on=!!rhPlan();
+  if(!items.length&&!(on&&d===today()))return "";const r=rhPlan();const v=r?(r.pain||{})[d]:null;const T=on?rhToday(d):null;const A=on?rhAdvice():null;const k=rhStage();
+  const done=items.filter(e=>e.done).length;
+  return `<section class="rhsec" aria-label="Biceps tendon rehab"><div class="rhhead"><div><span class="eyebrow">Separate from your workout</span><b>Biceps tendon rehab</b>${k?`<small>Stage ${k}: ${RH_STAGES[k].name}${items.length?` · ${done} of ${items.length} done`:""}</small>`:""}</div></div>
+   ${on&&d===today()&&!st.ro?`<div class="rhq"><b>Elbow-crease pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up.</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>`:""}
+   ${T&&T.why?`<div class="rhwhy">${esc(T.why)}${v==null&&d===today()?" Rate your pain and this updates.":""}</div>`:""}
+   ${A&&v!=null&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-rhgo="${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}
+   ${items.map(card).join("")}<small class="muted">These don't count toward your workout time, calories or weekly sets.</small></section>`}
 function rhPains(){const r=rhPlan();const P=(r&&r.pain)||{};return Object.keys(P).sort().map(d=>({d,v:Number(P[d])}))}
 function rhAdvice(){const r=rhPlan();if(!r)return null;const k=rhStage();const ps=rhPains();const last=ps.slice(-3);const now=ps[ps.length-1];
   const days=Math.round((parse(today())-parse(r.stageAt||r.start||today()))/864e5);
@@ -2421,7 +2494,7 @@ function rhSeed(){try{if(localStorage.getItem("tlog-rh-seed")==="1")return}catch
   const P=Object.assign({},plan(),(st.settings.plan||{}));if(!P.rehab){P.rehab={on:true,id:"distal-biceps",start:today(),stage:1,stageAt:today(),pain:{}};st.settings.plan=P;saveSettings().catch(()=>{})}
   try{localStorage.setItem("tlog-rh-seed","1")}catch(_){}}
 function rhNote(e){const k=rhStage();if(!k||e.type==="Cardio")return "";
-  if(rhList().includes(e.exercise))return `<div class="rhnote"><span class="lbl">Biceps tendon plan · stage ${k} ${RH_STAGES[k].name}</span><span>${e.exercise===RH_ISO?"Hold at a right angle, about 7/10 effort. If palm-up hurts more than 3/10, hold with your thumb up instead.":e.exercise===RH_HAM?"Keep your thumbs up the whole way; don't twist. 3 s up, 3 s down.":"3 s up, 3 s down, no swinging. Turn the palm up before you lift, not during."} Pain should stay at 3/10 or less and settle by tomorrow.</span></div>`;
+  if(e.rh||rhList().includes(e.exercise))return `<div class="rhnote"><span class="lbl">Biceps tendon plan · stage ${k} ${RH_STAGES[k].name}</span><span>${e.exercise===RH_ISO?"Hold at a right angle, about 7/10 effort. If palm-up hurts more than 3/10, hold with your thumb up instead.":e.exercise===RH_HAM?"Keep your thumbs up the whole way; don't twist. 3 s up, 3 s down.":"3 s up, 3 s down, no swinging. Turn the palm up before you lift, not during."} Pain should stay at 3/10 or less and settle by tomorrow.</span></div>`;
   if(k<3&&(RH_CURL(e.exercise)||RH_CHIN(e.exercise)))return `<div class="rhnote warn"><span class="lbl">Biceps tendon plan</span><span>${RH_CHIN(e.exercise)?"Chin-ups":"Curls"} are paused until stage 3. ${k===1?"Do the biceps isometric hold instead.":"Use the slow hammer curl instead."}</span></div>`;
   return ""}
 function renderRhCheck(){const box=$("rhCheck");if(!box)return;const r=rhPlan();if(!r||st.day!==today()||st.ro){box.hidden=true;return}
@@ -2432,7 +2505,7 @@ function renderRhPanel(){const pn=$("rhPanel");if(!pn)return;const r=rhPlan();co
   if(!r){$("rhBody").innerHTML=`<p class="muted" style="margin:0">The plan is finished or paused.</p><div class="row"><button class="primary" type="button" data-rhstart="1">Restart the plan</button></div>`;return}
   const k=rhStage();const A=rhAdvice();const ps=rhPains().slice(-14);const mode=schCfg().mode;const H=(RH_HSR[mode]||RH_HSR.split).map(x=>SCH_KIND[x][1]);
   $("rhBody").innerHTML=`<ol class="rhsteps">${[1,2,3].map(i=>`<li class="${i<k?"done":i===k?"on":""}"><b>Stage ${i}: ${RH_STAGES[i].name}</b> <span class="muted">${RH_STAGES[i].weeks}</span><br><span>${RH_STAGES[i].goal}</span></li>`).join("")}</ol>
-   <p style="margin:0"><b>This week:</b> ${k===1?`${RH_ISO} (5 × 45 s) on every lifting day.`:k===2?`${RH_ISO} (3 × 45 s, warm-up) and ${RH_HAM} on ${H.join(" and ")}.`:`${RH_BAR} on ${H[0]}; ${RH_HAM} and ${RH_ECC} on ${H[1]}, each after a 3 × 45 s hold.`} ${k<3?"Curls and chin-ups are swapped out for now.":""}</p>
+   <p style="margin:0"><b>This week:</b> ${k===1?`${RH_ISO} (5 × 45 s) every day.`:k===2?`${RH_ISO} (3 × 45 s) daily, plus ${RH_HAM} on ${H.join(" and ")} days.`:`${RH_BAR} on ${H[0]} day; ${RH_HAM} and ${RH_ECC} on ${H[1]} day, each after 3 × 45 s holds.`} They appear in the blue <b>Biceps tendon rehab</b> section on the Log page each day, adjusted to your morning pain. ${k<3?"Curls and chin-ups are swapped out of your workouts for now.":""}</p>
    ${A?`<div class="rhadv ${A.kind}">${esc(A.t)}</div>`:""}
    ${ps.length?`<div class="rhpain" aria-label="Pain check-ins">${ps.map(x=>`<span title="${short(x.d)}: ${x.v}/10"><i style="height:${Math.max(4,x.v*10)}%;background:${x.v<=3?"var(--good)":x.v<=5?"var(--warn)":"#DC2626"}"></i><small>${x.v}</small></span>`).join("")}</div><small class="muted">Last ${ps.length} pain check-ins (from the Log page)</small>`:`<small class="muted">Rate your elbow pain on the Log page each morning to track it here.</small>`}
    <div class="row">${k<3?`<button class="primary" type="button" data-rhgo="${k+1}">Move to stage ${k+1}</button>`:`<button class="primary" type="button" data-rhend="1">Finish the plan</button>`}${k>1?`<button class="ghost" type="button" data-rhgo="${k-1}">Back to stage ${k-1}</button>`:""}${k<3?`<button class="ghost" type="button" data-rhend="1">Stop the plan</button>`:""}</div>
@@ -2970,7 +3043,7 @@ $("xPdf").onclick=async()=>{$("xPdf").disabled=true;try{await makePDF()}finally{
 $("xCsv").onclick=async()=>{$("xCsv").disabled=true;try{await makeCSV()}finally{$("xCsv").disabled=false}};
 /* ---------- BACKUP and RESTORE ---------- */
 async function makeBackup(){
-  const data={app:"chris-training-log",version:1,exported:new Date().toISOString(),log:st.log,days:st.days,settings:st.settings,profile:st.profile||null,food:st.food,foods:st.foods,body:st.body};
+  const data={app:"chris-training-log",version:1,exported:new Date().toISOString(),log:st.log.concat(st.rh||[]),days:st.days,settings:st.settings,profile:st.profile||null,food:st.food,foods:st.foods,body:st.body};
   const ok=await saveFile(`training-log-backup-${today()}.json`,JSON.stringify(data));
   if(ok){try{localStorage.setItem("tlog-last-backup",today())}catch(_){}bkCheck()}return ok;
 }
@@ -3994,8 +4067,9 @@ async function connect(){
   try{const user=await window.claude.use("user");if(user&&typeof user.can==="function"){const c=await user.can("data.write");if(c===false){st.ro=true;showBanner("You can view this log but not change it.")}}}catch(_){}
   db.collection("log").onSnapshot(s=>{
     const server=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}));
-    const local=st.log.filter(e=>pend[e.id]>0);const keep=new Set(local.map(e=>e.id));
-    st.log=server.filter(e=>!(pend[e.id]>0)).concat(local).filter((e,i,a)=>!keep.has(e.id)||a.indexOf(e)===a.findIndex(x=>x.id===e.id));
+    const local=st.log.concat(st.rh||[]).filter(e=>pend[e.id]>0);const keep=new Set(local.map(e=>e.id));
+    const all=server.filter(e=>!(pend[e.id]>0)).concat(local).filter((e,i,a)=>!keep.has(e.id)||a.indexOf(e)===a.findIndex(x=>x.id===e.id));
+    st.log=all.filter(e=>!e.rh);st.rh=all.filter(e=>e.rh);
     ready.log=true;exRenameRun();scheduleRender();jumpOnOpen()},()=>showBanner("Lost connection to your saved workouts. Reload to try again."));
   try{const user=await window.claude.use("user");const id=user&&typeof user.id==="function"?await user.id():null;if(id){st.uid=id;
     db.doc("data/users/"+id+"/profile").onSnapshot(s=>{if(s.exists)st.profile=JSON.parse(JSON.stringify(s.data()));st.pfLoaded=true;if(st.bodyLoaded)syncProfileWeight();renderProfile();scheduleRender()},()=>{});
