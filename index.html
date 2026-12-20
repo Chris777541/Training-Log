@@ -303,6 +303,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .rhnote{display:grid;gap:1px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:.84rem}.rhnote .lbl{color:#0284C7}.rhnote.warn .lbl{color:#DC2626}
 .focusnote{display:grid;gap:8px;padding:14px 16px;border-radius:16px;border:2px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
 .focusnote .fnhead{display:grid;gap:2px}.focusnote .fnhead b{font-family:var(--display);font-size:1.15rem;line-height:1.25}
+.wwarn{display:grid;gap:6px;margin-top:8px;padding:10px 12px;border-radius:12px;border:2px solid #F59E0B;background:color-mix(in srgb,#F59E0B 14%,var(--surface));font-size:.88rem;line-height:1.4}.wwarn .row{display:flex;flex-wrap:wrap;gap:8px}
 .focusnote .fnin{color:var(--good);font-weight:700}
 .focusnote ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}.focusnote li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:.88rem}.focusnote li span:last-child{color:var(--muted)}
 .jumpwrap{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:stretch;gap:8px;width:max-content;max-width:min(88vw,420px);pointer-events:none}
@@ -1358,6 +1359,11 @@ function lgPhase(name,date){const L=lgGoalFor(name);if(!L)return null;date=date|
 function defTarget(name){{const ph=lgPhase(name);if(ph)return LG_RX[ph][0]}if(TDN[name])return TDN[name].t;if(TIMED.has(name))return "45 sec";return tierRx(exTier(name))[0]}
 function planSets(name){{const r=rhSets(name);if(r)return r}{const ph=lgPhase(name);if(ph)return LG_RX[ph][1]}if(TDN[name])return TDN[name].s;if(TIMED.has(name))return 3;const s=tierRx(exTier(name))[1];return DEADLIKE.has(name)?Math.min(s,3):s}
 function repRange(t){t=String(t||"");if(/sec|min|AMRAP/i.test(t))return null;const m=t.match(/(\d+)\s*[–-]\s*(\d+)/);if(m)return[Number(m[1]),Number(m[2])];const n=parseInt(t,10);return isNaN(n)?null:[n,n]}
+/* Big-jump check: compare a new weight with what this exercise usually uses */
+function wRef(e){const m=mainSets(e).filter(x=>Number(x.w)>0);if(m.length)return{w:conv(m[m.length-1].w,e.unit),src:"your last set"};
+  const lp=lastFor(e.exercise,e);if(lp){const ws=mainSets(lp).map(x=>conv(x.w,lp.unit)).filter(x=>x>0);if(ws.length)return{w:Math.max(...ws),src:`last time (${short(lp.date)})`}}return null}
+function wJump(e,w){w=Number(w);if(!(w>0))return null;const R=wRef(e);if(!R||!(R.w>0))return null;const d=Math.abs(w-R.w);const kg=unit()==="kg";
+  const lim=Math.max(R.w*0.4,(incFor(e.exercise)||(kg?2.5:5))*4,kg?7:15);return d>=lim?R:null}
 function incFor(name){const kg=unit()==="kg";const x=EXBY[name];if(LOWER_BIG.has(name)||(isCompound(name)&&["Quads","Hamstrings & glutes","Full body"].includes(x.p)&&!["body only","bands"].includes(x.eq)))return kg?5:10;if(UPPER_BIG.has(name)||isCompound(name))return kg?2.5:5;return kg?1.25:5}
 function setsOf(e){const st_=stackOf(e.exercise);return (e.setList||[]).filter(s=>!s.drop).map(s=>{const w=conv(s.w,e.unit);return{w:st_&&w>0?snapStack(e.exercise,w,0):roundTo(w,unit()==="kg"?1.25:2.5),r:Number(s.r)||0}})}
 function histFor(name,ex){return (ex&&ex.rh||RH_NAMES.has(name)?st.log.concat(st.rh||[]):st.log).filter(e=>e.exercise===name&&e.id!==(ex&&ex.id)&&hasWork(e)&&(!ex||e.date<=ex.date)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0))}
@@ -1769,7 +1775,7 @@ function card(e){
       return `<div class="setrow editing${s.drop?" drop":""}" data-k="${k}"><span class="sn${s.drop?" d":""}" title="${s.drop?"Drop set":"Set "+main}">${lab}</span>${wField('data-s="w"',Number(s.w)||!timed?r2(conv(s.w,e.unit)):"",`${nm} weight`,e.exercise)}<select data-s="r" aria-label="${cap(nm)} ${timed?"seconds":"reps"}">${opts(timed?SECS:REPS,s.r)}</select><button class="icon danger" data-act="rmset" aria-label="Remove ${nm}">${st.confirm==="set:"+e.id+":"+k?"?":"×"}</button>
         <div class="editbar"><span class="muted">Editing ${esc(nm)}</span><button class="primary" data-act="doneedit">Done</button></div></div>`}).join("");
     const nx=ui.next;const drop=!!ui.drop&&sets.length>0&&!timed;const nextNo=mainSets(e).length+1;
-    const nextRow=`<div class="nextrow${drop?" isdrop":""}"><span class="snx">${drop?"↳":nextNo}</span><label>${drop?"Drop weight":timed?"Weight · optional":"Weight"} (${unit()})${wField('data-nx="w"',nx.w,drop?"drop set weight":timed?"hold weight, optional":"next set weight",e.exercise)}</label><label>${timed?"Seconds":"Reps"}<select data-nx="r">${opts(timed?SECS:REPS,nx.r)}</select></label><button class="primary" data-act="logset">${drop?"Log drop":"Log set "+nextNo+(nextNo<=goalN?" of "+goalN:"")}</button></div>
+    const nextRow=`<div class="nextrow${drop?" isdrop":""}"><span class="snx">${drop?"↳":nextNo}</span><label>${drop?"Drop weight":timed?"Weight · optional":"Weight"} (${unit()})${wField('data-nx="w"',nx.w,drop?"drop set weight":timed?"hold weight, optional":"next set weight",e.exercise)}</label><label>${timed?"Seconds":"Reps"}<select data-nx="r">${opts(timed?SECS:REPS,nx.r)}</select></label><button class="primary" data-act="logset">${drop?"Log drop":"Log set "+nextNo+(nextNo<=goalN?" of "+goalN:"")}</button></div>${st.wWarn&&st.wWarn.id===e.id&&!drop?`<div class="wwarn" role="alert"><b>${fmtW(st.wWarn.w)} ${unit()}? That's a big ${st.wWarn.w>st.wWarn.ref?"jump up":"drop"}.</b><span>You used ${fmtW(st.wWarn.ref)} ${unit()} ${esc(st.wWarn.src)}. Check for a typo before logging.</span><div class="row"><button class="primary sm" type="button" data-act="wwok">Yes, log ${fmtW(st.wWarn.w)} ${unit()}</button><button class="ghost sm" type="button" data-act="wwfix">Change it</button></div></div>`:""}
       ${!timed&&sets.length?`<div class="droprow"><button class="chip${drop?" on":""}" data-act="droptoggle" aria-pressed="${drop}">${drop?"✓ Drop set on":"+ Drop set"}</button><span class="muted">${drop?"Lift straight after the last set with about 20% less weight. Tap again to go back to normal sets.":"Right after a set, cut the weight about 20% and keep going."}</span></div>`:""}`;
     body=`${tgt}${cb}${wuHTML}<div class="work"><div class="eyebrow">Working sets · ${main} of ${goalN} logged${sets.length>main?` + ${sets.length-main} drop`:""}</div>${sets.length?`<div class="sethead"><span>Set</span><span>Weight</span><span>${timed?"Seconds":"Reps"}</span><span></span></div>${rows}`:""}${main>=goalN?`<div class="wunote"><b>Sets done</b> All ${goalN} working sets logged. Tick Complete, or log an extra set if you have more in you.</div>`:""}${nextRow}</div>`;
   }
@@ -1814,10 +1820,15 @@ $("dayBox").addEventListener("click",async ev=>{
     if(isTimed(e)&&(isNaN(Number(w))||Number(w)<0)){toast("Enter a weight, or leave it blank for no weight.",true);return}
     if(!isTimed(e)&&(w===""||isNaN(Number(w))||Number(w)<0)){toast("Enter a weight first (0 for body weight).",true);return}
     const drop=!!u.drop&&(e.setList||[]).length>0;
+    if(!drop){const J=wJump(e,w);const okd=st.wWarn&&st.wWarn.id===id&&st.wWarn.ok&&Number(st.wWarn.w)===Number(w);
+      if(J&&!okd){u.next={w:Number(w),r};st.wWarn={id,w:Number(w),ref:J.w,src:J.src};renderDay();return}}
+    st.wWarn=null;
     normalizeUnit(e);const set={w:Number(w),r,t:Date.now()};if(drop)set.drop=true;e.setList=(e.setList||[]).concat([set]);finalize(e);
     u.next=null;u.wuOpen=false;u.edit=null;u.wuEdit=null;st.confirm=null;
     if(drop){u.next={w:Number(w)?roundW(Number(w)*0.8):0,r}}
     renderAll();persist(id);const rr=restRec(e);timerStart(drop?`${e.exercise} drop set`:`${e.exercise} set ${mainSets(e).length}`,"",0,rr);toast((drop?`${e.exercise}: drop set logged`:`${e.exercise}: set ${mainSets(e).length} logged`)+(rr?` · rest ${restFmt(rr.s)}`:""));return}
+  if(act==="wwok"){if(st.wWarn&&st.wWarn.id===id){st.wWarn.ok=true;const lb=cardEl.querySelector('[data-act="logset"]');if(lb)lb.click()}return}
+  if(act==="wwfix"){st.wWarn=null;renderDay();const c=document.querySelector(`#dayBox [data-id="${CSS.escape(id)}"] input[data-nx="w"]`);if(c){c.focus();c.select&&c.select()}return}
   if(act==="rmset"){const k=Number(btn.closest(".setrow").dataset.k);const key="set:"+id+":"+k;if(st.confirm!==key){st.confirm=key;renderDay();return}
     st.confirm=null;normalizeUnit(e);e.setList.splice(k,1);if(e.setList[k]&&e.setList[k].drop&&(k===0||!e.setList[k-1]))delete e.setList[k].drop;finalize(e);if(ui){ui.next=null;ui.edit=null;if(!e.setList.length)ui.drop=false}renderAll();persist(id);return}
   if(act==="addwu"){materialize(e);const l=e.warmups[e.warmups.length-1];const bar=unit()==="kg"?20:45;const Wk=workW(e,uiOf(e,coach(e)));let nw=l?l.w:bar;if(l&&Wk&&Wk>l.w){const mid=l.w+(Wk-l.w)/2;const s2=stackOf(e.exercise)?snapStack(e.exercise,mid,0):roundW(mid);if(s2>l.w&&s2<Wk)nw=s2}e.warmups.push({w:nw,r:l?Math.max(1,l.r-2):5,done:false});uiOf(e).wuOpen=true;renderDay();persist(id);return}
