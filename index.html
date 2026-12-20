@@ -285,6 +285,9 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .rhsec .rhhead b{display:block;font-family:var(--display);font-size:1.25rem;color:#0369A1}.rhsec .rhhead small{color:var(--muted)}
 :root[data-theme="dark"] .rhsec .rhhead b{color:#7DD3FC}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rhsec .rhhead b{color:#7DD3FC}}
 .rhsec article.day{border-color:color-mix(in srgb,#0EA5E9 55%,var(--line));box-shadow:none}.rhsec article.day .pill{background:#0EA5E9;color:#fff}
+.rhguide{border-radius:12px;background:var(--surface);border:1px solid color-mix(in srgb,#0EA5E9 40%,var(--line));padding:10px 12px;font-size:.86rem;line-height:1.45}
+.rhguide summary{cursor:pointer;display:grid;gap:2px}.rhguide summary b{color:#0369A1}.rhguide ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px}
+.milow.rhtag{background:#E0F2FE;color:#0369A1}
 .rhwhy{font-size:.88rem;line-height:1.45;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#0EA5E9 14%,var(--surface))}
 .rhprog{border-top:6px solid #0EA5E9;background:color-mix(in srgb,#0EA5E9 6%,var(--surface))}.rhprog h2{color:#0369A1}
 :root[data-theme="dark"] .rhprog h2{color:#7DD3FC}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rhprog h2{color:#7DD3FC}}
@@ -1372,7 +1375,10 @@ function painNotes(days){const from=addDays(today(),-(days||21));const out=[];
   return out.sort((a,b)=>b.date.localeCompare(a.date))}
 function painFor(e){if(!e||e.type==="Cardio")return null;const pn=painNotes(14);const part=e.part||partOf(e.exercise);
   return pn.find(n=>n.ex===e.exercise&&n.date<st.day)||pn.find(n=>!n.ex&&n.area&&n.parts.includes(part)&&n.date<st.day&&n.date>=addDays(st.day,-7))||null}
-function coach(e){const c0=coachBase(e);const pn=painFor(e);if(!c0||!pn)return c0;
+function coach(e){const c0=coachBase(e);const pn=painFor(e);const rk=rhStage();
+  if(c0&&!pn&&!e.rh&&rk&&rk<3&&RH_PULL(e)){const W=c0.w;const lp=lastFor(e.exercise,e);const lw=lp?Math.max(0,...mainSets(lp).map(x=>conv(x.w,lp.unit))):0;const hold=c0.up&&lw?lw:W;
+    return Object.assign({},c0,{w:hold,up:false,msg:`Biceps tendon plan, stage ${rk}: keep this at ${fmtW(hold)} ${unit()} and stop 2–3 reps short of failure. No drop sets. Weights on pulling and biceps lifts go up again in stage 3.`})}
+  if(!c0||!pn)return c0;
   const W=c0.w;const hold=c0.up&&c0.w?(stackOf(e.exercise)?snapStack(e.exercise,c0.w,-1):Math.max(0,c0.w-incFor(e.exercise))):W;
   return Object.assign({},c0,{w:hold,up:false,pain:true,msg:`You noted “${pn.text.slice(0,70)}” on ${short(pn.date)}. Don't add weight this time: keep it at ${fmtW(hold)} ${unit()} or lighter. If it hurts during the set, drop the weight 20–30% or swap to a pain-free variation. Pain up to about 3–5 out of 10 that settles by the next morning is usually OK; sharper pain, swelling, or pain that's worse each week means stop and see a physiotherapist or doctor.`})}
 function coachBase(e){
@@ -1506,19 +1512,20 @@ function groupedCards(items){
 /* ---------- BEFORE THE WORKOUT: which muscles to train, by rest and progress ---------- */
 function focusPicks(){const T=today();const since=isoMinus(T,90),wk=isoMinus(T,7);let G={};try{for(const g of muscleGains(42))G[g.part]=g.pct}catch(_){}
   const rows=[];for(const[p] of PARTS){if(p==="Cardio"||p==="Full body")continue;
+    if(p==="Biceps"&&rhStage()&&rhStage()<3)continue;
     const L=st.log.filter(e=>e.type!=="Cardio"&&e.date<T&&e.date>=since&&(e.part||partOf(e.exercise))===p&&mainSets(e).length);if(!L.length)continue;
     const last=L.reduce((a,e)=>e.date>a?e.date:a,"");const days=Math.round((parse(T)-parse(last))/864e5);
     const sets=L.filter(e=>e.date>=wk).reduce((a,e)=>a+mainSets(e).length,0);const pct=G[p];
-    let sc=Math.min(days,14)+(sets<WK_SET_GOAL?(WK_SET_GOAL-sets)*0.25:0)+(pct!=null&&pct<1?1.5:0);if(days<2)sc-=20;
-    rows.push({p,days,sets,pct,sc})}
+    const WG=wkGoal(p);let sc=Math.min(days,14)+(sets<WG?(WG-sets)*0.25:0)+(pct!=null&&pct<1?1.5:0);if(days<2)sc-=20;
+    rows.push({p,days,sets,pct,sc,G:WG})}
   return rows.sort((a,b)=>b.sc-a.sc)}
 function renderFocus(){const box=$("focusNote");if(!box)return;const t=today();const D=st.days[t];
   const started=st.log.some(e=>e.date===t&&e.type!=="Cardio"&&mainSets(e).length);
   if(st.day!==t||(D&&D.closed)||started||st.ro){box.hidden=true;return}
   const R=focusPicks();if(!R.length){box.hidden=true;return}const ready=R.filter(r=>r.days>=2);const pick=(ready.length?ready:R).slice(0,3);
-  const why=r=>[`${r.days} day${r.days===1?"":"s"} since last`,r.sets<WK_SET_GOAL?`${r.sets} of ${WK_SET_GOAL} weekly sets`:"",r.pct!=null&&r.pct<1?(r.pct<-0.5?"strength dipping":"strength flat"):""].filter(Boolean).join(" · ");
+  const why=r=>[`${r.days} day${r.days===1?"":"s"} since last`,r.sets<r.G?`${r.sets} of ${r.G} weekly sets`:"",r.pct!=null&&r.pct<1?(r.pct<-0.5?"strength dipping":"strength flat"):""].filter(Boolean).join(" · ");
   const rest=R.filter(r=>r.days<2).map(r=>r.p.toLowerCase());
-  box.innerHTML=`<div class="fnhead"><span class="eyebrow">Before you start</span><b>Focus today: ${pick.map(r=>esc(r.p)).join(", ")}</b></div><ul>${pick.map(r=>`<li>${dotHTML(r.p)}<b>${esc(r.p)}</b><span>${why(r)}</span></li>`).join("")}</ul>${rest.length?`<small class="muted">Resting: ${esc(rest.join(", "))} (trained in the last day).</small>`:""}`;
+  box.innerHTML=`<div class="fnhead"><span class="eyebrow">Before you start</span><b>Focus today: ${pick.map(r=>esc(r.p)).join(", ")}</b></div><ul>${pick.map(r=>`<li>${dotHTML(r.p)}<b>${esc(r.p)}</b><span>${why(r)}</span></li>`).join("")}</ul>${rest.length?`<small class="muted">Resting: ${esc(rest.join(", "))} (trained in the last day).</small>`:""}${rhStage()&&rhStage()<3?`<small class="muted">Biceps are left out: the blue rehab section covers them for now. Keep pulls 2–3 reps short of failure.</small>`:""}`;
   box.hidden=false}
 function renderDay(){
   const t=today();$("dayLabel").textContent=st.day===t?"Today · "+longD(st.day):longD(st.day)+", "+parse(st.day).getFullYear();
@@ -1701,7 +1708,8 @@ const exNoteHTML=n=>{const x=EXNOTE[n];return x?`<details class="exnote"><summar
 const WK_SET_GOAL=10;
 function wkNote(e){if(e.type==="Cardio"||e.rh)return "";const pt=e.part||partOf(e.exercise);if(!pt||["Cardio","Full body"].includes(pt))return "";
   const d0=addDays(e.date,-6);const n=st.log.filter(x=>x.date>=d0&&x.date<=e.date&&x.type!=="Cardio"&&(x.part||partOf(x.exercise))===pt).reduce((a,x)=>a+mainSets(x).length,0);
-  const left=WK_SET_GOAL-n;return `<div class="wknote${left<=0?" met":""}"><span class="lbl">Weekly sets for growth</span><span>${left>0?`<b>${left} more ${esc(pt.toLowerCase())} set${left===1?"":"s"}</b> to reach ${WK_SET_GOAL} this week (${n} done)`:`<b>✓ ${esc(pt)}: ${n} sets</b> this week, target met`}</span></div>`}
+  const G=wkGoal(pt);if(G===0)return `<div class="wknote"><span class="lbl">Weekly sets · biceps tendon plan</span><span>No direct biceps sets this stage; your tendon holds are the biceps work.${n?` (${n} logged this week)`:""}</span></div>`;
+  const left=G-n;return `<div class="wknote${left<=0?" met":""}"><span class="lbl">Weekly sets for growth${G!==WK_SET_GOAL?" · tendon plan":""}</span><span>${left>0?`<b>${left} more ${esc(pt.toLowerCase())} set${left===1?"":"s"}</b> to reach ${G} this week (${n} done)`:`<b>✓ ${esc(pt)}: ${n} sets</b> this week${G!==WK_SET_GOAL?", plan limit reached: no more hard biceps sets this week":", target met"}`}</span></div>`}
 function lastBox(e,last){
   if(!last)return `<div class="lastbox"><span class="lbl">Last time</span><span>No previous record. This is your first time logging it.</span>${wkNote(e)}${rhNote(e)}</div>`;
   const when=longD(last.date);let main;
@@ -2418,6 +2426,13 @@ const RH_STAGES=[null,
   {name:"Build",weeks:"about 4 weeks",goal:"Slow, heavy hammer curls (3 s up, 3 s down) twice a week. Holds become a warm-up.",min:28},
   {name:"Strengthen",weeks:"about 6 weeks",goal:"Slow heavy barbell curls and slow-lowering curls rebuild full strength. Regular curls and chin-ups come back.",min:42}];
 const RH_HSR={split:["BB","SH"],combo:["BB","SL"],ul4:["UA","UB"],ul3:["UA","UB"],bp5:["BK","AR"],bp6:["PLA","PLB"]};
+const RH_PULL=e=>{const n=e.exercise||"";const pt=e.part||partOf(n);return pt==="Biceps"&&!RH_NAMES.has(n)||(pt==="Back"&&/row|pulldown|pull-?up|chin|pullover/i.test(n))};
+/* weekly hard-set target per muscle; the biceps target drops while the tendon recovers */
+function wkGoal(pt){if(pt!=="Biceps")return WK_SET_GOAL;const k=rhStage();return k===1?0:k===2?4:k===3?8:WK_SET_GOAL}
+const RH_GUIDE={1:{t:"No direct biceps work outside these holds.",b:["Back and pulling days carry on, but stop 2–3 reps short of failure and skip drop sets.","Use overhand or thumbs-up grips on pulls; avoid palms-up grips.","Keep weights on rows and pulldowns where they are for now."]},
+  2:{t:"Biceps work is only the slow hammer curls here, twice a week (about 4 hard sets a week).",b:["Pulls: still 2–3 reps short of failure, no drop sets, weights held steady.","Your holds are a warm-up now; they don't need to be hard."]},
+  3:{t:"Regular biceps training comes back, gently: about 8 hard sets a week.",b:["Start regular curls once a week, 1–2 reps short of failure. After 2 weeks with pain at 3/10 or less, a second biceps day is fine.","Raise curl and pulling weights by no more than about 10% a week.","Pulls can be trained normally again."]}};
+function rhGuideHTML(k){const G=RH_GUIDE[k];if(!G)return "";return `<details class="rhguide"><summary><b>Your biceps during this stage</b> <span>${esc(G.t)}</span></summary><ul>${G.b.map(x=>`<li>${esc(x)}</li>`).join("")}<li>Twice a week of hard biceps work on top of the tendon plan is too much right now; the plan already loads the tendon most days.</li></ul></details>`}
 function rhPlan(){const P=st.settings&&st.settings.plan;const r=P&&P.rehab;return r&&r.on?r:null}
 function rhStage(){const r=rhPlan();return r?Math.max(1,Math.min(3,Number(r.stage)||1)):0}
 function rhList(){const k=rhStage();return k===1?[RH_ISO]:k===2?[RH_ISO,RH_HAM]:k===3?[RH_ISO,RH_HAM,RH_BAR,RH_ECC]:[]}
@@ -2477,6 +2492,7 @@ function rhSectionHTML(){try{rhEnsure()}catch(err){console.error(err)}const d=st
   const done=items.filter(e=>e.done).length;
   return `<section class="rhsec" aria-label="Biceps tendon rehab"><div class="rhhead"><div><span class="eyebrow">Separate from your workout</span><b>Biceps tendon rehab</b>${k?`<small>Stage ${k}: ${RH_STAGES[k].name}${items.length?` · ${done} of ${items.length} done`:""}</small>`:""}</div></div>
    ${on&&d===today()&&!st.ro?`<div class="rhq"><b>Elbow-crease pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up.</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>`:""}
+   ${on?rhGuideHTML(k):""}
    ${T&&T.why?`<div class="rhwhy">${esc(T.why)}${v==null&&d===today()?" Rate your pain and this updates.":""}</div>`:""}
    ${A&&v!=null&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-rhgo="${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}
    ${items.map(card).join("")}<small class="muted">These don't count toward your workout time, calories or weekly sets.</small></section>`}
@@ -2506,6 +2522,7 @@ function renderRhPanel(){const pn=$("rhPanel");if(!pn)return;const r=rhPlan();co
   const k=rhStage();const A=rhAdvice();const ps=rhPains().slice(-14);const mode=schCfg().mode;const H=(RH_HSR[mode]||RH_HSR.split).map(x=>SCH_KIND[x][1]);
   $("rhBody").innerHTML=`<ol class="rhsteps">${[1,2,3].map(i=>`<li class="${i<k?"done":i===k?"on":""}"><b>Stage ${i}: ${RH_STAGES[i].name}</b> <span class="muted">${RH_STAGES[i].weeks}</span><br><span>${RH_STAGES[i].goal}</span></li>`).join("")}</ol>
    <p style="margin:0"><b>This week:</b> ${k===1?`${RH_ISO} (5 × 45 s) every day.`:k===2?`${RH_ISO} (3 × 45 s) daily, plus ${RH_HAM} on ${H.join(" and ")} days.`:`${RH_BAR} on ${H[0]} day; ${RH_HAM} and ${RH_ECC} on ${H[1]} day, each after 3 × 45 s holds.`} They appear in the blue <b>Biceps tendon rehab</b> section on the Log page each day, adjusted to your morning pain. ${k<3?"Curls and chin-ups are swapped out of your workouts for now.":""}</p>
+   ${rhGuideHTML(k)}
    ${A?`<div class="rhadv ${A.kind}">${esc(A.t)}</div>`:""}
    ${ps.length?`<div class="rhpain" aria-label="Pain check-ins">${ps.map(x=>`<span title="${short(x.d)}: ${x.v}/10"><i style="height:${Math.max(4,x.v*10)}%;background:${x.v<=3?"var(--good)":x.v<=5?"var(--warn)":"#DC2626"}"></i><small>${x.v}</small></span>`).join("")}</div><small class="muted">Last ${ps.length} pain check-ins (from the Log page)</small>`:`<small class="muted">Rate your elbow pain on the Log page each morning to track it here.</small>`}
    <div class="row">${k<3?`<button class="primary" type="button" data-rhgo="${k+1}">Move to stage ${k+1}</button>`:`<button class="primary" type="button" data-rhend="1">Finish the plan</button>`}${k>1?`<button class="ghost" type="button" data-rhgo="${k-1}">Back to stage ${k-1}</button>`:""}${k<3?`<button class="ghost" type="button" data-rhend="1">Stop the plan</button>`:""}</div>
@@ -2725,7 +2742,7 @@ function renderMuscleCharts(){const pm=$("mcMuscles");if(!pm)return;const r=st.m
   for(const b of document.querySelectorAll("[data-mcr]"))b.setAttribute("aria-pressed",String(Number(b.dataset.mcr)===r));
   const W=mcWeeks();const labs=W.map(w=>short(w));const thin=labs.map((l,i)=>W.length>14&&i%Math.ceil(W.length/8)?"":l);
   const parts=PARTS.filter(p=>p[0]!=="Cardio").map(([p,c])=>({p,c,S:muscleSeries(p,W),L:muscleLbs(p,W)})).filter(x=>x.S.n||x.S.sets.some(v=>v));
-  pm.innerHTML=parts.length?parts.map((x,i)=>{const P=x.S.pts;const chg=P.length?P[P.length-1][1]:null;const L=x.L,M=L[0];const lbSub=M?` · ${esc(M.name)} ${lbFmt(M.d)}`:"";
+  pm.innerHTML=parts.length?parts.map((x,i)=>{const P=x.S.pts;const chg=P.length?P[P.length-1][1]:null;const L=x.L,M=L[0];const lbSub=(M?` · ${esc(M.name)} ${lbFmt(M.d)}`:"")+(x.p==="Biceps"&&rhStage()?` · <b style="color:#0369A1">tendon rehab: weights held on purpose, dips are expected</b>`:"");
     const x3=M?{cap:`Top set weight: ${M.name} (${unit()})`,list:`<ul class="mclbs">${L.slice(0,5).map(q=>`<li><span>${esc(q.name)}</span><span class="muted">${fmtW(q.from)} → ${fmtW(q.to)} ${unit()}</span><b class="${q.d>0?"up":q.d<0?"down":""}">${lbFmt(q.d)}</b></li>`).join("")}</ul>`}:null;
     return mcCard("mcm"+i,x.p,`var(${x.c})`,`${x.S.n} lift${x.S.n===1?"":"s"} tracked · ${x.S.sets.reduce((a,v)=>a+v,0)} hard sets${lbSub}`,chg,"Strength change since first week (%)","Hard sets per week",x3)}).join(""):`<div class="empty">Log some lifts to see a chart for each muscle.</div>`;
   parts.forEach((x,i)=>{const el=$("mcm"+i),eb=$("mcm"+i+"b");const col=getComputedStyle(document.documentElement).getPropertyValue(x.c).trim()||"#2563EB";
@@ -2772,7 +2789,7 @@ function renderMuscleGains(){if(!$("miList"))return;const W=Number(st.miW||30);d
   if(!G.length){$("miTop").innerHTML="";$("miList").innerHTML=`<div class="empty">Not enough history for the past ${lbl} yet. This fills in once you've done the same lift near the start of the period and again recently.</div>`;$("miNote").innerHTML="";return}
   const top=G[0];const mx=Math.max(...G.map(g=>Math.abs(g.pct)),1);
   $("miTop").innerHTML=top.pct>0?`<div class="mitop">${dotHTML(top.part)}<div><b>${esc(top.part)}</b><span>${fp(top.pct)} stronger over the past ${lbl}</span></div></div>`:`<div class="mitop"><div><b>No gains yet this ${lbl==="6 months"?"period":lbl}</b><span>Strength has held steady or dipped. That's normal during a calorie deficit or a lighter stretch.</span></div></div>`;
-  $("miList").innerHTML=G.map((g,i)=>`<details class="mirow"><summary><span class="mirank">${i+1}</span><span class="miname">${dotHTML(g.part)}${esc(g.part)}${g.low?` <span class="milow">low data</span>`:""}</span><span class="mibar"><i style="width:${Math.max(3,Math.abs(g.pct)/mx*100)}%;background:${g.pct>=0?`var(${PARTCOLOR[g.part]||"--p-full"})`:"var(--warn)"}"></i></span><b class="mipct" style="color:${g.pct>0?"var(--good)":g.pct<0?"var(--warn)":"inherit"}">${fp(g.pct)}<small class="milb">${g.dw?lbFmt(Math.round(g.dw*2)/2)+" avg":""}</small></b></summary>
+  $("miList").innerHTML=G.map((g,i)=>`<details class="mirow"><summary><span class="mirank">${i+1}</span><span class="miname">${dotHTML(g.part)}${esc(g.part)}${g.part==="Biceps"&&rhStage()?` <span class="milow rhtag">rehab</span>`:g.low?` <span class="milow">low data</span>`:""}</span><span class="mibar"><i style="width:${Math.max(3,Math.abs(g.pct)/mx*100)}%;background:${g.pct>=0?`var(${PARTCOLOR[g.part]||"--p-full"})`:"var(--warn)"}"></i></span><b class="mipct" style="color:${g.pct>0?"var(--good)":g.pct<0?"var(--warn)":"inherit"}">${fp(g.pct)}<small class="milb">${g.dw?lbFmt(Math.round(g.dw*2)/2)+" avg":""}</small></b></summary>
     <ul>${g.lifts.map(x=>`<li><span class="mil"><span>${esc(x.name)}${x.low?` <span class="milow" title="Few sessions to compare">${x.nb<2&&x.nc<2?"1 session each end":x.nb<2?"1 session at start":"1 recent session"}</span>`:""}</span><span class="muted">${x.freq} session${x.freq===1?"":"s"} · since ${short(x.from)}${x.bw&&x.nw?` · ${fmtW(x.bw)} → ${fmtW(x.nw)} ${unit()}`:""}</span></span><b>${fp(x.pct)}${x.bw&&x.nw?`<small class="milb">${lbFmt(x.dw)}</small>`:""}</b></li>`).join("")}</ul></details>`).join("");
   $("miNote").innerHTML=`Growth is measured by strength: the change in each lift's estimated 1-rep max, using only sets of 12 reps or fewer (higher-rep sets overstate it). Sessions without a set of 12 reps or fewer are left out. It compares your best two sessions around the start of the period with your best two in the last ${W===30?"10":"30"} days. Each muscle group's figure weights its lifts by how often you did them, so a lift you train every week counts more than one you did once. Lifts marked "1 session" have only one session to compare at one end, so treat them as rough. Tap a group to see its lifts. Strength is the best everyday sign of muscle growth, though early gains also come from getting better at the lift. Bodyweight-only lifts aren't counted.`}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-mi]");if(!b)return;st.miW=Number(b.dataset.mi);renderMuscleGains()});
