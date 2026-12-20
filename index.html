@@ -281,6 +281,12 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .hin label.sr{display:block;flex:1;font-size:0}
 .hin[hidden]{display:none}
 #pfForm .grid2{align-items:end}
+.rhcheck{display:grid;gap:8px;padding:12px 14px;border-radius:16px;border:2px solid color-mix(in srgb,#0EA5E9 45%,var(--line));background:color-mix(in srgb,#0EA5E9 7%,var(--surface))}
+.rhq{display:grid;gap:2px}.rhq span{font-size:.8rem}.rhchips{display:flex;flex-wrap:wrap;gap:6px}.rhchips .chip{min-width:38px;justify-content:center;padding:6px 0}.rhchips .chip.on{background:#0EA5E9;color:#fff;border-color:#0EA5E9}
+.rhadv{padding:8px 10px;border-radius:10px;font-size:.86rem;line-height:1.45;background:var(--sunk)}.rhadv.ready,.rhadv.done{background:color-mix(in srgb,var(--good) 14%,var(--surface))}.rhadv.flare{background:color-mix(in srgb,#DC2626 12%,var(--surface))}
+.rhsteps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:.88rem;line-height:1.45}.rhsteps li.done{opacity:.6}.rhsteps li.on{font-weight:500}.rhsteps li.on b{color:var(--accent)}
+.rhpain{display:flex;align-items:flex-end;gap:4px;height:70px;padding:4px 0}.rhpain span{flex:1;display:grid;grid-template-rows:1fr auto;height:100%;text-align:center}.rhpain i{align-self:end;border-radius:4px 4px 0 0;display:block}.rhpain small{font-size:.68rem;color:var(--muted)}
+.rhnote{display:grid;gap:1px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:.84rem}.rhnote .lbl{color:#0284C7}.rhnote.warn .lbl{color:#DC2626}
 .focusnote{display:grid;gap:8px;padding:14px 16px;border-radius:16px;border:2px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
 .focusnote .fnhead{display:grid;gap:2px}.focusnote .fnhead b{font-family:var(--display);font-size:1.15rem;line-height:1.25}
 .focusnote ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}.focusnote li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:.88rem}.focusnote li span:last-child{color:var(--muted)}
@@ -862,6 +868,7 @@ button.ghost{font-weight:800}
     </div>
 
 
+    <div id="rhCheck" class="rhcheck" hidden></div>
     <div id="focusNote" class="focusnote" hidden></div>
     <div id="fillBar" class="fillbar"></div>
     <div id="dayBox" style="display:grid;gap:14px"></div>
@@ -1106,6 +1113,10 @@ button.ghost{font-weight:800}
       <div id="goalOut" style="display:grid;gap:10px"></div>
       <div class="status" id="goalStatus"></div>
     </div>
+    <div class="panel rhpanel" id="rhPanel" hidden>
+      <div><div class="eyebrow">Injury plan</div><h2>Biceps tendons (elbows)</h2></div>
+      <div id="rhBody"></div>
+    </div>
     <div class="panel" id="planPanel">
       <div><div class="eyebrow">Goals</div><h2>Training and muscle</h2></div>
       <div id="plSaved"></div>
@@ -1317,7 +1328,7 @@ function lgPhase(name,date){const L=lgGoalFor(name);if(!L)return null;date=date|
   const prev=st.log.filter(e=>e.exercise===name&&e.date<date&&e.target).sort((a,b)=>b.date.localeCompare(a.date))[0];
   return prev&&prev.target===LG_RX.heavy[0]?"vol":"heavy"}
 function defTarget(name){{const ph=lgPhase(name);if(ph)return LG_RX[ph][0]}if(TDN[name])return TDN[name].t;if(TIMED.has(name))return "45 sec";return tierRx(exTier(name))[0]}
-function planSets(name){{const ph=lgPhase(name);if(ph)return LG_RX[ph][1]}if(TDN[name])return TDN[name].s;if(TIMED.has(name))return 3;const s=tierRx(exTier(name))[1];return DEADLIKE.has(name)?Math.min(s,3):s}
+function planSets(name){{const r=rhSets(name);if(r)return r}{const ph=lgPhase(name);if(ph)return LG_RX[ph][1]}if(TDN[name])return TDN[name].s;if(TIMED.has(name))return 3;const s=tierRx(exTier(name))[1];return DEADLIKE.has(name)?Math.min(s,3):s}
 function repRange(t){t=String(t||"");if(/sec|min|AMRAP/i.test(t))return null;const m=t.match(/(\d+)\s*[–-]\s*(\d+)/);if(m)return[Number(m[1]),Number(m[2])];const n=parseInt(t,10);return isNaN(n)?null:[n,n]}
 function incFor(name){const kg=unit()==="kg";const x=EXBY[name];if(LOWER_BIG.has(name)||(isCompound(name)&&["Quads","Hamstrings & glutes","Full body"].includes(x.p)&&!["body only","bands"].includes(x.eq)))return kg?5:10;if(UPPER_BIG.has(name)||isCompound(name))return kg?2.5:5;return kg?1.25:5}
 function setsOf(e){const st_=stackOf(e.exercise);return (e.setList||[]).filter(s=>!s.drop).map(s=>{const w=conv(s.w,e.unit);return{w:st_&&w>0?snapStack(e.exercise,w,0):roundTo(w,unit()==="kg"?1.25:2.5),r:Number(s.r)||0}})}
@@ -1487,6 +1498,7 @@ function renderFocus(){const box=$("focusNote");if(!box)return;const t=today();c
 function renderDay(){
   const t=today();$("dayLabel").textContent=st.day===t?"Today · "+longD(st.day):longD(st.day)+", "+parse(st.day).getFullYear();
   try{renderFocus()}catch(err){console.error(err)}
+  try{renderRhCheck()}catch(err){console.error(err)}
   $("dayInput").value=st.day;$("dayToday").hidden=st.day===t;
   const items=dayItems();const lifts=items.filter(e=>e.type!=="Cardio");
   const sets=lifts.reduce((a,e)=>a+mainSets(e).length,0);const wu=lifts.reduce((a,e)=>a+(e.warmups||[]).filter(w=>w.done).length,0);
@@ -1666,7 +1678,7 @@ function wkNote(e){if(e.type==="Cardio")return "";const pt=e.part||partOf(e.exer
   const d0=addDays(e.date,-6);const n=st.log.filter(x=>x.date>=d0&&x.date<=e.date&&x.type!=="Cardio"&&(x.part||partOf(x.exercise))===pt).reduce((a,x)=>a+mainSets(x).length,0);
   const left=WK_SET_GOAL-n;return `<div class="wknote${left<=0?" met":""}"><span class="lbl">Weekly sets for growth</span><span>${left>0?`<b>${left} more ${esc(pt.toLowerCase())} set${left===1?"":"s"}</b> to reach ${WK_SET_GOAL} this week (${n} done)`:`<b>✓ ${esc(pt)}: ${n} sets</b> this week, target met`}</span></div>`}
 function lastBox(e,last){
-  if(!last)return `<div class="lastbox"><span class="lbl">Last time</span><span>No previous record. This is your first time logging it.</span>${wkNote(e)}</div>`;
+  if(!last)return `<div class="lastbox"><span class="lbl">Last time</span><span>No previous record. This is your first time logging it.</span>${wkNote(e)}${rhNote(e)}</div>`;
   const when=longD(last.date);let main;
   if(e.type==="Cardio")main=`<b>${last.minutes||0} min · ${esc(lvName(last))}</b>${last.distance?` · ${last.distance} km`:""}`;
   else if(isTimed(e)){const m=Math.max(...(last.setList||[]).map(s=>Number(s.r)||0));const mw=Math.max(0,...(last.setList||[]).map(s=>Number(s.w)||0));main=`<b>Longest hold ${m} sec${mw?" · "+fmtW(conv(mw,last.unit))+" "+unit():""}</b> · ${mainSets(last).length} set${mainSets(last).length===1?"":"s"}`}
@@ -1676,7 +1688,7 @@ function lastBox(e,last){
   if(isTimed(e)){const m=Math.max(...(last.setList||[]).map(s=>Number(s.r)||0));const n=SECS.find(x=>x>m)||m;const mw=Math.max(0,...(last.setList||[]).map(s=>Number(s.w)||0));rec=`<b>Hold ${n} sec${mw?" with "+fmtW(conv(mw,last.unit))+" "+unit():""}</b>${n>m?` <span class="up">+${n-m} sec</span>`:""}`}
   else if(e.type!=="Cardio"){const c=coach(e);if(c&&!c.first){const ss=setsOf(last);const W=Math.max(...ss.map(s=>s.w));const d=c.w-W;const same=c.reps.every(r=>r===c.reps[0]);
     rec=`<b>${c.w?fmtW(c.w)+" "+unit():"Body weight"} × ${same?c.reps[0]:c.reps.join(", ")} reps</b>${same&&c.reps.length>1?` · ${c.reps.length} sets`:""} ${d>0?`<span class="up">▲ +${fmtW(d)} ${unit()}</span>`:d<0?`<span class="down">▼ ${fmtW(d)} ${unit()}</span>`:`<span class="same">same weight, more reps</span>`}`}}
-  return `<div class="lastbox"><span class="lbl">Last time · ${esc(when)}</span><span>${main}</span>${e.type!=="Cardio"?`<small>${esc(setsText(last))}</small>`:""}${rec?`<div class="recline"><span class="lbl">Recommended today</span><span>${rec}</span></div>`:""}${wkNote(e)}</div>`;
+  return `<div class="lastbox"><span class="lbl">Last time · ${esc(when)}</span><span>${main}</span>${e.type!=="Cardio"?`<small>${esc(setsText(last))}</small>`:""}${rec?`<div class="recline"><span class="lbl">Recommended today</span><span>${rec}</span></div>`:""}${wkNote(e)}${rhNote(e)}</div>`;
 }
 function partWords(e){const p=e.part||partOf(e.exercise);return ({"Hamstrings & glutes":"hamstrings and glutes","Full body":"body","Core":"core"})[p]||p.toLowerCase()}
 function firstOfPart(e){if(e.type==="Cardio"||isTimed(e))return null;const pt=e.part||partOf(e.exercise);
@@ -2354,7 +2366,7 @@ const schKey=n=>String(n).toLowerCase().replace(/\(.*?\)/g,"").replace(/\b(nauti
 const REAR=/rear delt|face pull|reverse fly/i;
 function schSuggested(kind){const out=[];for(let [part,n,off] of (SCH_RECIPE[kind]||[])){let L=schPicks(part);if(off==="rear"){L=L.filter(x=>REAR.test(x));if(!L.length)L=["Rear delt fly"];off=0}else if(part==="Shoulders"&&/^PU/.test(kind))L=L.filter(x=>!REAR.test(x));const seen=new Set();const U=[];for(const nm of L){const key=schKey(nm);if(seen.has(key))continue;seen.add(key);U.push(nm)}
   const o=Math.min(off||0,Math.max(0,U.length-n));for(let i=o;i<o+n&&i<U.length;i++)out.push({part,name:U[i]})}return out}
-function schSession(kind){const c=schCfg().custom[kind];const L=Array.isArray(c)&&c.length?c.map(x=>({part:x.part,name:x.name})):schSuggested(kind);return lgSchedule(kind,L)}
+function schSession(kind){const c=schCfg().custom[kind];const L=Array.isArray(c)&&c.length?c.map(x=>({part:x.part,name:x.name})):schSuggested(kind);return rhSchedule(kind,lgSchedule(kind,L))}
 /* Bench goal: the goal lift opens every chest/push/upper day, and a second weekly session is added to the shoulder day when chest is only trained once. */
 /* Tendon work for a bench goal: the tendons that take the load when benching heavy get their own work 3 days a week, after the main lifts.
    Triceps tendon (elbow) after the first bench day, rotator cuff after the second, biceps tendon (front of shoulder) on the back/pull day. */
@@ -2372,6 +2384,64 @@ function lgSchedule(kind,L){const goals=liftGoals();if(!goals.length)return L;co
   if(bench&&["CT","CH","PUA","UA"].includes(kind)&&!out.some(x=>x.name==="Close-grip bench press"))out.push({part:"Triceps",name:"Close-grip bench press"});
   if(goals.some(G=>LG_BENCH.has(G.name)||LG_OHP(G.name)))for(const t of LG_TENDON)if(t.kinds.includes(kind)&&TDN[t.name]&&!out.some(x=>x.name===t.name))out.push({part:TDN[t.name].g,name:t.name});
   return out}
+/* ---------- INJURY PLAN: sore biceps tendons at the elbow (distal biceps tendinopathy) ----------
+   Staged tendon loading: isometric holds to settle pain, then slow heavy (3 s up / 3 s down) loading, then
+   full-range and eccentric work. Progress only when pain stays at 3/10 or less and settles by the next morning. */
+const RH_ISO="Biceps isometric curl hold",RH_HAM="Slow hammer curl",RH_BAR="Slow heavy barbell curl",RH_ECC="Eccentric dumbbell curl";
+const RH_STAGES=[null,
+  {name:"Settle",weeks:"about 2 weeks",goal:"Calm the tendons down with isometric holds. Regular curls and chin-ups are paused.",min:10},
+  {name:"Build",weeks:"about 4 weeks",goal:"Slow, heavy hammer curls (3 s up, 3 s down) twice a week. Holds become a warm-up.",min:28},
+  {name:"Strengthen",weeks:"about 6 weeks",goal:"Slow heavy barbell curls and slow-lowering curls rebuild full strength. Regular curls and chin-ups come back.",min:42}];
+const RH_HSR={split:["BB","SH"],combo:["BB","SL"],ul4:["UA","UB"],ul3:["UA","UB"],bp5:["BK","AR"],bp6:["PLA","PLB"]};
+function rhPlan(){const P=st.settings&&st.settings.plan;const r=P&&P.rehab;return r&&r.on?r:null}
+function rhStage(){const r=rhPlan();return r?Math.max(1,Math.min(3,Number(r.stage)||1)):0}
+function rhList(){const k=rhStage();return k===1?[RH_ISO]:k===2?[RH_ISO,RH_HAM]:k===3?[RH_ISO,RH_HAM,RH_BAR,RH_ECC]:[]}
+function rhSets(name){const k=rhStage();if(!k)return 0;if(name===RH_ISO)return k===1?5:3;return 0}
+const RH_CURL=n=>/curl/i.test(n)&&!/wrist|leg|hamstring|reverse|zottman|triceps/i.test(n)&&![RH_ISO,RH_HAM,RH_BAR,RH_ECC].includes(n)&&partOf(n)==="Biceps";
+const RH_CHIN=n=>/chin|underhand cable pulldown/i.test(n);
+function rhSchedule(kind,L){const k=rhStage();if(!k||kind==="C"||kind==="R")return L;const mode=schCfg().mode;const H=RH_HSR[mode]||RH_HSR.split;const hi=H.indexOf(kind);
+  let out=L.filter(x=>x.name!==RH_ISO);
+  if(k<3){out=out.filter(x=>!RH_CURL(x.name));if(out.some(x=>RH_CHIN(x.name))){const sub=st.log.some(e=>e.exercise==="Nautilus lat pulldown machine")?"Nautilus lat pulldown machine":"Lat pulldown";out=out.filter(x=>!RH_CHIN(x.name));if(!out.some(x=>x.name===sub))out.push({part:"Back",name:sub})}}
+  if(k===1){out.push({part:"Biceps",name:RH_ISO})}
+  else if(hi>=0){out.push({part:"Biceps",name:RH_ISO});
+    if(k===2){if(!out.some(x=>x.name===RH_HAM))out.push({part:"Biceps",name:RH_HAM})}
+    else{out=out.filter(x=>!RH_CURL(x.name)||x.name===RH_BAR);const add=hi===0?[RH_BAR]:[RH_HAM,RH_ECC];for(const n of add)if(!out.some(x=>x.name===n))out.push({part:"Biceps",name:n})}}
+  return out}
+function rhPains(){const r=rhPlan();const P=(r&&r.pain)||{};return Object.keys(P).sort().map(d=>({d,v:Number(P[d])}))}
+function rhAdvice(){const r=rhPlan();if(!r)return null;const k=rhStage();const ps=rhPains();const last=ps.slice(-3);const now=ps[ps.length-1];
+  const days=Math.round((parse(today())-parse(r.stageAt||r.start||today()))/864e5);
+  if(now&&now.v>=6)return{kind:"flare",t:`Pain is ${now.v}/10. Ease off: go lighter or shorter on the tendon exercises, skip curls and chin-ups, and if it isn't settling within a week, see a physiotherapist.`};
+  if(ps.length>=2&&now.v-ps[ps.length-2].v>=2)return{kind:"flare",t:`Pain went up from ${ps[ps.length-2].v} to ${now.v}. Keep this stage and go a little lighter until it settles back down.`};
+  const calm=last.length>=3&&last.every(x=>x.v<=3);
+  if(k<3&&days>=RH_STAGES[k].min&&calm)return{kind:"ready",t:`Pain has stayed at 3/10 or less. You're ready for stage ${k+1}: ${RH_STAGES[k+1].name}.`};
+  if(k===3&&days>=RH_STAGES[3].min&&last.length>=3&&last.every(x=>x.v<=2))return{kind:"done",t:"Pain has stayed low through the whole plan. You can finish it and keep one hold or slow curl session a week."};
+  return{kind:"wait",t:k<3?`Day ${days+1} of stage ${k}. Move on after at least ${RH_STAGES[k].min} days once pain stays at 3/10 or less for 3 check-ins in a row.`:`Day ${days+1} of the last stage.`}}
+async function rhSave(patch){const P=Object.assign({},plan(),(st.settings.plan||{}));P.rehab=Object.assign({},P.rehab||{},patch);st.settings.plan=P;try{await saveSettings()}catch(_){toast("Couldn't save. Check your connection.",true)}reapplyPlan();renderAll()}
+function rhSeed(){try{if(localStorage.getItem("tlog-rh-seed")==="1")return}catch(_){}if(!canEdit()||!st.settings)return;
+  const P=Object.assign({},plan(),(st.settings.plan||{}));if(!P.rehab){P.rehab={on:true,id:"distal-biceps",start:today(),stage:1,stageAt:today(),pain:{}};st.settings.plan=P;saveSettings().catch(()=>{})}
+  try{localStorage.setItem("tlog-rh-seed","1")}catch(_){}}
+function rhNote(e){const k=rhStage();if(!k||e.type==="Cardio")return "";
+  if(rhList().includes(e.exercise))return `<div class="rhnote"><span class="lbl">Biceps tendon plan · stage ${k} ${RH_STAGES[k].name}</span><span>${e.exercise===RH_ISO?"Hold at a right angle, about 7/10 effort.":"3 s up, 3 s down, no swinging."} Pain should stay at 3/10 or less and settle by tomorrow.</span></div>`;
+  if(k<3&&(RH_CURL(e.exercise)||RH_CHIN(e.exercise)))return `<div class="rhnote warn"><span class="lbl">Biceps tendon plan</span><span>${RH_CHIN(e.exercise)?"Chin-ups":"Curls"} are paused until stage 3. ${k===1?"Do the biceps isometric hold instead.":"Use the slow hammer curl instead."}</span></div>`;
+  return ""}
+function renderRhCheck(){const box=$("rhCheck");if(!box)return;const r=rhPlan();if(!r||st.day!==today()||st.ro){box.hidden=true;return}
+  const v=(r.pain||{})[today()];const A=rhAdvice();
+  box.innerHTML=`<div class="rhq"><b>Biceps tendons: pain this morning?</b><span class="muted">0 = none, 10 = worst. Stage ${rhStage()}: ${RH_STAGES[rhStage()].name}</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>${v!=null&&A&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-rhgo="${rhStage()+1}">Start stage ${rhStage()+1}</button>`:""}</div>`:""}`;
+  box.hidden=false}
+function renderRhPanel(){const pn=$("rhPanel");if(!pn)return;const r=rhPlan();const P=st.settings&&st.settings.plan;pn.hidden=!r&&!(P&&P.rehab);if(pn.hidden)return;
+  if(!r){$("rhBody").innerHTML=`<p class="muted" style="margin:0">The plan is finished or paused.</p><div class="row"><button class="primary" type="button" data-rhstart="1">Restart the plan</button></div>`;return}
+  const k=rhStage();const A=rhAdvice();const ps=rhPains().slice(-14);const mode=schCfg().mode;const H=(RH_HSR[mode]||RH_HSR.split).map(x=>SCH_KIND[x][1]);
+  $("rhBody").innerHTML=`<ol class="rhsteps">${[1,2,3].map(i=>`<li class="${i<k?"done":i===k?"on":""}"><b>Stage ${i}: ${RH_STAGES[i].name}</b> <span class="muted">${RH_STAGES[i].weeks}</span><br><span>${RH_STAGES[i].goal}</span></li>`).join("")}</ol>
+   <p style="margin:0"><b>This week:</b> ${k===1?`${RH_ISO} (5 × 45 s) on every lifting day.`:k===2?`${RH_ISO} (3 × 45 s, warm-up) and ${RH_HAM} on ${H.join(" and ")}.`:`${RH_BAR} on ${H[0]}; ${RH_HAM} and ${RH_ECC} on ${H[1]}, each after a 3 × 45 s hold.`} ${k<3?"Curls and chin-ups are swapped out for now.":""}</p>
+   ${A?`<div class="rhadv ${A.kind}">${esc(A.t)}</div>`:""}
+   ${ps.length?`<div class="rhpain" aria-label="Pain check-ins">${ps.map(x=>`<span title="${short(x.d)}: ${x.v}/10"><i style="height:${Math.max(4,x.v*10)}%;background:${x.v<=3?"var(--good)":x.v<=5?"var(--warn)":"#DC2626"}"></i><small>${x.v}</small></span>`).join("")}</div><small class="muted">Last ${ps.length} pain check-ins (from the Log page)</small>`:`<small class="muted">Rate your elbow pain on the Log page each morning to track it here.</small>`}
+   <div class="row">${k<3?`<button class="primary" type="button" data-rhgo="${k+1}">Move to stage ${k+1}</button>`:`<button class="primary" type="button" data-rhend="1">Finish the plan</button>`}${k>1?`<button class="ghost" type="button" data-rhgo="${k-1}">Back to stage ${k-1}</button>`:""}${k<3?`<button class="ghost" type="button" data-rhend="1">Stop the plan</button>`:""}</div>
+   <p class="muted" style="margin:0;font-size:.78rem;line-height:1.5">See a doctor promptly if you felt a pop at the elbow, see bruising, or the biceps muscle bunches up toward the shoulder, as those can mean a tear. If pain isn't improving after 3–4 weeks, a physiotherapist can check it and adjust the plan.</p>`}
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-rhp],[data-rhgo],[data-rhend],[data-rhstart]");if(!b||!canEdit())return;
+  if(b.dataset.rhp!=null){const r=rhPlan();if(!r)return;const pain=Object.assign({},r.pain||{});pain[today()]=Number(b.dataset.rhp);rhSave({pain});toast(`Elbow pain ${b.dataset.rhp}/10 saved`)}
+  else if(b.dataset.rhgo){rhSave({stage:Number(b.dataset.rhgo),stageAt:today()});toast(`Biceps tendon plan: stage ${b.dataset.rhgo} (${RH_STAGES[b.dataset.rhgo].name}). Your schedule is updated.`)}
+  else if(b.dataset.rhend){rhSave({on:false,endedAt:today()});toast("Biceps tendon plan stopped. Curls and chin-ups are back in your schedule.")}
+  else if(b.dataset.rhstart){rhSave({on:true,stage:1,start:today(),stageAt:today()})}});
 const SCH_KIND={BB:["back","Back & biceps"],CT:["chest","Chest & triceps"],SH:["shoulders","Shoulders"],LG:["legs","Legs"],SL:["legs","Shoulders & legs"],UA:["upper","Upper body A"],UB:["upper","Upper body B"],LA:["lower","Lower body A"],LB:["lower","Lower body B"],CH:["chest","Chest"],BK:["back","Back"],SC:["shoulders","Shoulders & calves"],AR:["arms","Arms"],LGA:["legs","Legs & abs"],
   PUA:["chest","Push A"],PUB:["chest","Push B"],PLA:["back","Pull A"],PLB:["back","Pull B"],LPA:["legs","Legs A"],LPB:["legs","Legs B"],C:["cardio","Cardio"],R:["rest","Rest"]};
 const SCH_SHORT={BB:"Back",CT:"Chest",SH:"Shldr",LG:"Legs",SL:"Sh+Leg",UA:"Upper",UB:"Upper",LA:"Lower",LB:"Lower",CH:"Chest",BK:"Back",SC:"Sh+Calf",AR:"Arms",LGA:"Legs",PUA:"Push",PUB:"Push",PLA:"Pull",PLB:"Pull",LPA:"Legs",LPB:"Legs",C:"Cardio",R:""};
@@ -2398,7 +2468,7 @@ function schStatusHTML(d,x){if(d>today())return "";const S=schStatus(d);if(S.any
 function schList(x){if(x.k==="R")return [];const C=schCardio();const cd={part:"Cardio",name:C.pick[(parse(x.date).getDate())%C.pick.length],cardio:x.plus?20:C.min};if(x.k==="C")return [cd];const L=schSession(x.k);if(x.plus)L.push(cd);return L}
 function schSub(x){if(x.k==="R")return x.note||"Recovery day: an easy walk or stretching is fine.";if(x.k==="C"){const it=schList(x)[0];return `${it.name}, ${it.cardio} min, easy to moderate`}
   return schList(x).map(i=>i.cardio?`+ ${i.cardio} min ${i.name.toLowerCase()}`:i.name).join(", ")}
-async function schSaveCustom(kind,list){if(!canEdit())return;const c=st.settings.sched=st.settings.sched||{mode:"split",custom:{}};c.custom=c.custom||{};if(list)c.custom[kind]=list.map(x=>({part:x.part,name:x.name}));else delete c.custom[kind];
+async function schSaveCustom(kind,list){if(!canEdit())return;const c=st.settings.sched=st.settings.sched||{mode:"split",custom:{}};c.custom=c.custom||{};if(list)c.custom[kind]=list.filter(x=>!(rhStage()&&[RH_ISO,RH_HAM,RH_BAR,RH_ECC].includes(x.name))).map(x=>({part:x.part,name:x.name}));else delete c.custom[kind];
   renderSchedule();await guard(saveSettings,"schEdStatus","Saved")}
 function renderSchedule(){if(!$("schBody"))return;st.sch=st.sch||{view:"chart",date:today()};const S=st.sch;const four=schDays()===4;
   const MODE=schCfg().mode;const UL=MODE==="ul4"||MODE==="ul3";document.querySelectorAll("[data-schmode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.schmode===MODE)));
@@ -2939,7 +3009,7 @@ $("xRestore").onclick=async()=>{
 };
 $("xBackup").onclick=async()=>{$("xBackup").disabled=true;try{await makeBackup()}finally{$("xBackup").disabled=false}};
 /* ---------- PROFILE ---------- */
-function renderProfile(){if(typeof renderGoals==="function")setTimeout(renderGoals,0);setTimeout(renderPlan,0);
+function renderProfile(){try{renderRhPanel()}catch(err){console.error(err)}if(typeof renderGoals==="function")setTimeout(renderGoals,0);setTimeout(renderPlan,0);
   const p=st.profile||{};const u=unit();$("autoRep").checked=st.settings.autoRepeat!==false;
   if(!$("pfAct").options.length)$("pfAct").innerHTML=`<option value="">Choose…</option>`+ACTS.map(a=>`<option value="${a[0]}">${esc(a[1])}</option>`).join("");
   const a=document.activeElement;const editing=a&&a.closest&&a.closest("#pfForm");
@@ -3933,7 +4003,7 @@ async function connect(){
   db.collection("days").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.days))if(pendD[k]>0)m[k]=st.days[k];st.days=m;ready.days=true;scheduleRender()},()=>{});
   db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender()},()=>{});
   db.collection("foods").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.foods))if(pendFd[k]>0)m[k]=st.foods[k];for(const k of Object.keys(pendFd))if(pendFd[k]>0&&!st.foods[k])delete m[k];st.foods=m;scheduleRender()},()=>{});
-  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,waistUnit:d.waistUnit==="cm"?"cm":"in",lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[],plan:(d.plan&&typeof d.plan==="object")?JSON.parse(JSON.stringify(d.plan)):null,sched:(d.sched&&typeof d.sched==="object")?{mode:["combo","bp5","bp6","ul4","ul3"].includes(d.sched.mode)?d.sched.mode:"split",custom:(d.sched.custom&&typeof d.sched.custom==="object")?JSON.parse(JSON.stringify(d.sched.custom)):{}}:null}}ready.settings=true;lgSeed();lgSeed2();scheduleRender()},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,waistUnit:d.waistUnit==="cm"?"cm":"in",lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[],plan:(d.plan&&typeof d.plan==="object")?JSON.parse(JSON.stringify(d.plan)):null,sched:(d.sched&&typeof d.sched==="object")?{mode:["combo","bp5","bp6","ul4","ul3"].includes(d.sched.mode)?d.sched.mode:"split",custom:(d.sched.custom&&typeof d.sched.custom==="object")?JSON.parse(JSON.stringify(d.sched.custom)):{}}:null}}ready.settings=true;lgSeed();lgSeed2();rhSeed();scheduleRender()},()=>{});
 }
 init();connect();loadEx();
 })();
