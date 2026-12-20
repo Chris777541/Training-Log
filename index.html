@@ -1114,7 +1114,7 @@ button.ghost{font-weight:800}
       <div class="status" id="goalStatus"></div>
     </div>
     <div class="panel rhpanel" id="rhPanel" hidden>
-      <div><div class="eyebrow">Injury plan</div><h2>Biceps tendons (elbows)</h2></div>
+      <div><div class="eyebrow">Injury plan</div><h2>Biceps tendons (front of elbow)</h2></div>
       <div id="rhBody"></div>
     </div>
     <div class="panel" id="planPanel">
@@ -2389,7 +2389,7 @@ function lgSchedule(kind,L){const goals=liftGoals();if(!goals.length)return L;co
    full-range and eccentric work. Progress only when pain stays at 3/10 or less and settles by the next morning. */
 const RH_ISO="Biceps isometric curl hold",RH_HAM="Slow hammer curl",RH_BAR="Slow heavy barbell curl",RH_ECC="Eccentric dumbbell curl";
 const RH_STAGES=[null,
-  {name:"Settle",weeks:"about 2 weeks",goal:"Calm the tendons down with isometric holds. Regular curls and chin-ups are paused.",min:10},
+  {name:"Settle",weeks:"about 2 weeks",goal:"Calm the tendons down with isometric holds. Regular curls, chin-ups and twisting under load are paused.",min:10},
   {name:"Build",weeks:"about 4 weeks",goal:"Slow, heavy hammer curls (3 s up, 3 s down) twice a week. Holds become a warm-up.",min:28},
   {name:"Strengthen",weeks:"about 6 weeks",goal:"Slow heavy barbell curls and slow-lowering curls rebuild full strength. Regular curls and chin-ups come back.",min:42}];
 const RH_HSR={split:["BB","SH"],combo:["BB","SL"],ul4:["UA","UB"],ul3:["UA","UB"],bp5:["BK","AR"],bp6:["PLA","PLB"]};
@@ -2397,7 +2397,7 @@ function rhPlan(){const P=st.settings&&st.settings.plan;const r=P&&P.rehab;retur
 function rhStage(){const r=rhPlan();return r?Math.max(1,Math.min(3,Number(r.stage)||1)):0}
 function rhList(){const k=rhStage();return k===1?[RH_ISO]:k===2?[RH_ISO,RH_HAM]:k===3?[RH_ISO,RH_HAM,RH_BAR,RH_ECC]:[]}
 function rhSets(name){const k=rhStage();if(!k)return 0;if(name===RH_ISO)return k===1?5:3;return 0}
-const RH_CURL=n=>/curl/i.test(n)&&!/wrist|leg|hamstring|reverse|zottman|triceps/i.test(n)&&![RH_ISO,RH_HAM,RH_BAR,RH_ECC].includes(n)&&partOf(n)==="Biceps";
+const RH_CURL=n=>/curl/i.test(n)&&!/wrist|leg|hamstring|reverse|triceps/i.test(n)&&![RH_ISO,RH_HAM,RH_BAR,RH_ECC].includes(n)&&partOf(n)==="Biceps";
 const RH_CHIN=n=>/chin|underhand cable pulldown/i.test(n);
 function rhSchedule(kind,L){const k=rhStage();if(!k||kind==="C"||kind==="R")return L;const mode=schCfg().mode;const H=RH_HSR[mode]||RH_HSR.split;const hi=H.indexOf(kind);
   let out=L.filter(x=>x.name!==RH_ISO);
@@ -2421,12 +2421,12 @@ function rhSeed(){try{if(localStorage.getItem("tlog-rh-seed")==="1")return}catch
   const P=Object.assign({},plan(),(st.settings.plan||{}));if(!P.rehab){P.rehab={on:true,id:"distal-biceps",start:today(),stage:1,stageAt:today(),pain:{}};st.settings.plan=P;saveSettings().catch(()=>{})}
   try{localStorage.setItem("tlog-rh-seed","1")}catch(_){}}
 function rhNote(e){const k=rhStage();if(!k||e.type==="Cardio")return "";
-  if(rhList().includes(e.exercise))return `<div class="rhnote"><span class="lbl">Biceps tendon plan · stage ${k} ${RH_STAGES[k].name}</span><span>${e.exercise===RH_ISO?"Hold at a right angle, about 7/10 effort.":"3 s up, 3 s down, no swinging."} Pain should stay at 3/10 or less and settle by tomorrow.</span></div>`;
+  if(rhList().includes(e.exercise))return `<div class="rhnote"><span class="lbl">Biceps tendon plan · stage ${k} ${RH_STAGES[k].name}</span><span>${e.exercise===RH_ISO?"Hold at a right angle, about 7/10 effort. If palm-up hurts more than 3/10, hold with your thumb up instead.":e.exercise===RH_HAM?"Keep your thumbs up the whole way; don't twist. 3 s up, 3 s down.":"3 s up, 3 s down, no swinging. Turn the palm up before you lift, not during."} Pain should stay at 3/10 or less and settle by tomorrow.</span></div>`;
   if(k<3&&(RH_CURL(e.exercise)||RH_CHIN(e.exercise)))return `<div class="rhnote warn"><span class="lbl">Biceps tendon plan</span><span>${RH_CHIN(e.exercise)?"Chin-ups":"Curls"} are paused until stage 3. ${k===1?"Do the biceps isometric hold instead.":"Use the slow hammer curl instead."}</span></div>`;
   return ""}
 function renderRhCheck(){const box=$("rhCheck");if(!box)return;const r=rhPlan();if(!r||st.day!==today()||st.ro){box.hidden=true;return}
   const v=(r.pain||{})[today()];const A=rhAdvice();
-  box.innerHTML=`<div class="rhq"><b>Biceps tendons: pain this morning?</b><span class="muted">0 = none, 10 = worst. Stage ${rhStage()}: ${RH_STAGES[rhStage()].name}</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>${v!=null&&A&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-rhgo="${rhStage()+1}">Start stage ${rhStage()+1}</button>`:""}</div>`:""}`;
+  box.innerHTML=`<div class="rhq"><b>Biceps tendons (elbow crease): pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up. Stage ${rhStage()}: ${RH_STAGES[rhStage()].name}</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>${v!=null&&A&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-rhgo="${rhStage()+1}">Start stage ${rhStage()+1}</button>`:""}</div>`:""}`;
   box.hidden=false}
 function renderRhPanel(){const pn=$("rhPanel");if(!pn)return;const r=rhPlan();const P=st.settings&&st.settings.plan;pn.hidden=!r&&!(P&&P.rehab);if(pn.hidden)return;
   if(!r){$("rhBody").innerHTML=`<p class="muted" style="margin:0">The plan is finished or paused.</p><div class="row"><button class="primary" type="button" data-rhstart="1">Restart the plan</button></div>`;return}
@@ -2436,7 +2436,7 @@ function renderRhPanel(){const pn=$("rhPanel");if(!pn)return;const r=rhPlan();co
    ${A?`<div class="rhadv ${A.kind}">${esc(A.t)}</div>`:""}
    ${ps.length?`<div class="rhpain" aria-label="Pain check-ins">${ps.map(x=>`<span title="${short(x.d)}: ${x.v}/10"><i style="height:${Math.max(4,x.v*10)}%;background:${x.v<=3?"var(--good)":x.v<=5?"var(--warn)":"#DC2626"}"></i><small>${x.v}</small></span>`).join("")}</div><small class="muted">Last ${ps.length} pain check-ins (from the Log page)</small>`:`<small class="muted">Rate your elbow pain on the Log page each morning to track it here.</small>`}
    <div class="row">${k<3?`<button class="primary" type="button" data-rhgo="${k+1}">Move to stage ${k+1}</button>`:`<button class="primary" type="button" data-rhend="1">Finish the plan</button>`}${k>1?`<button class="ghost" type="button" data-rhgo="${k-1}">Back to stage ${k-1}</button>`:""}${k<3?`<button class="ghost" type="button" data-rhend="1">Stop the plan</button>`:""}</div>
-   <p class="muted" style="margin:0;font-size:.78rem;line-height:1.5">See a doctor promptly if you felt a pop at the elbow, see bruising, or the biceps muscle bunches up toward the shoulder, as those can mean a tear. If pain isn't improving after 3–4 weeks, a physiotherapist can check it and adjust the plan.</p>`}
+   <p class="muted" style="margin:0;font-size:.78rem;line-height:1.5">Day to day, avoid twisting the palm up against resistance with the elbow bent (turning a stiff doorknob, a screwdriver, a jar lid), especially while it's sore. See a doctor promptly if you felt a pop at the elbow, see bruising, or the biceps muscle bunches up toward the shoulder, as those can mean a tear. If pain isn't improving after 3–4 weeks, a physiotherapist can check it and adjust the plan.</p>`}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-rhp],[data-rhgo],[data-rhend],[data-rhstart]");if(!b||!canEdit())return;
   if(b.dataset.rhp!=null){const r=rhPlan();if(!r)return;const pain=Object.assign({},r.pain||{});pain[today()]=Number(b.dataset.rhp);rhSave({pain});toast(`Elbow pain ${b.dataset.rhp}/10 saved`)}
   else if(b.dataset.rhgo){rhSave({stage:Number(b.dataset.rhgo),stageAt:today()});toast(`Biceps tendon plan: stage ${b.dataset.rhgo} (${RH_STAGES[b.dataset.rhgo].name}). Your schedule is updated.`)}
