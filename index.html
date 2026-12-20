@@ -888,7 +888,6 @@ button.ghost{font-weight:800}
       <div class="daynote"><label for="dayNote">Workout notes</label><textarea id="dayNote" rows="2" maxlength="400" enterkeyhint="done" placeholder="How did today feel? Any aches or pain (e.g. right biceps tendon sore on curls)?"></textarea>
         <div class="dnrow"><button type="button" class="primary" id="dayNoteSave">Save note</button><span class="muted" id="dayNoteMsg" role="status"></span></div></div>
       <div class="stats" id="daySum"></div>
-      <div id="focusNote" class="focusnote" hidden></div>
       <div class="tip"><b>Before you lift</b> 5–10 minutes of easy cardio (bike, rower or incline walk) to warm up your body. Then do the warm-up sets shown for each exercise.</div>
     </div>
 
@@ -1519,17 +1518,15 @@ function focusPicks(){const T=today();const since=isoMinus(T,90),wk=isoMinus(T,7
     const WG=wkGoal(p);let sc=Math.min(days,14)+(sets<WG?(WG-sets)*0.25:0)+(pct!=null&&pct<1?1.5:0);if(days<2)sc-=20;
     rows.push({p,days,sets,pct,sc,G:WG})}
   return rows.sort((a,b)=>b.sc-a.sc)}
-function renderFocus(){const box=$("focusNote");if(!box)return;const t=today();const D=st.days[t];
+function focusHTML(){const t=today();const D=st.days[t];
   const started=st.log.some(e=>e.date===t&&e.type!=="Cardio"&&mainSets(e).length);
-  if(st.day!==t||(D&&D.closed)||started||st.ro){box.hidden=true;return}
-  const R=focusPicks();if(!R.length){box.hidden=true;return}const ready=R.filter(r=>r.days>=2);const pick=(ready.length?ready:R).slice(0,3);
+  if(st.day!==t||(D&&D.closed)||started||st.ro)return "";
+  const R=focusPicks();if(!R.length)return "";const ready=R.filter(r=>r.days>=2);const pick=(ready.length?ready:R).slice(0,3);
   const why=r=>[`${r.days} day${r.days===1?"":"s"} since last`,r.sets<r.G?`${r.sets} of ${r.G} weekly sets`:"",r.pct!=null&&r.pct<1?(r.pct<-0.5?"strength dipping":"strength flat"):""].filter(Boolean).join(" · ");
   const rest=R.filter(r=>r.days<2).map(r=>r.p.toLowerCase());
-  box.innerHTML=`<div class="fnhead"><span class="eyebrow">Before you start</span><b>Focus today: ${pick.map(r=>esc(r.p)).join(", ")}</b></div><ul>${pick.map(r=>`<li>${dotHTML(r.p)}<b>${esc(r.p)}</b><span>${why(r)}</span></li>`).join("")}</ul>${rest.length?`<small class="muted">Resting: ${esc(rest.join(", "))} (trained in the last day).</small>`:""}${rhStage()&&rhStage()<3?`<small class="muted">Biceps are left out: the blue rehab section covers them for now. Keep pulls 2–3 reps short of failure.</small>`:""}`;
-  box.hidden=false}
+  return `<div class="focusnote" id="focusNote"><div class="fnhead"><span class="eyebrow">Before you start</span><b>Focus today: ${pick.map(r=>esc(r.p)).join(", ")}</b></div><ul>${pick.map(r=>`<li>${dotHTML(r.p)}<b>${esc(r.p)}</b><span>${why(r)}</span></li>`).join("")}</ul>${rest.length?`<small class="muted">Resting: ${esc(rest.join(", "))} (trained in the last day).</small>`:""}${rhStage()&&rhStage()<3?`<small class="muted">Biceps are left out: the blue rehab section covers them for now. Keep pulls 2–3 reps short of failure.</small>`:""}</div>`;}
 function renderDay(){
   const t=today();$("dayLabel").textContent=st.day===t?"Today · "+longD(st.day):longD(st.day)+", "+parse(st.day).getFullYear();
-  try{renderFocus()}catch(err){console.error(err)}
   {const b=$("rhCheck");if(b)b.hidden=true}
   $("dayInput").value=st.day;$("dayToday").hidden=st.day===t;
   const items=dayItems();const lifts=items.filter(e=>e.type!=="Cardio");
@@ -1546,7 +1543,7 @@ function renderDay(){
      const lbl=on?(conf?`Tap again to remove ${n} exercise${n===1?"":"s"}`:`✓ Selected · tap to remove`):conf?`Tap again to swap (removes ${tagged(act).length})`:other?`Switch to this · ${sub}`:sub;
      return `<button class="fbbtn ${cls}${on?" on":""}${conf?" conf":""}" data-fill="${k}" aria-pressed="${on}"${on||canAdd?"":" disabled"}><b>${on?"✓ ":""}${title}</b><small>${lbl}</small></button>`};
    $("fillBar").innerHTML=`<span class="fbl">Fill this day <em>pick one, or none</em></span>${btn("sched","sch","From Schedule",x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already added")):"—",!!sNew)}${btn("last","wk","From last week",last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already added"):"No workout in the last 4 weeks",!!lNew)}`}
-  $("dayBox").innerHTML=rhSectionHTML()+(items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`);
+  $("dayBox").innerHTML=rhSectionHTML()+(()=>{try{return focusHTML()}catch(err){console.error(err);return ""}})()+(items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`);
   renderFinish();jumpPaint();
 }
 /* ---------- JUMP TO THE EXERCISE IN PROGRESS ---------- */
