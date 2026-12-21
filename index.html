@@ -281,6 +281,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .hin label.sr{display:block;flex:1;font-size:0}
 .hin[hidden]{display:none}
 #pfForm .grid2{align-items:end}
+.railmark{height:0;scroll-margin-top:0}
 .rhsec{display:grid;gap:10px;padding:14px;border-radius:18px;border:2px solid #0EA5E9;background:color-mix(in srgb,#0EA5E9 9%,var(--surface))}
 .rhsec .rhhead b{display:block;font-family:var(--display);font-size:1.25rem;color:#0369A1}.rhsec .rhhead small{color:var(--muted)}
 :root[data-theme="dark"] .rhsec .rhhead b{color:#7DD3FC}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rhsec .rhhead b{color:#7DD3FC}}
@@ -1552,8 +1553,8 @@ function renderDay(){
      const lbl=on?(conf?`Tap again to remove ${n} exercise${n===1?"":"s"}`:`✓ Selected · tap to remove`):conf?`Tap again to swap (removes ${tagged(act).length})`:other?`Switch to this · ${sub}`:sub;
      return `<button class="fbbtn ${cls}${on?" on":""}${conf?" conf":""}" data-fill="${k}" aria-pressed="${on}"${on||canAdd?"":" disabled"}><b>${on?"✓ ":""}${title}</b><small>${lbl}</small></button>`};
    $("fillBar").innerHTML=`<span class="fbl">Fill this day <em>pick one, or none</em></span>${btn("sched","sch","From Schedule",x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already added")):"—",!!sNew)}${btn("last","wk","From last week",last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already added"):"No workout in the last 4 weeks",!!lNew)}`}
-  $("dayBox").innerHTML=(()=>{try{return focusHTML()}catch(err){console.error(err);return ""}})()+(items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`)+rhSectionHTML();
-  renderFinish();jumpPaint();
+  $("dayBox").innerHTML=(()=>{try{return focusHTML()}catch(err){console.error(err);return ""}})()+(items.length?'<div class="railmark" data-rail="Workout" data-rail-full="Workout exercises"></div>':"")+(items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`)+rhSectionHTML();
+  renderFinish();jumpPaint();try{if(!$("v-log").hidden)buildRail()}catch(_){}
 }
 /* ---------- JUMP TO THE EXERCISE IN PROGRESS ---------- */
 /* Two jump buttons: the top open exercise, and the one you logged most recently (if different). Each shows only while its card is off screen. */
@@ -2501,7 +2502,7 @@ function renderRhProgress(){const pn=$("rhProg");if(!pn)return;const r=rhPlan();
 function rhSectionHTML(){try{rhEnsure()}catch(err){console.error(err)}const d=st.day;const items=(st.rh||[]).filter(e=>e.date===d).sort((a,b)=>(a.ord||0)-(b.ord||0));const on=!!rhPlan();
   if(!items.length&&!(on&&d===today()))return "";const r=rhPlan();const v=r?(r.pain||{})[d]:null;const T=on?rhToday(d):null;const A=on?rhAdvice():null;const k=rhStage();
   const done=items.filter(e=>e.done).length;
-  return `<section class="rhsec" aria-label="Biceps tendon rehab"><div class="rhhead"><div><span class="eyebrow">Separate from your workout</span><b>Biceps tendon rehab</b>${k?`<small>Stage ${k}: ${RH_STAGES[k].name}${items.length?` · ${done} of ${items.length} done`:""}</small>`:""}</div></div>
+  return `<section class="rhsec" aria-label="Biceps tendon rehab" data-rail="Tendon" data-rail-full="Biceps tendon rehab"><div class="rhhead"><div><span class="eyebrow">Separate from your workout</span><b>Biceps tendon rehab</b>${k?`<small>Stage ${k}: ${RH_STAGES[k].name}${items.length?` · ${done} of ${items.length} done`:""}</small>`:""}</div></div>
    ${on&&d===today()&&!st.ro?`<div class="rhq"><b>Elbow-crease pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up.</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>`:""}
    ${on?rhGuideHTML(k):""}
    ${T&&T.why?`<div class="rhwhy">${esc(T.why)}${v==null&&d===today()?" Rate your pain and this updates.":""}</div>`:""}
@@ -4069,9 +4070,9 @@ const RAILSHORT={"Most improved muscle":"Improved","Add an exercise":"Add","Hard
   "Your progress":"Glance","Day, week and month":"Totals","Find an exercise":"Find","Add your own exercise":"Add own","Pre-fill the Log":"Pre-fill","Your daily calories":"Daily cal","Protein, carbs, fat, fibre & sodium":"Macros",
   "Today's food":"Today","Your calories":"Calories","Cardio minutes":"Cardio min","Calories burned":"Burned","Lift progress":"Lifts","Health data":"Health","Daily activity":"Activity",
   "Finish workout":"Finish","Weight and waist":"Body","Your profile":"Profile","Workout complete":"Finish"};
-function railTop(){let b=0;for(const el of [document.querySelector("nav.tabs"),$("timerbar")]){if(!el)continue;const r=el.getBoundingClientRect();if(r.height>0&&r.top<120&&r.bottom>b&&getComputedStyle(el).position!=="static")b=r.bottom}return b+8}
+function railTop(){const n=document.querySelector("nav.tabs");if(!n)return 8;const cs=getComputedStyle(n);if(cs.position==="static")return 8;return (parseFloat(cs.top)||0)+n.offsetHeight+8}
 function railTargets(){const v=document.querySelector("section.view:not([hidden])");if(!v)return[];const out=[];const seen=new Set();
-  for(const h of v.querySelectorAll(".panel h2, .balance .bl:first-child, .done-hero .eyebrow")){const box=h.closest(".panel,.balance");if(!box||seen.has(box)||box.hidden||box.offsetParent===null)continue;seen.add(box);
+  for(const h of v.querySelectorAll(".panel h2, .balance .bl:first-child, .done-hero .eyebrow, [data-rail]")){if(h.dataset.rail){if(!seen.has(h)&&h.offsetParent!==null){seen.add(h);out.push([h,h.dataset.rail,h.dataset.railFull||h.dataset.rail])}continue}const box=h.closest(".panel,.balance");if(!box||seen.has(box)||box.hidden||box.offsetParent===null)continue;seen.add(box);
     let t=(h.textContent||"").replace(/·.*$/,"").trim();if(/^calorie balance/i.test(t))t="Balance";const lab=RAILSHORT[t]||(t.length>11?t.split(/\s+/).reduce((a,w)=>(a+" "+w).trim().length<=11?(a+" "+w).trim():a,"")||t.slice(0,11):t);out.push([box,lab,t])}
   return out}
 let railT=null;function buildRail(){clearTimeout(railT);railT=setTimeout(()=>{let r=$("siderail");if(!r){r=document.createElement("nav");r.id="siderail";r.setAttribute("aria-label","Jump to section");document.querySelector("nav.tabs").appendChild(r);
