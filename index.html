@@ -1430,23 +1430,25 @@ function coachBase(e){
   const reps=Array.from({length:n},(_,k)=>Math.min(hi,((work[k]||work[work.length-1]).r)+1));
   return{w:W,reps,msg:`Stay at ${fmtW(W)} ${u} and add a rep to each set. When every set reaches ${hi}, the weight goes up.`};
 }
+/* How many warm-up sets, from published warm-up research:
+   heavy sets (6 reps or fewer) benefit from a progressive warm-up that climbs toward the working weight
+   (Ribeiro et al. 2020: 2 sets at about 40% and 80% of the training load), while for moderate 8-12 rep work
+   one or two sets is plenty and extra sets add little (Korakakis et al. 2025). Only the first exercise
+   for a muscle needs them; later exercises for the same muscle are already warm. */
+function wuPlan(name,target){const rr=repRange(target)||[8,12];const hi=rr[1];const x=EXBY[name]||{};const pt=x.p||partOf(name);
+  const big=BENCHLIKE.has(name)||SQUATLIKE.has(name)||DEADLIKE.has(name)||HEAVY.has(name)||/^(barbell )?(back |front )?squat$|^(barbell |conventional |sumo )?deadlift$|^(barbell )?bench press$/i.test(name);const comp=big||isCompound(name)||UPPER_BIG.has(name)||LOWER_BIG.has(name)||DBPRESS.has(name)||/\b(press|squat|row|pull-?ups?|pulldown|deadlift|lunge|dips?|chin-?ups?|thrust|clean)\b/i.test(name)&&!/curl|raise|extension|fly|kickback/i.test(name);
+  const lower=["Quads","Hamstrings & glutes","Full body"].includes(pt)||SQUATLIKE.has(name)||DEADLIKE.has(name)||LOWER_BIG.has(name)||/squat|deadlift|lunge|leg press|hip thrust/i.test(name);
+  const heavy=hi<=6,light=hi>12;let n,why;
+  if(heavy){n=big?3:comp?2:1;why=big?"heavy main lift: climb in 3 steps toward your working weight":comp?"heavy compound lift: 2 sets climbing toward your working weight":"heavy isolation set: 1 lighter set first"}
+  else if(light){n=comp?1:0;why=comp?"light, high-rep work: 1 easy set is enough":"high-rep isolation: your first set is light enough to warm you up"}
+  else{n=big||(comp&&lower)?2:1;why=big?"main lift, moderate reps: 2 sets, one light and one near your working weight":comp&&lower?"big lower-body lift: 2 sets for the larger muscles and joints":comp?"compound lift, moderate reps: 1 set is enough":"isolation, moderate reps: 1 light set is enough"}
+  return{n,why}}
 function suggestWarmups(name,target,W){
-  const kg=unit()==="kg",bar=kg?20:45;const rr=repRange(target)||[8,12];const lo=rr[0],hi=rr[1];
-  let scheme,useBar=false,plate=false;
-  if(BENCHLIKE.has(name)){useBar=plate=true;scheme=[[.45,8],[.60,5],[.80,3]]}
-  else if(SQUATLIKE.has(name)){useBar=plate=true;scheme=[[.40,8],[.60,5],[.80,3]];if(hi<=5)scheme.push([.90,1])}
-  else if(DEADLIKE.has(name)){plate=true;scheme=[[.40,5],[.55,3],[.70,2],[.85,1]]}
-  else if(HEAVY.has(name)){plate=true;scheme=[[.30,8],[.50,5],[.70,3]];if(hi<=6)scheme.push([.85,1])}
-  else if(DBPRESS.has(name)){scheme=[[.30,8],[.50,5],[.70,3]]}
-  else if(UPPER_BIG.has(name)||LOWER_BIG.has(name)||isCompound(name)){scheme=[[.50,8],[.75,4]]}
-  else scheme=[[.50,10]];
-  if(lo>=8)scheme=scheme.filter(s=>s[0]<=.75).map(s=>[s[0],s[1]+2]);
-  const bb=EXBY[name]&&EXBY[name].eq==="barbell";const step=(plate||bb)?(kg?2.5:5):wStep();const out=[];
-  if(useBar&&W>bar)out.push({w:bar,r:BENCHLIKE.has(name)?12:10});
-  const stk=stackOf(name);
-  for(const[p,r] of scheme){const w=stk?snapStack(name,W*p,0):roundTo(W*p,step);if(w<=0||w>=W)continue;if(useBar&&w<=bar)continue;if(out.length&&w<=out[out.length-1].w)continue;out.push({w,r})}
-  /* default to one warm-up set, the one nearest 55% of the working weight; more can be added with "+ Add a warm-up set" */
-  if(out.length>1)return [out.reduce((a,b)=>Math.abs(b.w/W-.55)<Math.abs(a.w/W-.55)?b:a)];
+  const kg=unit()==="kg",bar=kg?20:45;const P=wuPlan(name,target);if(!P.n||!(W>0))return[];
+  const scheme=P.n===1?[[.6,6]]:P.n===2?[[.45,6],[.75,3]]:DEADLIKE.has(name)?[[.4,5],[.6,3],[.8,1]]:[[.4,6],[.6,4],[.8,2]];
+  const barbell=BENCHLIKE.has(name)||SQUATLIKE.has(name)||(EXBY[name]&&EXBY[name].eq==="barbell");const plate=barbell||DEADLIKE.has(name)||HEAVY.has(name);
+  const step=plate?(kg?2.5:5):wStep();const stk=stackOf(name);const out=[];
+  for(const[p,r] of scheme){let w=stk?snapStack(name,W*p,0):roundTo(W*p,step);if(barbell&&w<bar)w=bar;if(w<=0||w>=W)continue;if(out.length&&w<=out[out.length-1].w)continue;out.push({w,r})}
   return out;
 }
 function setsText(e){const s=e.setList||[];if(isTimed(e))return s.map(x=>x.r+"s"+(Number(x.w)?" @ "+fmtW(conv(x.w,e.unit)):"")).join(", ")+(s.some(x=>Number(x.w))?" "+unit():"");
@@ -1796,14 +1798,15 @@ function card(e){
     const tgt=`${lastBox(e,last)}${exNoteHTML(e.exercise)}<div class="spread"><label class="inl">Sets<select data-sg="1">${opts([1,2,3,4,5,6,7,8],goalN)}</select></label><label class="inl">${timed?"Time goal":"Rep goal"}<select data-tgt="1">${opts(timed?TIME_TARGETS:TARGETS,e.target)}</select></label></div>`;
     const cb=c?`<div class="coach${c.up?" up":c.down?" down":""}"><b>${c.up?"Level up":c.down?"Reset":c.first?"Getting started":"Today's goal"}</b> ${esc(c.msg)}</div>`:"";
     let wuHTML="";const firstOf=firstOfPart(e);
-    if(!timed&&firstOf&&firstOf!==e&&!(e.warmups||[]).some(w=>w.done)){
+    if(!timed&&firstOf&&firstOf!==e&&!(e.warmups||[]).some(w=>w.done)&&!(wuPlan(e.exercise,e.target).n>=3)){
       wuHTML=`<div class="wunote"><b>Warm-up</b> Not needed. Your ${esc(partWords(e))} ${/s$/.test(partWords(e))&&!/biceps|triceps/.test(partWords(e))?"are":"is"} already warm from ${esc(firstOf.exercise)}.</div>`;
     }else if(!timed){
       const saved=(e.warmups||[]).length>0;const W=workW(e,ui);let rows=null,msg="";
       if(saved)rows=e.warmups.map(s=>({w:r2(conv(s.w,e.unit)),r:s.r,done:!!s.done}));
       else if(W===null)msg="Enter the weight for your first working set below, and your warm-up sets will appear here.";
       else if(W===0)msg="Body-weight exercise: a few easy reps are enough to warm up.";
-      else{rows=suggestWarmups(e.exercise,e.target,W).map(s=>({w:s.w,r:s.r,done:false}));if(!rows.length)msg="This weight is light enough that no warm-up sets are needed."}
+      else{rows=suggestWarmups(e.exercise,e.target,W).map(s=>({w:s.w,r:s.r,done:false}));const P=wuPlan(e.exercise,e.target);msg=rows.length?`${P.n} warm-up set${P.n===1?"":"s"} suggested: ${P.why}.`:P.n?"This weight is light enough that no warm-up sets are needed.":`No warm-up sets needed: ${P.why}.`}
+      if(saved&&!msg){const P=wuPlan(e.exercise,e.target);msg=`Suggested: ${P.n} set${P.n===1?"":"s"} (${P.why}).`}
       const n=rows?rows.length:0,dn=rows?rows.filter(r=>r.done).length:0;const open=!!ui.wuOpen;
       wuHTML=`<div class="wu"><button class="wutoggle" data-act="wutoggle" aria-expanded="${open}"><span><b>Warm-up</b> ${n?`${dn} of ${n} done${saved?"":" · suggested"}`:W===null?"waiting for your weight":"none needed"}</span><span aria-hidden="true">${open?"▴":"▾"}</span></button>${open?`<div class="wubody">${msg?`<p class="muted wumsg">${esc(msg)}</p>`:""}${n?`<div class="wuh"><span>Done</span><span>Weight (${unit()})</span><span>Reps</span><span style="text-align:right">%</span><span></span></div>${rows.map((s,k)=>s.done&&ui.wuEdit!==k?`<button class="wurow ro done" data-act="editwu" data-k="${k}" aria-label="Edit warm-up set ${k+1}"><span class="okmark">✓</span><span class="rov">${s.w?fmtW(s.w)+" "+unit():"Body wt"}</span><span class="rov">${s.r} reps</span><span class="pct">${W?Math.round(s.w/W*100)+"%":""}</span><span class="pen" aria-hidden="true">✎</span></button>`:`<div class="wurow${s.done?" done editing":""}" data-k="${k}"><label class="check"><input type="checkbox" data-wu="done"${s.done?" checked":""} aria-label="Warm-up set ${k+1} done"></label>${wField('data-wu="w"',s.w,`warm-up set ${k+1} weight`,e.exercise)}<select data-wu="r" aria-label="Warm-up set ${k+1} reps">${opts(REPS,s.r)}</select><span class="pct">${W?Math.round(s.w/W*100)+"%":""}</span><button class="icon danger" data-act="rmwu" aria-label="Remove warm-up set ${k+1}">×</button>${s.done?`<div class="editbar"><span class="muted">Editing warm-up set ${k+1}</span><button class="primary" data-act="donewu">Done</button></div>`:""}</div>`).join("")}`:""}${W?`<button class="ghost addset" data-act="addwu">+ Add a warm-up set</button>`:""}</div>`:""}</div>`;
     }
