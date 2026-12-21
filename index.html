@@ -304,7 +304,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .rhnote{display:grid;gap:1px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:.84rem}.rhnote .lbl{color:#0284C7}.rhnote.warn .lbl{color:#DC2626}
 .focusnote{display:grid;gap:8px;padding:14px 16px;border-radius:16px;border:2px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
 .focusnote .fnhead{display:grid;gap:2px}.focusnote .fnhead b{font-family:var(--display);font-size:1.15rem;line-height:1.25}
-.setupph{margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:8px 12px}.setupph summary{cursor:pointer;font-weight:700;font-size:.88rem}.setupph figure,.setupfig{margin:8px 0 0;display:grid;gap:4px}.setupph img,.setupfig img{width:100%;max-height:70vh;object-fit:contain;border-radius:10px;background:var(--sunk)}.setupph figcaption,.setupfig figcaption{font-size:.78rem;color:var(--muted)}
+.setupph{margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:8px 12px}.setupph summary{cursor:pointer;font-weight:700;font-size:.88rem}.setupph figure,.setupfig figure{margin:8px 0 0;display:grid;gap:4px}.setuppos{margin:6px 0 0;font-size:.86rem;font-weight:600}.setupph img,.setupfig img{width:100%;max-height:70vh;object-fit:contain;border-radius:10px;background:var(--sunk)}.setupph figcaption,.setupfig figcaption{font-size:.78rem;color:var(--muted)}
 .wwarn{display:grid;gap:6px;margin-top:8px;padding:10px 12px;border-radius:12px;border:2px solid #F59E0B;background:color-mix(in srgb,#F59E0B 14%,var(--surface));font-size:.88rem;line-height:1.4}.wwarn .row{display:flex;flex-wrap:wrap;gap:8px}
 .focusnote .fnin{color:var(--good);font-weight:700}
 .focusnote ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}.focusnote li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:.88rem}.focusnote li span:last-child{color:var(--muted)}
@@ -1737,9 +1737,12 @@ const EXNOTE={"Nautilus lat pulldown machine":{t:"Weight stack: 20–240 lb in 1
   "Nautilus leg press machine":{t:"Empty sled: 100 lb (45.5 kg). You push about 71% of sled + plates.",ex:"Example: 100 lb sled + 180 lb of plates = 280 lb total, which pushes like about 199 lb."},
   "Leg press":{t:"Nautilus Angled Leg Press: empty sled 100 lb (45.5 kg). You push about 71% of sled + plates.",ex:"Example: 100 lb sled + 180 lb of plates = 280 lb total, which pushes like about 199 lb."}};
 /* Your own setup photos (rack hooks, safety arms, seat settings) */
-const SETUP_PH=[{rx:/^(bench press|barbell bench press - medium grip|bench press - powerlifting|close-?grip (barbell )?bench press|barbell guillotine bench press)$/i,src:"img/setup/bench-press.jpg",cap:"Your rack setup: where the bar hooks (top) and safety arms (bottom) go on the upright"}];
+const SETUP_PH=[
+  {rx:/^(incline bench press|barbell incline bench press - medium grip|incline barbell bench press)$/i,pos:"Bar hooks: top of the hook bracket just under hole 14. Safety arms: top of the bracket just under hole 10.",short:"hooks under 14, safeties under 10",ph:[{src:"img/setup/incline-bench-press.jpg",cap:"Incline bench: hooks under 14, safety arms under 10"}]},
+  {rx:/^(bench press|barbell bench press - medium grip|bench press - powerlifting|close-?grip (barbell )?bench press|barbell guillotine bench press)$/i,pos:"Where the bar hooks (top) and safety arms (bottom) go on the upright.",short:"hook and safety positions",ph:[{src:"img/setup/bench-press.jpg",cap:"Flat bench: bar hooks at the top, safety arms below"}]}];
 const setupOf=n=>SETUP_PH.find(x=>x.rx.test(String(n||"")))||null;
-const setupHTML=n=>{const S=setupOf(n);return S?`<details class="setupph"><summary>📷 Setup photo <span class="muted">· hook and safety positions</span></summary><figure><img src="${S.src}" alt="${esc(S.cap)}" loading="lazy"><figcaption>${esc(S.cap)}</figcaption></figure></details>`:""};
+const setupFigs=S=>S.ph.map(f=>`<figure><img src="${f.src}" alt="${esc(f.cap)}" loading="lazy"><figcaption>${esc(f.cap)}</figcaption></figure>`).join("");
+const setupHTML=n=>{const S=setupOf(n);return S?`<details class="setupph"><summary>📷 Rack setup <span class="muted">· ${esc(S.short)}</span></summary><p class="setuppos">${esc(S.pos)}</p>${setupFigs(S)}</details>`:""};
 const exNoteHTML=n=>{const x=EXNOTE[n];return x?`<details class="exnote"><summary>📌 ${esc(x.t)} <span class="exmore">Example</span></summary><p>${esc(x.ex)}</p></details>`:""};
 /* Weekly hard sets for this muscle (last 7 days) against the coach's 10-set growth target */
 const WK_SET_GOAL=10;
@@ -2873,7 +2876,7 @@ async function openDetail(name){
   if(e){
     h+=`<figure class="photo"><div class="ph" id="shPhoto">${e.nf?`<span class="muted">Loading photos…</span>`:`<span class="muted">No photo available for this exercise.</span>`}</div>${e.nf?`<figcaption><span>${e.nf>1?"Start":"Position"}</span><span>${e.nf>1?"Finish":""}</span></figcaption>`:""}</figure>`;
     if(EXNOTE[name])h+=`<section class="tdbox" style="border-left-color:#B45309"><h3>Machine note</h3>${exNoteHTML(name)}</section>`;
-    if(setupOf(name)){const S=setupOf(name);h+=`<section class="tdbox" style="border-left-color:#0EA5E9"><h3>Your setup photo</h3><figure class="setupfig"><img src="${S.src}" alt="${esc(S.cap)}" loading="lazy"><figcaption>${esc(S.cap)}</figcaption></figure></section>`}
+    if(setupOf(name)){const S=setupOf(name);h+=`<section class="tdbox setupfig" style="border-left-color:#0EA5E9"><h3>Your rack setup</h3><p class="setuppos">${esc(S.pos)}</p>${setupFigs(S)}</section>`}
     if(e.td)h+=`<section class="tdbox"><h3>Tendon focus</h3><p><b>${esc(TKIND[e.td.k])}</b> · ${esc(e.td.d)} · target ${esc(e.td.t)}</p><p class="muted">Tendons get stronger from slow, heavy, controlled loading. Do these 2–3 times a week on non-consecutive days; changes in a tendon take about 12 weeks to build. The photo shows the base movement.</p></section>`;
     h+=`<section><h3>What it does</h3><p>${esc(describe(e))}</p></section>`;
     h+=`<section><h3>Muscles worked</h3><div class="mmap">${muscleMap(e.pm,e.sm)}</div><div class="legend mlegend"><span><i style="background:var(--m-pri)"></i>Main: ${esc(cap(listWords(e.pm))||"none listed")}</span>${e.sm.length?`<span><i style="background:var(--m-sec)"></i>Also works: ${esc(cap(listWords(e.sm)))}</span>`:""}</div></section>`;
