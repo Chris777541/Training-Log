@@ -1384,7 +1384,30 @@ function painNotes(days){const from=addDays(today(),-(days||21));const out=[];
   return out.sort((a,b)=>b.date.localeCompare(a.date))}
 function painFor(e){if(!e||e.type==="Cardio")return null;const pn=painNotes(14);const part=e.part||partOf(e.exercise);
   return pn.find(n=>n.ex===e.exercise&&n.date<st.day)||pn.find(n=>!n.ex&&n.area&&n.parts.includes(part)&&n.date<st.day&&n.date>=addDays(st.day,-7))||null}
-function coach(e){const c0=coachBase(e);const pn=painFor(e);const rk=rhStage();
+/* Notes on an exercise steer its next recommendation.
+   Pain or "too heavy": start one step lighter than the weight named in the note (or the heaviest weight that day) and stay there.
+   "Too easy": allow an extra step up. The note stops counting after 14 days (pain) or 10 days (too heavy / too easy) with no new note. */
+const OK_RX=/\b(no|without|zero|didn'?t|did not|doesn'?t|does not|wasn'?t|not)\s+(\w+\s+)?(pain\w*|hurt\w*|sore\w*|ache\w*)|pain[- ]?free|felt (good|fine|great|better|strong)|all good|no issues?\b/i;
+const HEAVY_RX=/\b(too heavy|very heavy|heavy|struggl\w*|couldn'?t|could not|failed|form (broke|broke down|was off|slipped)|grind\w*|barely)\b/i;
+const EASY_RX=/\b(too easy|easy|too light|felt light|could (do|have done) more|go up|increase|more weight)\b/i;
+function noteFor(e){if(!e||e.type==="Cardio"||isTimed(e))return null;const from=addDays(st.day,-14);
+  const H=st.log.filter(x=>x.exercise===e.exercise&&x.date<st.day&&x.date>=from&&x.notes&&String(x.notes).trim()).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
+  for(const x of H){const t=String(x.notes);if(OK_RX.test(t)&&!/\b(but|except|still)\b/i.test(t))return{kind:"ok",date:x.date};const kind=PAIN_RX.test(t)?"pain":HEAVY_RX.test(t)&&!/not (too )?heavy/i.test(t)?"heavy":EASY_RX.test(t)?"easy":null;if(!kind)continue;
+    const days=kind==="pain"?14:10;if(x.date<addDays(st.day,-days))continue;
+    const logged=mainSets(x).map(s=>conv(s.w,x.unit)).filter(v=>v>0);let w=null;
+    const re=/(?:@|at\s+)?(\d+(?:\.\d+)?)\s*(lbs?|pounds?|kgs?|kilos?)?/gi;let m;
+    while((m=re.exec(t))){const v=Number(m[1]);let val=v;if(m[2]){const kg=/^k/i.test(m[2]);val=kg?(unit()==="kg"?v:v*2.20462):(unit()==="kg"?v/2.20462:v)}
+      if(m[2]||/^(@|at)/i.test(m[0])||logged.some(l=>Math.abs(l-val)<0.6)){w=Math.round(val*10)/10;break}}
+    return{kind,text:t,date:x.date,w,top:logged.length?Math.max(...logged):null,until:addDays(x.date,days)}}
+  return null}
+function stepDown(name,w){return stackOf(name)?snapStack(name,w-0.01,-1):Math.max(0,Math.round((w-incFor(name))*10)/10)}
+function stepUp(name,w){return stackOf(name)?snapStack(name,w+0.01,1):Math.round((w+incFor(name))*10)/10}
+function coach(e){const c0=coachBase(e);const N=c0&&!c0.first?noteFor(e):null;
+  if(N&&N.kind!=="ok"){const u=unit();const q=`Your note on ${short(N.date)}: “${N.text.slice(0,80)}${N.text.length>80?"…":""}”.`;const back=`With no new notes, it goes back to building toward your goals from ${short(N.until)}.`;
+    if(N.kind==="pain"||N.kind==="heavy"){const base=N.w||N.top||c0.w;if(base){const lim=stepDown(e.exercise,base);const w=c0.w!==""&&c0.w!=null&&Number(c0.w)<lim?Number(c0.w):lim;
+      return Object.assign({},c0,{w,up:false,pain:N.kind==="pain",note:true,msg:N.kind==="pain"?`${q} Start lighter at ${fmtW(w)} ${u} this time and stay there while it settles. If it hurts during a set, drop another step or stop; pain that's sharp, or worse each week, is a reason to see a physiotherapist. ${back}`:`${q} Going one step lighter to ${fmtW(w)} ${u} so every set is solid. ${back}`})}}
+    if(N.kind==="easy"&&c0.w){const w=c0.up?c0.w:stepUp(e.exercise,Number(c0.w));return Object.assign({},c0,{w,up:true,note:true,msg:`${q} ${c0.up?c0.msg:`Moving up to ${fmtW(w)} ${u}; aim for ${c0.reps[0]} reps per set.`}`})}}
+  const pn=N&&N.kind==="ok"?null:painFor(e);const rk=rhStage();
   if(c0&&!pn&&!e.rh&&rk&&rk<3&&RH_PULL(e)){const W=c0.w;const lp=lastFor(e.exercise,e);const lw=lp?Math.max(0,...mainSets(lp).map(x=>conv(x.w,lp.unit))):0;const hold=c0.up&&lw?lw:W;
     return Object.assign({},c0,{w:hold,up:false,msg:`Biceps tendon plan, stage ${rk}: keep this at ${fmtW(hold)} ${unit()} and stop 2–3 reps short of failure. No drop sets. Weights on pulling and biceps lifts go up again in stage 3.`})}
   if(!c0||!pn)return c0;
