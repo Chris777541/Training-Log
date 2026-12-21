@@ -1519,20 +1519,20 @@ function groupedCards(items){
   return h?h+`</div></section>`:"";
 }
 /* ---------- BEFORE THE WORKOUT: which muscles to train, by rest and progress ---------- */
-function focusPicks(){const T=today();const since=isoMinus(T,90),wk=isoMinus(T,7);let G={};try{for(const g of muscleGains(42))G[g.part]=g.pct}catch(_){}
+function focusPicks(){const T=today();const since=isoMinus(T,90),wk=monStart(T);let G={};try{for(const g of muscleGains(42))G[g.part]=g.pct}catch(_){}
   const rows=[];for(const[p] of PARTS){if(p==="Cardio"||p==="Full body")continue;
     if(p==="Biceps"&&rhStage()&&rhStage()<3)continue;
     const L=st.log.filter(e=>e.type!=="Cardio"&&e.date<T&&e.date>=since&&(e.part||partOf(e.exercise))===p&&mainSets(e).length);if(!L.length)continue;
     const last=L.reduce((a,e)=>e.date>a?e.date:a,"");const days=Math.round((parse(T)-parse(last))/864e5);
-    const sets=L.filter(e=>e.date>=wk).reduce((a,e)=>a+mainSets(e).length,0);const pct=G[p];
-    const WG=wkGoal(p);let sc=Math.min(days,14)+(sets<WG?(WG-sets)*0.25:0)+(pct!=null&&pct<1?1.5:0);if(days<2)sc-=20;
-    rows.push({p,days,sets,pct,sc,G:WG})}
+    let sets=0;const pct=G[p];
+    const WG=wkGoal(p);const WC=wkCount(p,T);const wdays=WC.days;sets=WC.n;let sc=Math.min(days,14)+(sets<WG?(WG-sets)*0.25:0)+(WG===WK_SET_GOAL&&wdays<WK_DAY_GOAL?(WK_DAY_GOAL-wdays)*1:0)+(pct!=null&&pct<1?1.5:0);if(days<2)sc-=20;
+    rows.push({p,days,sets,pct,sc,G:WG,wdays})}
   return rows.sort((a,b)=>b.sc-a.sc)}
 function focusHTML(){const t=today();const D=st.days[t];
   const started=st.log.some(e=>e.date===t&&e.type!=="Cardio"&&mainSets(e).length);
   if(st.day!==t||(D&&D.closed)||st.ro)return "";const todayParts=new Set(st.log.filter(e=>e.date===t&&e.type!=="Cardio").map(e=>e.part||partOf(e.exercise)));
   const R=focusPicks();if(!R.length)return "";const ready=R.filter(r=>r.days>=2);const pick=(ready.length?ready:R).slice(0,3);
-  const why=r=>[`${r.days} day${r.days===1?"":"s"} since last`,r.sets<r.G?`${r.sets} of ${r.G} weekly sets`:"",r.pct!=null&&r.pct<1?(r.pct<-0.5?"strength dipping":"strength flat"):""].filter(Boolean).join(" · ");
+  const why=r=>[`${r.days} day${r.days===1?"":"s"} since last`,r.sets<r.G?`${r.sets} of ${r.G} sets this week`:"",r.G===WK_SET_GOAL&&r.wdays<WK_DAY_GOAL?`${r.wdays} of ${WK_DAY_GOAL} days`:"",r.pct!=null&&r.pct<1?(r.pct<-0.5?"strength dipping":"strength flat"):""].filter(Boolean).join(" · ");
   const rest=R.filter(r=>r.days<2).map(r=>r.p.toLowerCase());
   return `<div class="focusnote" id="focusNote"><div class="fnhead"><span class="eyebrow">${started?"Today's focus":"Before you start"}</span><b>Focus today: ${pick.map(r=>esc(r.p)).join(", ")}</b></div><ul>${pick.map(r=>`<li>${dotHTML(r.p)}<b>${esc(r.p)}</b><span>${why(r)}${todayParts.has(r.p)?` · <b class="fnin">✓ in today's workout</b>`:""}</span></li>`).join("")}</ul>${rest.length?`<small class="muted">Resting: ${esc(rest.join(", "))} (trained in the last day).</small>`:""}${rhStage()&&rhStage()<3?`<small class="muted">Biceps are left out: the blue rehab section covers them for now. Keep pulls 2–3 reps short of failure.</small>`:""}</div>`;}
 function renderDay(){
@@ -1713,10 +1713,23 @@ const EXNOTE={"Nautilus lat pulldown machine":{t:"Weight stack: 20–240 lb in 1
 const exNoteHTML=n=>{const x=EXNOTE[n];return x?`<details class="exnote"><summary>📌 ${esc(x.t)} <span class="exmore">Example</span></summary><p>${esc(x.ex)}</p></details>`:""};
 /* Weekly hard sets for this muscle (last 7 days) against the coach's 10-set growth target */
 const WK_SET_GOAL=10;
+/* training week runs Monday to Sunday */
+const monStart=s=>{const d=parse(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return iso(d)};
+const WK_DAY_GOAL=2;
+function wkCount(pt,upTo){const d0=monStart(upTo);const L=st.log.filter(x=>x.date>=d0&&x.date<=upTo&&x.type!=="Cardio"&&(x.part||partOf(x.exercise))===pt&&mainSets(x).length);
+  return{n:L.reduce((a,x)=>a+mainSets(x).length,0),days:new Set(L.map(x=>x.date)).size,daysLeft:6-Math.round((parse(upTo)-parse(d0))/864e5)}}
 function wkNote(e){if(e.type==="Cardio"||e.rh)return "";const pt=e.part||partOf(e.exercise);if(!pt||["Cardio","Full body"].includes(pt))return "";
-  const d0=addDays(e.date,-6);const n=st.log.filter(x=>x.date>=d0&&x.date<=e.date&&x.type!=="Cardio"&&(x.part||partOf(x.exercise))===pt).reduce((a,x)=>a+mainSets(x).length,0);
+  const W=wkCount(pt,e.date);const n=W.n;
   const G=wkGoal(pt);if(G===0)return `<div class="wknote"><span class="lbl">Weekly sets · biceps tendon plan</span><span>No direct biceps sets this stage; your tendon holds are the biceps work.${n?` (${n} logged this week)`:""}</span></div>`;
-  const left=G-n;return `<div class="wknote${left<=0?" met":""}"><span class="lbl">Weekly sets for growth${G!==WK_SET_GOAL?" · tendon plan":""}</span><span>${left>0?`<b>${left} more ${esc(pt.toLowerCase())} set${left===1?"":"s"}</b> to reach ${G} this week (${n} done)`:`<b>✓ ${esc(pt)}: ${n} sets</b> this week${G!==WK_SET_GOAL?", plan limit reached: no more hard biceps sets this week":", target met"}`}</span></div>`}
+  const left=G-n;const plan=G!==WK_SET_GOAL;const lp=esc(pt.toLowerCase());
+  if(plan)return `<div class="wknote${left<=0?" met":""}"><span class="lbl">Weekly sets · tendon plan (Mon–Sun)</span><span>${left>0?`<b>${left} more ${lp} set${left===1?"":"s"}</b> to reach ${G} this week (${n} done)`:`<b>✓ ${esc(pt)}: ${n} sets</b> this week, plan limit reached: no more hard biceps sets this week`}</span></div>`;
+  const today=(st.log.some(x=>x.date===e.date&&x!==e&&(x.part||partOf(x.exercise))===pt&&mainSets(x).length)||mainSets(e).length)?0:1;const dNow=W.days+today;
+  const setsOk=left<=0,daysOk=W.days>=WK_DAY_GOAL,met=setsOk&&daysOk;
+  const dTxt=`${Math.min(W.days,WK_DAY_GOAL)} of ${WK_DAY_GOAL} days`;
+  let msg;if(met)msg=`<b>✓ ${esc(pt)}: ${n} sets over ${W.days} days</b> this week, target met`;
+  else if(setsOk)msg=`<b>${n} of ${G} sets ✓ · ${dTxt}</b>. Train ${lp} once more this week${W.daysLeft>=1?"":" (next week, aim for 2 days)"} for growth.`;
+  else{const half=Math.min(left,Math.ceil(G/WK_DAY_GOAL));msg=`<b>${left} more ${lp} set${left===1?"":"s"}</b> · ${n} of ${G} sets, ${dTxt} this week`+(W.days===0?`. Today is day 1: about ${half} sets now, the rest on a second day.`:W.days===1&&today===0?`. A second ${lp} day is still to come: about ${half} sets.`:W.days===1&&today===1?`. Today makes 2 days: about ${left} set${left===1?"":"s"} to finish the week's target.`:".")}
+  return `<div class="wknote${met?" met":""}"><span class="lbl">Weekly target for growth (Mon–Sun) · ${G} sets over ${WK_DAY_GOAL}+ days</span><span>${msg}</span></div>`}
 function lastBox(e,last){
   if(!last)return `<div class="lastbox"><span class="lbl">Last time</span><span>No previous record. This is your first time logging it.</span>${wkNote(e)}${rhNote(e)}</div>`;
   const when=longD(last.date);let main;
