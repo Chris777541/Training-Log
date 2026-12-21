@@ -1582,7 +1582,8 @@ function renderDay(){
      const lbl=on?(conf?`Tap again to remove ${n} exercise${n===1?"":"s"}`:`✓ Selected · tap to remove`):conf?`Tap again to swap (removes ${tagged(act).length})`:other?`Switch to this · ${sub}`:sub;
      return `<button class="fbbtn ${cls}${on?" on":""}${conf?" conf":""}" data-fill="${k}" aria-pressed="${on}"${on||canAdd?"":" disabled"}><b>${on?"✓ ":""}${title}</b><small>${lbl}</small></button>`};
    $("fillBar").innerHTML=`<span class="fbl">Fill this day <em>pick one, or none</em></span>${btn("sched","sch","From Schedule",x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already added")):"—",!!sNew)}${btn("last","wk","From last week",last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already added"):"No workout in the last 4 weeks",!!lNew)}`}
-  $("dayBox").innerHTML=(()=>{try{return focusHTML()}catch(err){console.error(err);return ""}})()+(items.length?'<div class="railmark" data-rail="Workout" data-rail-full="Workout exercises"></div>':"")+(items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`)+rhSectionHTML();
+  {const _html=(()=>{try{return focusHTML()}catch(err){console.error(err);return ""}})()+(items.length?'<div class="railmark" data-rail="Workout" data-rail-full="Workout exercises"></div>':"")+(items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`)+rhSectionHTML();
+  const box=$("dayBox");if(!(st.quietRender&&box._h===_html&&!st.moveMode)){box.innerHTML=_html;box._h=_html}}
   renderFinish();jumpPaint();try{if(!$("v-log").hidden)buildRail()}catch(_){}
 }
 /* ---------- JUMP TO THE EXERCISE IN PROGRESS ---------- */
@@ -4054,9 +4055,12 @@ function timerStart(label,kind,at,rec){const t0=at||Date.now();tm={start:t0,acc:
 function restsDrop(part){if(rests[part]){delete rests[part];restsSave()}}
 function tmSplitPaint(){const box=$("tmSplit");if(!box)return;const now=Date.now();
   const L=tm.kind==="cardio"?[]:Object.entries(rests).filter(([k,r])=>r&&k!==tm.part&&now-r.start<RESTS_MAX).sort((a,b)=>b[1].start-a[1].start);
-  if(!L.length||$("timerbar").hidden){if(!box.hidden){box.hidden=true;box.innerHTML=""}return}
-  box.hidden=false;box.innerHTML=`<span class="tmsplab">Also resting</span>`+L.map(([k,r])=>{const s=Math.floor((now-r.start)/1000);const ok=r.aim&&s>=r.aim;
-    return `<button type="button" class="tmchip${ok?" ready":""}" data-tmsw="${esc(k)}" aria-label="${esc(k)} rest ${tmFmt(s*1000)}${r.aim?`, aim ${restFmt(r.aim)}`:""}. Tap to show it in the main timer"><b>${esc(k)}</b> ${tmFmt(s*1000)}${r.aim?` <small>${ok?"ready ✓":"/ "+restFmt(r.aim)}</small>`:""}</button>`}).join("")}
+  if(!L.length||$("timerbar").hidden){if(!box.hidden){box.hidden=true;box.innerHTML="";box._sig=""}return}
+  box.hidden=false;const sig=L.map(([k])=>k).join("|");
+  if(box._sig!==sig){box._sig=sig;box.innerHTML=`<span class="tmsplab">Also resting</span>`+L.map(([k,r])=>`<button type="button" class="tmchip" data-tmsw="${esc(k)}" aria-label="${esc(k)} rest. Tap to show it in the main timer"><b>${esc(k)}</b> <span class="tmct"></span>${r.aim?` <small class="tmca"></small>`:""}</button>`).join("")}
+  for(const[k,r] of L){const b=box.querySelector(`[data-tmsw="${CSS.escape(k)}"]`);if(!b)continue;const s=Math.floor((now-r.start)/1000);const ok=r.aim&&s>=r.aim;
+    const t=tmFmt(s*1000);const ct=b.querySelector(".tmct");if(ct.textContent!==t)ct.textContent=t;const ca=b.querySelector(".tmca");if(ca){const v=ok?"ready ✓":"/ "+restFmt(r.aim);if(ca.textContent!==v)ca.textContent=v}
+    if(b.classList.contains("ready")!==!!ok)b.classList.toggle("ready",!!ok)}}
 $("tmSplit").addEventListener("click",ev=>{const b=ev.target.closest("[data-tmsw]");if(!b)return;const k=b.dataset.tmsw;const r=rests[k];if(!r)return;
   tm={start:r.start,acc:0,running:true,label:r.label,kind:"",aim:r.aim,why:r.why,part:k};tmSave();tmPaint(true)});
 /* Recommended rest, from published guidance: ACSM 2009 position stand (heavy 1-6 RM: 3-5 min; 6-12 RM: 1-2 min),
@@ -4178,8 +4182,16 @@ function renderAll(){
   $("unitSel").value=unit();
   renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();renderInOut();renderBodyForm();renderBodyCharts();renderCoachPanel();paintDayNote();try{renderSchedule()}catch(err){console.error(err)}
 }
+/* Background updates (saves coming back from storage) wait until your finger is off the screen,
+   and skip redrawing the workout when nothing on it changed, so a tap never lands on a button being replaced. */
+let ptrDown=false,ptrUpAt=0,renderWait=null;
+document.addEventListener("pointerdown",()=>{ptrDown=true},true);
+document.addEventListener("pointerup",()=>{ptrDown=false;ptrUpAt=Date.now()},true);
+document.addEventListener("pointercancel",()=>{ptrDown=false;ptrUpAt=Date.now()},true);
 function scheduleRender(){const a=document.activeElement;
-  if(a&&a.closest&&a.closest("#v-log,#v-food")&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){st.pending=true;return}renderAll()}
+  if(a&&a.closest&&a.closest("#v-log,#v-food")&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){st.pending=true;return}
+  if(ptrDown||Date.now()-ptrUpAt<350){if(!renderWait)renderWait=setTimeout(()=>{renderWait=null;scheduleRender()},380);return}
+  st.quietRender=true;try{renderAll()}finally{st.quietRender=false}}
 document.addEventListener("focusout",()=>{if(st.pending)setTimeout(()=>{if(!st.pending)return;const a=document.activeElement;if(a&&a.closest&&a.closest("#v-log,#v-food")&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return;st.pending=false;renderAll()},400)});
 function init(){
   fillPartSelect($("qPart"),"Chest");$("qPart").insertAdjacentHTML("beforeend",`<option value="Tendon">Tendon (all muscle groups)</option>`);fillPartSelect($("lPart"),"Chest");
