@@ -2539,7 +2539,7 @@ function renderRhProgress(){const pn=$("rhProg");if(!pn)return;const r=rhPlan();
   const iso=byEx(RH_ISO);const isoTop=e=>Math.max(0,...(e.setList||[]).map(x=>Number(x.r)||0));const isoW=e=>Math.max(0,...(e.setList||[]).map(x=>Number(x.w)?conv(x.w,e.unit):0));
   const lines=[];if(iso.length){const a=iso[0],b=iso[iso.length-1];lines.push(`<li><span>Holds</span><span class="muted">${iso.length} session${iso.length===1?"":"s"}</span><b>${isoTop(a)} s${isoW(a)?" @ "+fmtW(isoW(a)):""} → ${isoTop(b)} s${isoW(b)?" @ "+fmtW(isoW(b))+" "+unit():""}</b></li>`)}
   for(const n of [RH_HAM,RH_BAR,RH_ECC]){const L=byEx(n);if(!L.length)continue;const a=topWt(L[0])||Math.max(0,...(L[0].setList||[]).map(x=>conv(x.w,L[0].unit))),b=topWt(L[L.length-1])||Math.max(0,...(L[L.length-1].setList||[]).map(x=>conv(x.w,L[L.length-1].unit)));
-    lines.push(`<li><span>${esc(n.replace(/^Slow heavy |^Slow |^Eccentric /,m=>m==="Eccentric "?"Slow-lowering ":""))}</span><span class="muted">${L.length} session${L.length===1?"":"s"}</span><b>${fmtW(a)} → ${fmtW(b)} ${unit()}</b></li>`)}
+    lines.push(`<li><span>${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(n.replace(/^Slow heavy |^Slow |^Eccentric /,m=>m==="Eccentric "?"Slow-lowering ":"")))}</span><span class="muted">${L.length} session${L.length===1?"":"s"}</span><b>${fmtW(a)} → ${fmtW(b)} ${unit()}</b></li>`)}
   const wk=isoMinus(today(),6);const sess=new Set(all.filter(e=>e.date>=wk&&hasWork(e)).map(e=>e.date)).size;
   B.innerHTML=(r?`<div class="rhrec"><span class="eyebrow">Expected full recovery</span><b>${longD(R.date)}, ${parse(R.date).getFullYear()}</b><span class="muted">About ${Math.ceil(R.left/7)} week${Math.ceil(R.left/7)===1?"":"s"} to go${R.now!=null&&R.now>=4?`, including extra time because pain is ${R.now}/10`:""}. An estimate: it moves as your pain check-ins change.</span></div>
     <div class="rhbar" role="img" aria-label="Plan ${R.pct}% complete"><i style="width:${R.pct}%"></i>${[1,2].map(i=>{let x=0;for(let j=1;j<=i;j++)x+=RH_STAGES[j].min;return `<em style="left:${x/(RH_STAGES[1].min+RH_STAGES[2].min+RH_STAGES[3].min)*100}%"></em>`}).join("")}</div>
@@ -2547,9 +2547,17 @@ function renderRhProgress(){const pn=$("rhProg");if(!pn)return;const r=rhPlan();
     <div class="stats"><div class="stat"><b>${k}/3</b><span>Stage · day ${R.inStage+1}</span></div><div class="stat"><b>${R.now!=null?R.now+"/10":"—"}</b><span>Latest pain</span></div><div class="stat"><b>${sess}</b><span>Tendon days, last 7</span></div></div>`:"")+
     `<small class="mccap">Elbow-crease pain (0–10) at each morning check-in</small><div class="chart" id="rhPainChart" data-title="Biceps tendon pain"></div>
     ${lines.length?`<ul class="mclbs rhlist">${lines.join("")}</ul>`:`<small class="muted">Your hold times and curl weights will show here once you log tendon sessions.</small>`}
+    <small class="mccap">Longest hold each session (seconds)</small><div class="chart" id="rhHoldChart" data-title="Biceps tendon hold time"></div>
+    ${[RH_HAM,RH_BAR,RH_ECC].filter(n=>byEx(n).length).map((n,i)=>`<small class="mccap">${esc(n)}: top weight each session (${unit()})</small><div class="chart" id="rhCurlChart${i}" data-rhn="${esc(n)}" data-title="${esc(n)} weight"></div>`).join("")}
     <small class="muted">Most tendon problems like this take about 3 months of steady loading to settle fully, and some take longer. If pain isn't improving after 3–4 weeks, see a physiotherapist.</small>`;
   const pc=$("rhPainChart");if(ps.length>1)lineChart(pc,ps.map(x=>[x.d,x.v]),{color:"#0EA5E9",fmt:v=>Math.abs(v-Math.round(v))<0.05?String(Math.round(v)):v.toFixed(1),unitLbl:"/10",label:"Pain"});else pc.innerHTML=`<div class="empty">${ps.length?"One check-in so far. The line appears after your second.":"Rate your pain each morning on the Log page to see it here."}</div>`;
-  if(!pc.nextElementSibling||!pc.nextElementSibling.classList.contains("chartdl"))pc.insertAdjacentHTML("afterend",`<button class="ghost sm chartdl" type="button" data-chartdl="rhPainChart">⬇ Save chart</button>`)}
+  const dl=el=>{if(!el.nextElementSibling||!el.nextElementSibling.classList.contains("chartdl"))el.insertAdjacentHTML("afterend",`<button class="ghost sm chartdl" type="button" data-chartdl="${el.id}">⬇ Save chart</button>`)};dl(pc);
+  const perDay=(L,f)=>{const m=new Map();for(const e of L){const v=f(e);if(v>0)m.set(e.date,Math.max(m.get(e.date)||0,v))}return [...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]))};
+  const one=v=>Math.abs(v-Math.round(v))<0.05?String(Math.round(v)):v.toFixed(1);
+  const hc=$("rhHoldChart"),hp=perDay(iso,isoTop);
+  if(hp.length>1)lineChart(hc,hp,{color:"#0284C7",fmt:one,unitLbl:"s",label:"Longest hold each session"});else hc.innerHTML=`<div class="empty">${hp.length?"One hold session so far. The line appears after your second.":"Log your biceps holds in the tendon section on the Log page to see them here."}</div>`;dl(hc);
+  for(const cc of B.querySelectorAll("[data-rhn]")){const L=byEx(cc.dataset.rhn);const cp=perDay(L,e=>topWt(e)||Math.max(0,...(e.setList||[]).map(x=>conv(x.w,e.unit))));
+    if(cp.length>1)lineChart(cc,cp,{color:"#0369A1",fmt:one,unitLbl:unit(),label:cc.dataset.title});else cc.innerHTML=`<div class="empty">One session so far. The line appears after your second.</div>`;dl(cc)}}
 function rhSectionHTML(){try{rhEnsure()}catch(err){console.error(err)}const d=st.day;const items=(st.rh||[]).filter(e=>e.date===d).sort((a,b)=>(a.ord||0)-(b.ord||0));const on=!!rhPlan();
   if(!items.length&&!(on&&d===today()))return "";const r=rhPlan();const v=r?(r.pain||{})[d]:null;const T=on?rhToday(d):null;const A=on?rhAdvice():null;const k=rhStage();
   const done=items.filter(e=>e.done).length;
@@ -4138,7 +4146,7 @@ function jumpOnOpen(){if(openJumped||!ready.log)return;openJumped=true;setTimeou
 document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();return}
   if(hiddenAt&&Date.now()-hiddenAt>20000&&st.day===today())setTimeout(jumpToOpenEx,300)});
 /* Side index: binder-style tabs down the right edge, one per section heading of the open page. */
-const RAILSHORT={"Most improved muscle":"Improved","Add an exercise":"Add","Hard sets per body part":"Sets","How much you should eat":"Target","What did you eat?":"Add food","What to do next":"Coach","How you're eating":"Food coach",
+const RAILSHORT={"Biceps tendon recovery":"Tendon","Most improved muscle":"Improved","Add an exercise":"Add","Hard sets per body part":"Sets","How much you should eat":"Target","What did you eat?":"Add food","What to do next":"Coach","How you're eating":"Food coach",
   "Weekly lifting volume":"Volume","Workouts per week":"Workouts","Waist size over time":"Waist","Weight over time":"Weight","Burned vs eaten":"In vs out","Download your log":"Download",
   "Your progress":"Glance","Day, week and month":"Totals","Find an exercise":"Find","Add your own exercise":"Add own","Pre-fill the Log":"Pre-fill","Your daily calories":"Daily cal","Protein, carbs, fat, fibre & sodium":"Macros",
   "Today's food":"Today","Your calories":"Calories","Cardio minutes":"Cardio min","Calories burned":"Burned","Lift progress":"Lifts","Health data":"Health","Daily activity":"Activity",
