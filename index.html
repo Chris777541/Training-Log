@@ -644,6 +644,9 @@ html.pu-open #toast{z-index:80}
 #puWin .puok{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;cursor:pointer;min-height:44px;background:#A3E635;color:#1A2E05}
 #puWin .pudone{font-weight:800;color:#D9F99D}
 #puWin .puban{border-radius:14px;padding:11px 14px;font-weight:700;font-size:.92rem}#puWin .puban.ok{background:rgba(163,230,53,.12);border:1px solid #65A30D;color:#D9F99D}#puWin .puban.rest{background:rgba(34,211,238,.10);border:1px solid #22D3EE;color:#CFFAFE}#puWin .puban.chest{background:linear-gradient(90deg,rgba(255,46,147,.18),rgba(255,138,0,.18));border:1px solid #FF2E93;color:#FFE4F1}
+#puWin .puproj{display:grid;gap:2px;padding:10px 12px;border-radius:14px;background:rgba(255,214,10,.10);border:1px solid rgba(255,214,10,.5)}#puWin .puproj b{font-family:var(--display);font-size:1.6rem;color:#FFD60A;line-height:1.1}#puWin .puproj small{color:#D9B8E8;font-size:.78rem}
+#puWin .putipbox{display:grid;gap:4px;padding:10px 12px;border-radius:14px;background:#2E0F4A;border-left:4px solid #22D3EE}#puWin .putipbox ul{margin:4px 0 0;padding-left:18px;display:grid;gap:4px;font-size:.88rem}
+#puWin .punote{display:grid;gap:4px;font-size:.8rem;font-weight:700;color:#D9B8E8}#puWin .punote textarea{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid #6B3A8C;background:#14051F;color:#FFF3FB;resize:vertical;width:100%}
 #puWin .pumsg{border-radius:14px;padding:12px 14px;font-weight:700;background:rgba(255,214,10,.12);border:1px solid #FFD60A;color:#FFF3C4}
 #puWin .pumsg.pb{background:linear-gradient(90deg,rgba(255,46,147,.25),rgba(255,214,10,.25));animation:puFlash 1s ease-in-out 3}
 #puWin .putimer{position:sticky;top:calc(64px + env(safe-area-inset-top,0px));z-index:2;border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;border:2px solid #4A2266;background:#22093A;transition:background .3s,border-color .3s}
@@ -4296,20 +4299,21 @@ function migrateBuiltins(){if(st.ro||!ready.settings||!ready.log)return;const B=
 /* ---------- ROAD TO 100 PUSH-UPS: own window, own timer, own log (kept in settings/main.pushups) ---------- */
 const PU_T={vol:{n:"Volume",i:"🔥",d:"Sets at about 60% of your max"},lad:{n:"Ladder",i:"🪜",d:"Climb the steps, then repeat"},str:{n:"Strength",i:"🏋️",d:"Fewer, harder push-ups"},test:{n:"Max test",i:"🏆",d:"One all-out set, good form"}};
 const PU_ORDER=["vol","lad","str"];
-function puDef(){return{goal:100,max:45,max0:45,maxAt:today(),start:today(),testEvery:14,vol:{sets:5,pct:60,reps:27,rest:75},lad:{steps:[5,10,15,20],rounds:2,roundRest:120},str:{sets:4,lo:8,hi:12,kind:"Feet raised on a bench",rest:90},log:[]}}
+function puDef(){return{goal:100,max:45,max0:45,maxAt:today(),start:today(),testEvery:14,vol:{sets:5,pct:60,reps:27,rest:75},lad:{steps:[5,10,15,20],rounds:2,roundRest:120},str:{sets:4,lo:8,hi:12,kind:"Feet raised on a bench",rest:90},log:[],notes:[]}}
 function pu(){const S=st.settings;if(!S.pushups||typeof S.pushups!=="object")S.pushups=puDef();const P=S.pushups,D=puDef();
   for(const k of Object.keys(D))if(P[k]==null)P[k]=D[k];for(const k of ["vol","lad","str"])P[k]=Object.assign({},D[k],P[k]);
   if(!Array.isArray(P.log))P.log=[];if(!Array.isArray(P.lad.steps)||!P.lad.steps.length)P.lad.steps=D.lad.steps.slice();return P}
 const puStepRest=n=>n<=5?30:n<=10?45:n<=15?60:n<=20?75:90;
-const puAdj=(type,after)=>{const P=pu();return{vr:after?Math.max(1,Math.round(P.vol.reps*PU_AFTER)):P.vol.reps,lr:after?Math.max(1,P.lad.rounds-1):P.lad.rounds,ss:after?Math.max(2,P.str.sets-1):P.str.sets}};
-function puPlan(type,after){const P=pu();const L=[];const J=puAdj(type,after);
+const PU_EASE=0.85;
+const puAdj=(type,after,ease)=>{const P=pu();const k=(after?PU_AFTER:1)*(ease?PU_EASE:1);const cut=(after?1:0)+(ease?1:0);return{vr:Math.max(1,Math.round(P.vol.reps*k)),lr:Math.max(1,P.lad.rounds-cut),ss:Math.max(2,P.str.sets-cut)}};
+function puPlan(type,after,ease){const P=pu();const L=[];const J=puAdj(type,after,ease);
   if(type==="vol")for(let i=0;i<P.vol.sets;i++)L.push({t:J.vr,lab:`Set ${i+1} of ${P.vol.sets}`,rest:P.vol.rest});
   else if(type==="lad")for(let r=0;r<J.lr;r++)P.lad.steps.forEach((n,i)=>L.push({t:n,lab:`Round ${r+1} · step ${i+1}`,rest:i<P.lad.steps.length-1?puStepRest(n):P.lad.roundRest}));
   else if(type==="str")for(let i=0;i<J.ss;i++)L.push({t:P.str.hi,lab:`Set ${i+1} of ${J.ss} · aim ${P.str.lo}–${P.str.hi}`,rest:P.str.rest});
   else L.push({t:P.max+1,lab:`All-out set · beat ${P.max}`,rest:0});
   if(L.length)L[L.length-1].rest=0;return L}
-function puSummary(type,after){const P=pu();const J=puAdj(type,after);const tag=after&&type!=="test"?" · lighter, after chest":"";
-  if(type==="vol")return `${P.vol.sets} sets × ${J.vr} reps · rest ${restFmt(P.vol.rest)} between sets${after?` (fresh target ${P.vol.reps})`:""}${tag}`;
+function puSummary(type,after,ease){const P=pu();const J=puAdj(type,after,ease);const tag=type==="test"?"":after&&ease?" · lighter: after chest, and easing for your note":after?" · lighter, after chest":ease?" · lighter while you ease back (see Coach notes)":"";
+  if(type==="vol")return `${P.vol.sets} sets × ${J.vr} reps · rest ${restFmt(P.vol.rest)} between sets${after||ease?` (fresh target ${P.vol.reps})`:""}${tag}`;
   if(type==="lad")return `${P.lad.steps.join(" → ")} · ${J.lr} round${J.lr===1?"":"s"} (${P.lad.steps.reduce((a,b)=>a+b,0)*J.lr} reps) · ${restFmt(P.lad.roundRest)} between rounds${tag}`;
   if(type==="str")return `${J.ss} sets of ${P.str.lo}–${P.str.hi} · ${P.str.kind} · rest ${restFmt(P.str.rest)}${tag}`;
   return `One set, as many good reps as you can. Rest at the top in a plank if you need to, but knees and hips stay off the floor.`}
@@ -4317,13 +4321,42 @@ const PU_WEEK=3,PU_AFTER=0.8,PU_CHEST_GAP=3;
 function puChest(){const T=today();const isC=e=>!e.rh&&e.type!=="Cardio"&&(e.part||partOf(e.exercise))==="Chest";
   const todayHas=st.log.some(e=>e.date===T&&isC(e)&&hasWork(e));const planned=!todayHas&&st.log.some(e=>e.date===T&&isC(e));const W=st.log.filter(e=>isC(e)&&hasWork(e)&&e.date<T).map(e=>e.date).sort();const last=W[W.length-1]||null;
   return{today:todayHas,planned,last,since:last?Math.round((parse(T)-parse(last))/864e5):null}}
+const PU_PARTS=[["wrist",/wrist|palm|knuckle|carpal/i,"Wrists"],["shoulder",/shoulder|rotator|front delt/i,"Shoulders"],["elbow",/elbow|tendon|bicep|tricep/i,"Elbows"],["back",/low(er)? back|lumbar|\bback\b|hips? (sag|drop)/i,"Lower back"]];
+const PU_PAIN=/pain|hurt|sore|ache|aching|achy|sharp|twinge|tweak|strain|click|pop|numb|tingl|swell|stiff|injur|bother|flare|burn/i;
+const PU_OK=/no pain|pain[- ]?free|(feels?|felt|was|were|are|is) (fine|good|great|ok|okay|better|normal|strong)|all good|no (issues|problems|trouble)|fine (now|today)|better (now|today)|healed|didn'?t hurt|no soreness/i;
+const PU_EASY=/too easy|felt easy|was easy|easy today|could have done more|more in the tank|plenty left|breeze/i;
+const PU_HARD=/too hard|very hard|really hard|exhausted|wiped|struggl|couldn'?t finish|could not finish|failed|form (broke|broke down|got sloppy|slipped)|gassed/i;
+const PU_TIPS={wrist:["Use push-up handles or a pair of hex dumbbells so your wrists stay straight instead of bent back.","No handles? Try them on your fists on a folded mat or towel, knuckles flat.","Warm up first: 20 wrist circles each way, then gently rock forward over flat palms on the floor, and the same with the backs of your hands.","Spread your fingers wide and press through the knuckles and fingertips, not the heel of your hand. Turning your hands slightly outward often helps.","Hands on a bench or counter takes weight off the wrists. Avoid feet-raised push-ups until they settle, since those load the wrists more."],
+  shoulder:["Tuck your elbows to about 45° from your body instead of flaring them out to the sides.","Keep your shoulder blades pulled down and slightly back, and stop the lowering about a fist above the floor.","Hands on a bench takes some load off while they settle."],
+  elbow:["Keep hands just outside shoulder width. Narrow and diamond push-ups load the elbows the most.","Lower slowly (about 2 seconds) and avoid snapping into a locked elbow at the top.","Check your morning biceps tendon score the day after push-ups."],
+  back:["Squeeze your glutes and brace your stomach so your hips don't sag. Your body should stay one straight line.","If your hips drop near the end of a set, stop the set there or rest at the top in a plank."]};
+function puNoteItems(){const P=pu();const L=[];for(const e of P.log)if(e.note)L.push({date:e.date,ts:e.ts||0,t:e.note,id:e.id,sess:e.type});for(const x of (P.notes||[]))L.push({date:x.date,ts:x.ts||0,t:x.t,id:x.id});
+  return L.sort((a,b)=>(a.date+String(a.ts)).localeCompare(b.date+String(b.ts)))}
+function puCoach(){const T=today();const items=puNoteItems().filter(x=>x.date>=isoMinus(T,20));const parts={};let easy=null,hard=null;
+  for(const it of items){const t=it.t;const ok=PU_OK.test(t)&&!/\b(but|still|except)\b/i.test(t);
+    for(const[k,rx] of PU_PARTS){if(!rx.test(t))continue;if(ok)parts[k]={ok:true,date:it.date,t};else if(PU_PAIN.test(t))parts[k]={pain:true,date:it.date,t};else if(!parts[k]||parts[k].ok)parts[k]={mention:true,date:it.date,t}}
+    if(it.date>=isoMinus(T,9)){if(PU_EASY.test(t))easy={date:it.date,t};if(PU_HARD.test(t))hard={date:it.date,t}}}
+  const pain=Object.entries(parts).filter(([,v])=>v.pain&&v.date>=isoMinus(T,9));const until=pain.length?addDays(pain.map(([,v])=>v.date).sort().pop(),10):null;
+  return{parts,pain:pain.map(([k])=>k),ease:pain.length>0,until,easy:easy&&(!hard||easy.date>=hard.date)?easy:null,hard:hard&&(!easy||hard.date>easy.date)?hard:null}}
+function puProject(){const P=pu();const T=today();if(P.max>=P.goal)return{done:true};
+  const pts=[[P.start,P.max0]].concat(P.log.filter(e=>e.type==="test").map(e=>[e.date,Number(e.sets&&e.sets[0])||0]));const xs=pts.map(([d])=>(parse(d)-parse(P.start))/864e5/7),ys=pts.map(p=>p[1]);
+  const span=Math.max(...xs)-Math.min(...xs);let rate=5,src="a typical gain of about 5 reps a week on a plan like this (it switches to your own rate after your max tests)";
+  if(pts.length>=2&&span>=10/7){const mx=xs.reduce((a,b)=>a+b,0)/xs.length,my=ys.reduce((a,b)=>a+b,0)/ys.length;let nu=0,de=0;xs.forEach((x,i)=>{nu+=(x-mx)*(ys[i]-my);de+=(x-mx)**2});const r=de?nu/de:5;
+    const w=Math.min(1,(pts.length-1)/3);rate=Math.max(1,Math.min(10,w*r+(1-w)*5));src=`your max tests so far (about +${(Math.round(rate*10)/10)} reps a week)`}
+  const why=[];let f=1;
+  const base=5*Math.round(.6*P.max)+100+40;const plan=P.vol.sets*P.vol.reps+P.lad.steps.reduce((a,b)=>a+b,0)*P.lad.rounds+P.str.sets*Math.round((P.str.lo+P.str.hi)/2);
+  const pf=Math.max(.7,Math.min(1.2,Math.sqrt(plan/base)));if(pf<.97)why.push("your plan is lighter than the standard one");else if(pf>1.03)why.push("your plan has more volume than the standard one");f*=pf;
+  const age=(parse(T)-parse(P.start))/864e5;if(age>=14){const n=new Set(P.log.filter(e=>e.date>isoMinus(T,14)).map(e=>e.date)).size;const af=Math.max(.4,Math.min(1,n/(PU_WEEK*2)));if(af<1){why.push(`${n} of ${PU_WEEK*2} sessions in the last 2 weeks`);f*=af}}
+  const C=puCoach();let extra=0;if(C.ease){extra=Math.max(0,Math.round((parse(C.until)-parse(T))/864e5*.5));why.push(`easing back while your ${C.pain.map(k=>PU_PARTS.find(x=>x[0]===k)[2].toLowerCase()).join(" and ")} settle`)}
+  const days=Math.ceil((P.goal-P.max)/(rate*f)*7)+extra;return{date:addDays(T,days),days,rate:rate*f,src,why}}
 function puNext(){const P=pu();const T=today();const C=puChest();const ws=monStart(T);
   const wkN=new Set(P.log.filter(e=>e.date>=ws).map(e=>e.date)).size;const doneT=P.log.some(e=>e.date===T);const yest=P.log.some(e=>e.date===addDays(T,-1));
   const sinceT=Math.round((parse(T)-parse(P.maxAt||P.start))/864e5);const testDue=sinceT>=P.testEvery;
   const L=P.log.filter(e=>e.type!=="test").sort((a,b)=>(a.date+String(a.ts)).localeCompare(b.date+String(b.ts)));const last=L[L.length-1];
   const cyc=PU_ORDER[last?(PU_ORDER.indexOf(last.type)+1)%3:0];
-  const R={wkN,doneT,yest,after:C.today,chest:C,status:doneT?"done":wkN>=PU_WEEK?"week":yest?"rest":C.today?"after":"go"};
+  const CO=puCoach();const R={wkN,doneT,yest,after:C.today,ease:CO.ease,coach:CO,chest:C,status:doneT?"done":wkN>=PU_WEEK?"week":yest?"rest":C.today?"after":"go"};
   if(C.today){R.type=cyc;R.why=`Chest day: do this right after your chest workout. Targets are cut to about ${Math.round(PU_AFTER*100)}% because your chest is already tired.`+(testDue?" Your max test is due: save it for your next day without chest, when you're fresh.":"")}
+  else if(testDue&&CO.ease){R.type=cyc;R.why="Your max test is due, but hold it until your notes say you're pain-free again."}
   else if(testDue){R.type="test";R.why=`It's been ${sinceT} days since your last max test, so test today while you're fresh.`}
   else{R.type=cyc;R.why=last?`Last session was ${PU_T[last.type].n.toLowerCase()} on ${short(last.date)}.`:"Volume is a good first session."}
   if(C.planned&&!doneT)R.chestTip="Chest is on today's workout. Do your push-ups after it: once you log your first chest set, the targets here lighten automatically.";
@@ -4334,7 +4367,7 @@ const puWr=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.s
 let puAct=puRd("tlog-pu-act",null),puTm=puRd("tlog-pu-tm",null),puPick=null,puMsg=null,puEdit=null,puDel=null,puAdjOpen=false;
 function puBest(){const P=pu();return Math.max(P.max0||0,P.max||0,...P.log.filter(e=>e.type==="test").map(e=>Number(e.sets&&e.sets[0])||0))}
 function puBtnPaint(){const el=$("puOpenSub");if(!el||!st.settings)return;const P=pu();const did=P.log.some(e=>e.date===today());const n=puNext();
-  const t=puAct?`Session in progress · ${PU_T[puAct.type].n}`:did?`Max ${P.max} of ${P.goal} · done today ✓ · ${n.wkN} of ${PU_WEEK} this week`:n.status==="week"?`Max ${P.max} of ${P.goal} · ${PU_WEEK} of ${PU_WEEK} done this week ✓`:n.after?`Chest day: ${PU_T[n.type].n.toLowerCase()} push-ups after your chest workout`:n.chestTip?`Today: chest workout first, then ${PU_T[n.type].n.toLowerCase()} push-ups`:n.status==="rest"?`Max ${P.max} of ${P.goal} · rest day (push-ups yesterday)`:`Max ${P.max} of ${P.goal} · today: ${PU_T[n.type].n} · ${n.wkN} of ${PU_WEEK} this week`;if(el.textContent!==t)el.textContent=t}
+  const t=puAct?`Session in progress · ${PU_T[puAct.type].n}`:did?`Max ${P.max} of ${P.goal} · done today ✓ · ${n.wkN} of ${PU_WEEK} this week`:n.status==="week"?`Max ${P.max} of ${P.goal} · ${PU_WEEK} of ${PU_WEEK} done this week ✓`:n.ease&&!n.after?`Max ${P.max} of ${P.goal} · lighter sessions while you ease back`:n.after?`Chest day: ${PU_T[n.type].n.toLowerCase()} push-ups after your chest workout`:n.chestTip?`Today: chest workout first, then ${PU_T[n.type].n.toLowerCase()} push-ups`:n.status==="rest"?`Max ${P.max} of ${P.goal} · rest day (push-ups yesterday)`:`Max ${P.max} of ${P.goal} · today: ${PU_T[n.type].n} · ${n.wkN} of ${PU_WEEK} this week`;if(el.textContent!==t)el.textContent=t}
 function puOpen(){$("puWin").hidden=false;document.documentElement.classList.add("pu-open");puRender();$("puWin").scrollTop=0;try{$("puBack").focus({preventScroll:true})}catch(_){}}
 function puClose(){$("puWin").hidden=true;document.documentElement.classList.remove("pu-open");puBtnPaint();try{$("puOpen").focus({preventScroll:true})}catch(_){}}
 async function puSave(){try{await saveSettings()}catch(err){if(typeof handleErr==="function")handleErr(err)}}
@@ -4345,6 +4378,7 @@ function puRender(){const B=$("puBody");if(!B)return;const P=pu();const T=today(
     <div class="pubar" role="img" aria-label="${pct}% of the way to ${P.goal}"><i style="width:${pct}%"></i></div>
     <p><b>${P.max>=P.goal?"Goal reached! Set a new one in Adjust plan.":`${P.goal-P.max} to go`}</b>${best>P.max?` <span class="muted">· best ever ${best}</span>`:""}</p>
     <p class="muted">${dl<=0?"Max test is due: pick Max test below.":`Next max test ${longD(due)} (in ${dl} day${dl===1?"":"s"})`}</p>
+    ${(()=>{const J=puProject();if(J.done)return `<p><b>🎉 You've reached ${P.goal}.</b></p>`;return `<div class="puproj"><span class="pueye">On track to hit ${P.goal}</span><b>${longD(J.date)}, ${parse(J.date).getFullYear()}</b><small>About ${J.days>=14?Math.round(J.days/7)+" weeks":J.days+" days"} away. Based on ${esc(J.src)}${J.why.length?`, adjusted for ${esc(J.why.join("; "))}`:""}. It updates with every max test, plan change and note.</small></div>`})()}
     <p><b>${n.wkN} of ${PU_WEEK}</b> <span class="muted">sessions this week (Monday to Sunday)</span></p>
     <div class="puweek" aria-label="This week">${["vol","lad","str"].map(k=>`<span class="puwk${wk.has(k)?" on":""}">${wk.has(k)?"✓":PU_T[k].i} ${PU_T[k].n}</span>`).join("")}${wk.has("test")?`<span class="puwk on">✓ Max test</span>`:""}</div></div>`;
   let hero=h;h="";h+=`<div class="pucard" id="puSess">`;
@@ -4357,15 +4391,25 @@ function puRender(){const B=$("puBody");if(!B)return;const P=pu();const T=today(
     h+=`<div><span class="pueye">Today's session${aft?" · after chest":""}</span><h3>${PU_T[sel].i} ${PU_T[sel].n}</h3></div>
       <div class="putypes" role="group" aria-label="Session type">${["vol","lad","str","test"].map(k=>`<button type="button" class="putype${k===sel?" on":""}" data-putype="${k}" aria-pressed="${k===sel}">${k===n.type?`<span class="sug">Suggested</span>`:""}<b>${PU_T[k].i} ${PU_T[k].n}</b><small>${PU_T[k].d}</small></button>`).join("")}</div>
       <p class="muted">${esc(sel===n.type?n.why:(aft?`Chest day: targets are cut to about ${Math.round(PU_AFTER*100)}%.`:""))}${did.length?` You already did ${did.map(e=>PU_T[e.type].n.toLowerCase()).join(" and ")} today.`:yest?" You did push-ups yesterday: a rest day between sessions helps, so go easy if you feel worn.":""}</p>
-      <p><b>Plan:</b> ${esc(puSummary(sel,aft))}</p>
+      <p><b>Plan:</b> ${esc(puSummary(sel,aft,n.ease&&sel!=="test"))}</p>
       <button type="button" class="pubtnp" data-pustart="${sel}">Start ${PU_T[sel].n.toLowerCase()} session</button>`}
   else{const A=puAct;const nx=A.sets.findIndex(x=>x.d==null);const done=A.sets.filter(x=>x.d!=null);const tot=done.reduce((a,x)=>a+x.d,0);
-    h+=`<div class="spread" style="display:flex;justify-content:space-between;gap:8px;align-items:end;flex-wrap:wrap"><div><span class="pueye">In progress · started ${new Date(A.at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span><h3>${PU_T[A.type].i} ${PU_T[A.type].n}${A.after?` <small style="font-size:.8rem;color:#FF8AC4">after chest</small>`:""}</h3></div><b style="color:#FFD60A">${tot} rep${tot===1?"":"s"} so far</b></div>
+    h+=`<div class="spread" style="display:flex;justify-content:space-between;gap:8px;align-items:end;flex-wrap:wrap"><div><span class="pueye">In progress · started ${new Date(A.at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span><h3>${PU_T[A.type].i} ${PU_T[A.type].n}${A.after?` <small style="font-size:.8rem;color:#FF8AC4">after chest</small>`:""}${A.ease?` <small style="font-size:.8rem;color:#67E8F9">easing</small>`:""}</h3></div><b style="color:#FFD60A">${tot} rep${tot===1?"":"s"} so far</b></div>
       ${A.type==="str"?`<label class="pufull" style="display:grid;gap:4px;font-size:.8rem;font-weight:700;color:#D9B8E8">Variation or weight used<input id="puKind" value="${esc(A.kind||P.str.kind)}" maxlength="60" style="font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid #6B3A8C;background:#14051F;color:#FFF3FB"></label>`:""}
       <div style="display:grid;gap:8px">${A.sets.map((x,i)=>x.d!=null?`<div class="puset done"><div><b>${esc(x.lab)}</b><small>Target ${x.t}</small></div><span class="pudone">✓ ${x.d}</span><button type="button" class="pubtng sm" data-puundo="${i}" aria-label="Undo ${esc(x.lab)}">Undo</button></div>`
         :`<div class="puset${i===nx?" next":""}"><div><b>${esc(x.lab)}</b><small>${i===nx?"Up next · ":""}${A.type==="test"?"Enter how many you did":`Target ${x.t}`}${x.rest?` · then rest ${restFmt(x.rest)}`:""}</small></div><input type="number" inputmode="numeric" min="0" max="500" id="puIn${i}" value="${A.type==="test"?"":x.t}" aria-label="Reps done for ${esc(x.lab)}"><button type="button" class="puok" data-pudone="${i}">✓ Done</button></div>`).join("")}</div>
+      <label class="punote">Session note<textarea id="puActNote" rows="2" maxlength="300" placeholder="How did your wrists, shoulders and elbows feel?">${esc(A.note||"")}</textarea></label>
       <div class="purow"><button type="button" class="pubtnp" data-pufinish>${nx<0?"Save session":"Finish and save"}</button><button type="button" class="pubtng danger" data-pudiscard>${puDel==="act"?"Tap again to discard":"Discard"}</button></div>`}
   h+=`</div>`;h=puAct?h+hero:hero+h;
+  {const CO=n.coach;const ks=Object.entries(CO.parts).filter(([,v])=>!v.ok).map(([k])=>k);
+    h+=`<div class="pucard pucoach"><div><span class="pueye">From your notes</span><h3>🩹 Coach notes</h3></div>`;
+    if(CO.ease)h+=`<div class="puban rest" role="status">Your notes mention ${esc(CO.pain.map(k=>({wrist:"wrist",shoulder:"shoulder",elbow:"elbow",back:"lower back"})[k]).join(" and "))} pain, so sessions are lighter until ${longD(CO.until)} (about ${Math.round((1-PU_EASE)*100)}% fewer reps, one fewer ladder round and strength set) and max tests wait. A note like "wrist felt fine" ends this early.</div>`;
+    for(const k of ks){const pt=PU_PARTS.find(x=>x[0]===k);h+=`<div class="putipbox"><b>${pt[2]}${CO.parts[k].pain?" · sore":""}</b><small class="m">From your note on ${short(CO.parts[k].date)}: "${esc(CO.parts[k].t.slice(0,120))}"</small><ul>${PU_TIPS[k].map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`}
+    for(const[k,v] of Object.entries(CO.parts))if(v.ok)h+=`<p class="muted">✓ ${PU_PARTS.find(x=>x[0]===k)[2]}: your latest note (${short(v.date)}) says they're fine.</p>`;
+    if(CO.easy)h+=`<p>💪 Your note on ${short(CO.easy.date)} says it felt easy. Raise the targets a step in Adjust plan, or test your max early.</p>`;
+    if(CO.hard)h+=`<p>😮‍💨 Your note on ${short(CO.hard.date)} says it was hard. Keep the same targets, and take an extra rest day if you need it.</p>`;
+    if(ks.some(k=>CO.parts[k].pain))h+=`<p class="muted">If pain lasts more than a couple of weeks, or is sharp, see a physiotherapist or doctor.</p>`;
+    h+=`<label class="punote">Add a note<textarea id="puNoteNew" rows="2" maxlength="300" placeholder="e.g. Left wrist sore on the last ladder round"></textarea></label><div class="purow"><button type="button" class="pubtng" data-punote>Save note</button><small class="m">Mention wrists, shoulders, elbows or back, and whether it hurt or felt fine. The plan adjusts to what you write.</small></div></div>`}
   const tests=P.log.filter(e=>e.type==="test").sort((a,b)=>a.date.localeCompare(b.date));const sess=P.log.filter(e=>e.type!=="test");
   const ws7=isoMinus(T,6);const repsWk=P.log.filter(e=>e.date>=ws7&&e.type!=="test").reduce((a,e)=>a+(e.sets||[]).reduce((x,y)=>x+(Number(y)||0),0),0);
   h+=`<div class="pucard"><div><span class="pueye">Progress</span><h3>📈 Your climb</h3></div>
@@ -4373,10 +4417,10 @@ function puRender(){const B=$("puBody");if(!B)return;const P=pu();const T=today(
     <div class="pustat"><b>${sess.length}</b><span>Sessions</span></div><div class="pustat"><b>${tests.length}</b><span>Max tests</span></div><div class="pustat"><b>${repsWk}</b><span>Reps, last 7 days</span></div></div>
     <small class="m">Max push-ups in one set</small><div class="chart" id="puMaxChart" data-title="Max push-ups"></div><button class="pubtng sm chartdl" type="button" data-chartdl="puMaxChart">⬇ Save chart</button>
     <small class="m">Total push-ups per training day</small><div class="chart" id="puVolChart" data-title="Push-ups per day"></div><button class="pubtng sm chartdl" type="button" data-chartdl="puVolChart">⬇ Save chart</button></div>`;
-  const H=P.log.slice().sort((a,b)=>(b.date+String(b.ts)).localeCompare(a.date+String(a.ts))).slice(0,40);
-  h+=`<div class="pucard"><div><span class="pueye">History</span><h3>🗓️ Sessions</h3></div>${H.length?`<ul class="puhist">${H.map(e=>{const L=(e.sets||[]).map(Number);const tot=L.reduce((a,b)=>a+b,0);
-    if(puEdit===e.id)return `<li><div><b>${short(e.date)} · ${PU_T[e.type]?PU_T[e.type].n:e.type}</b></div><span></span><input id="puEditIn" value="${esc(L.join(", "))}" aria-label="Reps per set, separated by commas"><div class="purow" style="grid-column:1/-1"><button type="button" class="pubtnp" data-pueditsave="${esc(e.id)}" style="min-height:40px;padding:8px 14px">Save</button><button type="button" class="pubtng sm" data-pueditcancel>Cancel</button></div></li>`;
-    return `<li><div><b>${short(e.date)} · ${PU_T[e.type]?PU_T[e.type].i+" "+PU_T[e.type].n:esc(e.type)}</b><div class="r">${e.type==="test"?`${tot} in one set`:`${esc(L.join(" · "))} = ${tot}`}${e.kind?` · ${esc(e.kind)}`:""}${e.after?" · after chest":""}</div></div>
+  const H=P.log.concat((P.notes||[]).map(x=>Object.assign({type:"note"},x))).sort((a,b)=>(b.date+String(b.ts)).localeCompare(a.date+String(a.ts))).slice(0,50);
+  h+=`<div class="pucard"><div><span class="pueye">History</span><h3>🗓️ Sessions and notes</h3></div>${H.length?`<ul class="puhist">${H.map(e=>{if(e.type==="note")return `<li><div><b>${short(e.date)} · 📝 Note</b><div class="r">${esc(e.t)}</div></div><div class="purow" style="justify-content:end"><button type="button" class="pubtng sm danger" data-pudeln="${esc(e.id)}">${puDel===e.id?"Sure?":"Delete"}</button></div></li>`;const L=(e.sets||[]).map(Number);const tot=L.reduce((a,b)=>a+b,0);
+    if(puEdit===e.id)return `<li><div><b>${short(e.date)} · ${PU_T[e.type]?PU_T[e.type].n:e.type}</b></div><span></span><input id="puEditIn" value="${esc(L.join(", "))}" aria-label="Reps per set, separated by commas"><input id="puEditNote" value="${esc(e.note||"")}" maxlength="300" placeholder="Note (optional)" aria-label="Note"><div class="purow" style="grid-column:1/-1"><button type="button" class="pubtnp" data-pueditsave="${esc(e.id)}" style="min-height:40px;padding:8px 14px">Save</button><button type="button" class="pubtng sm" data-pueditcancel>Cancel</button></div></li>`;
+    return `<li><div><b>${short(e.date)} · ${PU_T[e.type]?PU_T[e.type].i+" "+PU_T[e.type].n:esc(e.type)}</b><div class="r">${e.type==="test"?`${tot} in one set`:`${esc(L.join(" · "))} = ${tot}`}${e.kind?` · ${esc(e.kind)}`:""}${e.after?" · after chest":""}${e.ease?" · easing":""}</div>${e.note?`<div class="r">📝 ${esc(e.note)}</div>`:""}</div>
       <div class="purow" style="justify-content:end"><button type="button" class="pubtng sm" data-puedit="${esc(e.id)}">Edit</button><button type="button" class="pubtng sm danger" data-pudel="${esc(e.id)}">${puDel===e.id?"Sure?":"Delete"}</button></div></li>`}).join("")}</ul>`:`<p class="muted">Your sessions and max tests will be listed here.</p>`}</div>`;
   const f=(id,lab,v,ex)=>`<label>${lab}<input id="${id}" ${ex||'type="number" inputmode="numeric"'} value="${esc(v)}"></label>`;
   h+=`<div class="pucard"><details class="puadj"${puAdjOpen?" open":""}><summary>⚙️ Adjust plan</summary><div class="pugrid" style="margin-top:10px">
@@ -4391,6 +4435,7 @@ function puRender(){const B=$("puBody");if(!B)return;const P=pu();const T=today(
     <p>On a day you train chest, do push-ups after your chest workout. The app spots chest exercises on today's Log and lightens the targets: volume reps to about ${Math.round(PU_AFTER*100)}%, one fewer ladder round, one fewer strength set. These don't raise your fresh targets, and max tests stay on fresh days. If chest hasn't been trained in ${PU_CHEST_GAP} or more days, it suggests pairing the two.</p>
     <p>Volume: when you hit every set, the target goes up by 1 rep next time. After a max test, it resets to ${P.vol.pct}% of your new max.</p>
     <p>Same standard every rep: chest to about fist height, arms locked out at the top, body in a straight line. Rest at the top in a plank when you slow down.</p>
+    <p>Wrist-friendly setup: push-up handles or hex dumbbells keep your wrists straight. Warm up with wrist circles first, spread your fingers and press through your knuckles.</p>
     <p>Keep push-up days off the day before heavy bench. Push-ups barely load the biceps tendon, but check your morning tendon score the next day.</p></div></div>`;
   B.innerHTML=h;
   const one=v=>String(Math.round(v));
@@ -4410,10 +4455,11 @@ setInterval(()=>puTmPaint(false),250);
 $("puOpen").addEventListener("click",puOpen);$("puBack").addEventListener("click",puClose);
 $("puTmStop").addEventListener("click",()=>{puTm=null;puWr("tlog-pu-tm",null);puTmPaint(true)});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("puWin").hidden)puClose()});
+$("puBody").addEventListener("input",ev=>{if(ev.target.id==="puActNote"&&puAct){puAct.note=ev.target.value;puWr("tlog-pu-act",puAct)}});
 $("puBody").addEventListener("toggle",ev=>{if(ev.target.matches&&ev.target.matches("details.puadj"))puAdjOpen=ev.target.open},true);
 $("puBody").addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t||t.matches("[data-chartdl]"))return;const P=pu();const d=t.dataset;
   if(d.putype){puPick=d.putype;puMsg=null;puRender();return}
-  if(d.pustart){if(!canEdit())return;const aft=d.pustart!=="test"&&puChest().today;puAct={type:d.pustart,date:today(),at:Date.now(),after:aft,sets:puPlan(d.pustart,aft).map(x=>Object.assign({d:null},x)),kind:d.pustart==="str"?P.str.kind:""};puMsg=null;puDel=null;puTm=null;puWr("tlog-pu-tm",null);puWr("tlog-pu-act",puAct);puRender();puBtnPaint();
+  if(d.pustart){if(!canEdit())return;const aft=d.pustart!=="test"&&puChest().today;const eas=d.pustart!=="test"&&puCoach().ease;puAct={type:d.pustart,date:today(),at:Date.now(),after:aft,ease:eas,note:"",sets:puPlan(d.pustart,aft,eas).map(x=>Object.assign({d:null},x)),kind:d.pustart==="str"?P.str.kind:""};puMsg=null;puDel=null;puTm=null;puWr("tlog-pu-tm",null);puWr("tlog-pu-act",puAct);puRender();puBtnPaint();
     setTimeout(()=>{const s=$("puSess");if(s)$("puWin").scrollTo({top:Math.max(0,s.offsetTop-150),behavior:"smooth"})},50);return}
   if(d.pudone!=null&&puAct){const i=Number(d.pudone);const inp=$("puIn"+i);const v=Math.round(Number(inp&&inp.value));if(!(v>=0)||inp.value===""){toast("Enter how many you did.",true);return}
     if(puAct.type==="str"&&$("puKind"))puAct.kind=$("puKind").value.trim();puAct.sets[i].d=v;const x=puAct.sets[i];const more=puAct.sets.some(y=>y.d==null);
@@ -4422,18 +4468,22 @@ $("puBody").addEventListener("click",ev=>{const t=ev.target.closest("button");if
   if(d.puundo!=null&&puAct){puAct.sets[Number(d.puundo)].d=null;puWr("tlog-pu-act",puAct);puRender();return}
   if(d.pudiscard!=null&&puAct){if(puDel!=="act"){puDel="act";puRender();return}puDel=null;puAct=null;puTm=null;puWr("tlog-pu-act",null);puWr("tlog-pu-tm",null);puRender();puBtnPaint();toast("Session discarded");return}
   if(d.pufinish!=null&&puAct){if(!canEdit())return;if(puAct.type==="str"&&$("puKind"))puAct.kind=$("puKind").value.trim();const A=puAct;const D=A.sets.filter(x=>x.d!=null);if(!D.length){toast("Tap ✓ Done on at least one set first.",true);return}
-    const e={id:uid(),date:A.date||today(),type:A.type,sets:D.map(x=>x.d),target:D.map(x=>x.t),ts:Date.now()};if(A.type==="str"&&A.kind)e.kind=A.kind;if(A.after)e.after=true;
+    const e={id:uid(),date:A.date||today(),type:A.type,sets:D.map(x=>x.d),target:D.map(x=>x.t),ts:Date.now()};if(A.type==="str"&&A.kind)e.kind=A.kind;if(A.after)e.after=true;if(A.ease)e.ease=true;const nt=($("puActNote")&&$("puActNote").value.trim())||A.note||"";if(nt)e.note=nt.slice(0,300);
     const all=D.length===A.sets.length&&D.every(x=>x.d>=x.t);let msg="Saved.",pb=false;
-    if(A.after&&A.type!=="test")msg=all?`After-chest session done, every set hit. Your fresh volume target stays ${P.vol.sets} × ${P.vol.reps}.`:"After-chest session saved. Fresh targets stay the same.";
+    if(A.ease&&!A.after&&A.type!=="test")msg="Lighter session saved while you ease back. Your fresh targets stay the same.";
+    else if(A.after&&A.type!=="test")msg=all?`After-chest session done, every set hit. Your fresh volume target stays ${P.vol.sets} × ${P.vol.reps}.`:"After-chest session saved. Fresh targets stay the same.";
     else if(A.type==="vol"){if(all){P.vol.reps+=1;msg=`Every set hit. Next volume session: ${P.vol.sets} × ${P.vol.reps}.`}else msg=`Saved. Same target next time (${P.vol.sets} × ${P.vol.reps}) until you hit every set.`}
     else if(A.type==="lad")msg=all?(P.lad.rounds<3?"Full ladder done. When it feels comfortable, try 3 rounds (Adjust plan).":"Full ladder done. Next step up: add a 25 to the ladder or cut rests by 10 seconds."):"Saved. Repeat this ladder next time.";
     else if(A.type==="str")msg=D.every(x=>x.d>=P.str.hi)?`All sets at ${P.str.hi}+. Make it harder next time: raise your feet higher or add weight.`:"Saved. Stay at this variation until every set reaches "+P.str.hi+".";
     else{const v=D[0].d;const best=puBest();pb=v>best;P.max=v;P.maxAt=e.date;P.vol.reps=Math.max(1,Math.round(v*P.vol.pct/100));msg=pb?`🎉 New best: ${v}! Volume sets are now ${P.vol.sets} × ${P.vol.reps}.`:`Max today: ${v}. Volume sets are now ${P.vol.sets} × ${P.vol.reps}.`;if(v>=P.goal)msg=`🎉 ${v} push-ups: you hit your goal of ${P.goal}!`}
-    P.log.push(e);puAct=null;puTm=null;puPick=null;puWr("tlog-pu-act",null);puWr("tlog-pu-tm",null);puMsg={t:msg,pb};puSave();puRender();puBtnPaint();$("puWin").scrollTo({top:0,behavior:"smooth"});return}
+    P.log.push(e);if(e.note){const c2=puCoach();if(c2.ease)msg+=" Your note mentions pain, so the next sessions are lighter: see Coach notes.";else if(Object.values(c2.parts).some(v=>v.mention))msg+=" See Coach notes for tips based on your note."}puAct=null;puTm=null;puPick=null;puWr("tlog-pu-act",null);puWr("tlog-pu-tm",null);puMsg={t:msg,pb};puSave();puRender();puBtnPaint();$("puWin").scrollTo({top:0,behavior:"smooth"});return}
+  if(d.punote!=null){if(!canEdit())return;const v=$("puNoteNew").value.trim();if(!v){toast("Type a note first.",true);return}if(!Array.isArray(P.notes))P.notes=[];P.notes.push({id:uid(),date:today(),ts:Date.now(),t:v.slice(0,300)});
+    const c2=puCoach();puMsg={t:c2.ease?"Note saved. It mentions pain, so the next sessions are lighter: see Coach notes.":Object.values(c2.parts).some(x=>x.mention)?"Note saved. See Coach notes for tips.":"Note saved."};puSave();puRender();puBtnPaint();return}
+  if(d.pudeln){if(puDel!==d.pudeln){puDel=d.pudeln;puRender();return}if(!canEdit())return;P.notes=(P.notes||[]).filter(x=>x.id!==d.pudeln);puDel=null;puSave();puRender();toast("Note deleted");return}
   if(d.puedit){puEdit=d.puedit;puDel=null;puRender();const i=$("puEditIn");if(i)i.focus();return}
   if(d.pueditcancel!=null){puEdit=null;puRender();return}
   if(d.pueditsave){if(!canEdit())return;const e=P.log.find(x=>x.id===d.pueditsave);const L=String($("puEditIn").value).split(/[^0-9]+/).filter(Boolean).map(Number).filter(v=>v>=0&&v<=500);if(!e||!L.length){toast("Enter reps like 27, 27, 25.",true);return}
-    e.sets=e.type==="test"?[L[0]]:L;puEdit=null;puSyncMax();puSave();puRender();toast("Session updated");return}
+    e.sets=e.type==="test"?[L[0]]:L;const en=$("puEditNote")?$("puEditNote").value.trim().slice(0,300):"";if(en)e.note=en;else delete e.note;puEdit=null;puSyncMax();puSave();puRender();toast("Session updated");return}
   if(d.pudel){if(puDel!==d.pudel){puDel=d.pudel;puRender();return}if(!canEdit())return;P.log=P.log.filter(x=>x.id!==d.pudel);puDel=null;puSyncMax();puSave();puRender();puBtnPaint();toast("Session deleted");return}
   if(d.pusaveadj!=null){if(!canEdit())return;const N=(id,lo,hi,def)=>{const v=Math.round(Number($(id).value));return v>=lo&&v<=hi?v:def};
     const oldMax=P.max;P.goal=N("puGoal",1,1000,P.goal);P.max=N("puMax",0,1000,P.max);const md=$("puMaxAt").value;if(/^\d{4}-\d{2}-\d{2}$/.test(md))P.maxAt=md;P.testEvery=N("puEvery",3,60,P.testEvery);
