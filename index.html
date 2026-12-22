@@ -1343,7 +1343,7 @@ const PARTCOLOR=Object.fromEntries(PARTS);
 const LIB={
  "Chest":["Bench press","Incline bench press","Incline dumbbell press","Dumbbell bench press","Cable chest fly","Pec deck","Push-up","Chest dip"],
  "Back":["Deadlift","Barbell row","Lat pulldown","Nautilus lat pulldown machine","Pull-up","Seated cable row","One-arm dumbbell row","T-bar row","Face pull"],
- "Shoulders":["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Front raise","Rear delt fly","Single-arm cable rear delt fly","Upright row","Shrug"],
+ "Shoulders":["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Front raise","Rear delt fly","Single-arm cable rear delt fly","Reverse pec deck","Upright row","Shrug"],
  "Biceps":["Barbell curl","Dumbbell curl","Hammer curl","Preacher curl","Cable curl","Incline dumbbell curl"],
  "Triceps":["Triceps pushdown","Overhead triceps extension","Skull crusher","Close-grip bench press","Triceps dip","Triceps kickback"],
  "Quads":["Back squat","Front squat","Leg press","Walking lunge","Bulgarian split squat","Leg extension","Goblet squat"],
@@ -1582,7 +1582,7 @@ function handleErr(err){const code=err&&err.code;
   if(code==="invalid_argument"&&st.db){st.ro=true;showBanner("You can view this log, but changes can't be saved from your account.")}
   toast(code==="quota_exceeded"?"Storage is full. Delete some old workouts and try again.":"Couldn't save. Check your connection and try again.",true)}
 /* Exercises that were renamed: old log entries move to the new name so history stays together */
-const EX_RENAME={"Lat pulldown, machine":"Nautilus lat pulldown machine"};
+const EX_RENAME={"Lat pulldown, machine":"Nautilus lat pulldown machine","Reverse Machine Flyes":"Reverse pec deck"};
 function exRenameRun(){if(st.ro)return;for(const e of st.log){const n=EX_RENAME[e.exercise];if(n){e.exercise=n;persist(e.id)}}
   try{const P=st.settings&&st.settings.plan;if(P&&Array.isArray(P.lifts))for(const L of P.lifts)if(EX_RENAME[L.name])L.name=EX_RENAME[L.name]}catch(_){}}
 function persist(id){
@@ -2560,7 +2560,7 @@ const SCH_RECIPE={BB:[["Back",3],["Biceps",2]],CT:[["Chest",3],["Triceps",2]],SH
   LPA:[["Quads",2,0],["Hamstrings & glutes",1,0],["Calves",1,0],["Core",1,0]],LPB:[["Quads",1,2],["Hamstrings & glutes",2,0],["Calves",1,1],["Core",1,1]]};
 function schCfg(){const c=(st.settings&&st.settings.sched)||{};return {mode:["combo","bp5","bp6","ul4","ul3"].includes(c.mode)?c.mode:"split",custom:c.custom||{}}}
 const schKey=n=>String(n).toLowerCase().replace(/\(.*?\)/g,"").replace(/\b(nautilus|machine)\b|,/g," ").replace(/\s+/g," ").trim();
-const REAR=/rear delt|face pull|reverse fly/i;
+const REAR=/rear delt|face pull|reverse fly|reverse pec/i;
 function schSuggested(kind){const out=[];for(let [part,n,off] of (SCH_RECIPE[kind]||[])){let L=schPicks(part);if(off==="rear"){L=L.filter(x=>REAR.test(x));if(!L.length)L=["Rear delt fly"];off=0}else if(part==="Shoulders"&&/^PU/.test(kind))L=L.filter(x=>!REAR.test(x));const seen=new Set();const U=[];for(const nm of L){const key=schKey(nm);if(seen.has(key))continue;seen.add(key);U.push(nm)}
   const o=Math.min(off||0,Math.max(0,U.length-n));for(let i=o;i<o+n&&i<U.length;i++)out.push({part,name:U[i]})}return out}
 function schSession(kind){const c=schCfg().custom[kind];const L=Array.isArray(c)&&c.length?c.map(x=>({part:x.part,name:x.name})):schSuggested(kind);return rhSchedule(kind,lgSchedule(kind,L))}
