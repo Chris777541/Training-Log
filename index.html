@@ -592,6 +592,95 @@ header.top .brand .b2{display:block;white-space:nowrap;font-size:var(--b2fs,3.2r
   background:radial-gradient(120% 70% at 0% 0%,#FF2BD6 0%,transparent 55%),radial-gradient(120% 80% at 100% 30%,#00E5D4 0%,transparent 55%),radial-gradient(90% 60% at 20% 100%,#14D8E6 0%,transparent 60%),linear-gradient(160deg,#C2189B 0%,#7B2FF7 45%,#0FB5AE 100%);background-size:160% 160%;animation:schglow 16s ease-in-out infinite}
 @keyframes schglow{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
 @media (prefers-reduced-motion:reduce){#v-schedule{animation:none}}
+/* ---------- ROAD TO 100 PUSH-UPS: its own neon window ---------- */
+.pubtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:4px;padding:12px 14px;border:0;border-radius:16px;cursor:pointer;text-align:left;color:#1A0526;
+  background:linear-gradient(120deg,#FF2E93,#FF8A00,#FFD60A,#FF2E93);background-size:300% 100%;animation:puShift 6s linear infinite;box-shadow:0 6px 22px rgba(255,46,147,.35);position:relative;overflow:hidden;font:inherit}
+.pubtn::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);animation:puShine 3.2s ease-in-out infinite}
+.pubtn b{display:block;font-family:var(--display);font-size:1.35rem;letter-spacing:.02em;text-transform:uppercase;line-height:1.05}
+.pubtn small{display:block;font-weight:700;font-size:.82rem;opacity:.85}
+.pubtn-i{font-size:1.7rem;line-height:1}.pubtn-go{margin-left:auto;font-size:1.6rem;font-weight:800}
+@keyframes puShift{to{background-position:300% 0}}
+@keyframes puShine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+html.pu-open,html.pu-open body{overflow:hidden}
+html.pu-open #toast{z-index:80}
+#puWin{position:fixed;inset:0;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;color-scheme:dark;
+  --bg:#14051F;--surface:#22093A;--sunk:#2E0F4A;--fg:#FFF3FB;--muted:#D9B8E8;--line:#4A2266;--accent:#FF2E93;
+  background:radial-gradient(120% 60% at 0% 0%,#3B0A57 0%,transparent 60%),radial-gradient(100% 50% at 100% 100%,#4A1500 0%,transparent 60%),#14051F;color:#FFF3FB;font-family:var(--body);
+  padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+#puWin .puhead{position:sticky;top:0;z-index:3;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));
+  background:linear-gradient(120deg,#FF2E93,#FF8A00,#FFD60A,#FF2E93);background-size:300% 100%;animation:puShift 6s linear infinite;color:#1A0526;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#puWin .puback{border:0;border-radius:99px;padding:9px 14px;font:inherit;font-weight:800;background:#1A0526;color:#FFD60A;cursor:pointer;min-height:44px;flex:none}
+#puWin .puhead h2{margin:0;font-family:var(--display);font-size:1.5rem;text-transform:uppercase;letter-spacing:.03em;line-height:1;text-wrap:balance}
+#puWin .puhead small{display:block;font-weight:700;font-size:.78rem;opacity:.8}
+#puWin .puwrap{max-width:640px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:grid;gap:14px}
+#puWin .pucard{background:#22093A;border:1px solid #4A2266;border-radius:18px;padding:16px;display:grid;gap:12px;box-shadow:0 0 0 1px rgba(255,46,147,.08),0 10px 30px rgba(0,0,0,.35)}
+#puWin .pucard h3{margin:0;font-family:var(--display);font-size:1.3rem;text-transform:uppercase;letter-spacing:.03em;color:#FFD60A}
+#puWin .pueye{font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#FF8AC4}
+#puWin .muted,#puWin small.m{color:#D9B8E8}
+#puWin p{margin:0}
+#puWin .puhero{display:grid;gap:8px;text-align:center;background:linear-gradient(160deg,#3A0C5C,#22093A);}
+#puWin .pubig{font-family:var(--display);font-size:3.6rem;line-height:1;font-weight:800;background:linear-gradient(90deg,#FF2E93,#FF8A00,#FFD60A);-webkit-background-clip:text;background-clip:text;color:transparent}
+#puWin .pubig span{font-size:1.6rem;color:#D9B8E8;-webkit-text-fill-color:#D9B8E8}
+#puWin .pubar{height:14px;border-radius:99px;background:#3A1658;overflow:hidden}
+#puWin .pubar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FF2E93,#FF8A00,#FFD60A);box-shadow:0 0 14px #FF8A00}
+#puWin .puweek{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#puWin .puwk{padding:6px 12px;border-radius:99px;border:1px dashed #6B3A8C;font-weight:700;font-size:.85rem;color:#D9B8E8}
+#puWin .puwk.on{border:1px solid #A3E635;background:rgba(163,230,53,.14);color:#D9F99D}
+#puWin .putypes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#puWin .putype{border:2px solid #4A2266;background:#2E0F4A;color:#FFF3FB;border-radius:14px;padding:10px;text-align:left;cursor:pointer;font:inherit;min-height:44px;display:grid;gap:2px}
+#puWin .putype b{font-size:1rem}#puWin .putype small{color:#D9B8E8;font-size:.76rem}
+#puWin .putype.on{border-color:#FF2E93;background:linear-gradient(160deg,#4A0F3A,#2E0F4A);box-shadow:0 0 18px rgba(255,46,147,.45)}
+#puWin .putype .sug{justify-self:start;font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:#FFD60A;color:#1A0526;border-radius:99px;padding:1px 7px}
+#puWin .pubtnp{border:0;border-radius:14px;padding:13px 16px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;min-height:48px;color:#1A0526;background:linear-gradient(90deg,#FF2E93,#FF8A00);box-shadow:0 4px 18px rgba(255,46,147,.4)}
+#puWin .pubtng{border:1px solid #6B3A8C;border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;min-height:44px;color:#FFF3FB;background:#2E0F4A}
+#puWin .pubtng.sm{min-height:36px;padding:6px 10px;font-size:.85rem}
+#puWin .pubtng.danger{border-color:#F87171;color:#FCA5A5}
+#puWin .purow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#puWin .puset{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:#2E0F4A;border:1px solid #4A2266}
+#puWin .puset.next{border:2px solid #FFD60A;box-shadow:0 0 16px rgba(255,214,10,.3)}
+#puWin .puset.done{background:rgba(163,230,53,.10);border-color:#65A30D}
+#puWin .puset b{display:block;color:#FFF3FB}#puWin .puset small{color:#D9B8E8}
+#puWin .puset input{width:78px;font:inherit;font-size:16px;font-weight:800;text-align:center;padding:9px 6px;border-radius:10px;border:1px solid #6B3A8C;background:#14051F;color:#FFF3FB}
+#puWin .puok{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;cursor:pointer;min-height:44px;background:#A3E635;color:#1A2E05}
+#puWin .pudone{font-weight:800;color:#D9F99D}
+#puWin .pumsg{border-radius:14px;padding:12px 14px;font-weight:700;background:rgba(255,214,10,.12);border:1px solid #FFD60A;color:#FFF3C4}
+#puWin .pumsg.pb{background:linear-gradient(90deg,rgba(255,46,147,.25),rgba(255,214,10,.25));animation:puFlash 1s ease-in-out 3}
+#puWin .putimer{position:sticky;top:calc(64px + env(safe-area-inset-top,0px));z-index:2;border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;border:2px solid #4A2266;background:#22093A;transition:background .3s,border-color .3s}
+#puWin .putimer.idle{position:relative;top:auto}#puWin .putimer.idle b{color:#D9B8E8}
+#puWin .putimer b{font-family:var(--display);font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
+#puWin .putimer .pulab{font-size:.8rem;font-weight:700;color:#D9B8E8;display:block}
+#puWin .putimer .puaim{grid-column:1/-1;font-weight:800;font-size:.92rem}
+#puWin .putimer .putbar{grid-column:1/-1;height:8px;border-radius:99px;background:#3A1658;overflow:hidden}
+#puWin .putimer .putbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#FF2E93,#FF8A00);transition:width .25s linear}
+#puWin .putimer.run{border-color:#FF8A00;background:linear-gradient(160deg,#4A1500,#22093A);animation:puGlow 1.6s ease-in-out infinite}
+#puWin .putimer.run .puaim{color:#FFB86B}
+#puWin .putimer.ready{border-color:#A3E635;background:linear-gradient(160deg,#1F3A05,#22093A)}
+#puWin .putimer.ready .puaim{color:#D9F99D}
+#puWin .putimer.ready .putbar i{background:#A3E635;width:100%}
+#puWin .putimer.flash{animation:puFlash .5s ease-in-out 4}
+@keyframes puGlow{50%{box-shadow:0 0 22px rgba(255,138,0,.55)}}
+@keyframes puFlash{50%{background:#A3E635;color:#1A2E05;box-shadow:0 0 40px #A3E635}}
+#puWin .pustats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#puWin .pustat{border-radius:14px;padding:10px;background:#2E0F4A;text-align:center}
+#puWin .pustat b{display:block;font-family:var(--display);font-size:1.6rem;color:#FFD60A;line-height:1.05}
+#puWin .pustat span{font-size:.74rem;color:#D9B8E8;font-weight:700}
+#puWin .puhist{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+#puWin .puhist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:10px 12px;border-radius:12px;background:#2E0F4A}
+#puWin .puhist li .r{font-size:.85rem;color:#D9B8E8;overflow-wrap:anywhere}
+#puWin .puhist input{grid-column:1/-1;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid #6B3A8C;background:#14051F;color:#FFF3FB}
+#puWin details.puadj summary{cursor:pointer;font-family:var(--display);font-size:1.3rem;text-transform:uppercase;letter-spacing:.03em;color:#FFD60A;list-style:none;min-height:32px}
+#puWin details.puadj summary::after{content:" ▾"}
+#puWin details.puadj[open] summary::after{content:" ▴"}
+#puWin .pugrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#puWin .pugrid label,#puWin .pufull{display:grid;gap:4px;font-size:.8rem;font-weight:700;color:#D9B8E8}
+#puWin .pufull{grid-column:1/-1}
+#puWin .pugrid input{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid #6B3A8C;background:#14051F;color:#FFF3FB;width:100%;min-width:0}
+#puWin .pusub{grid-column:1/-1;margin-top:6px;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#FF8AC4}
+#puWin .chart{background:#1A0629;border-radius:12px;padding:6px}
+#puWin .chartdl{color:#FFD60A}
+#puWin .putip{font-size:.85rem;color:#D9B8E8;display:grid;gap:6px}
+@media (prefers-reduced-motion:reduce){.pubtn,.pubtn::after,#puWin .puhead,#puWin .putimer.run,#puWin .putimer.flash,#puWin .pumsg.pb{animation:none}}
+
 #v-schedule .panel{background:color-mix(in srgb,var(--card,#fff) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 5px 0 transparent,0 14px 40px rgba(60,0,80,.35);border:1px solid rgba(255,255,255,.55);border-top:5px solid transparent;border-image:none;position:relative}
 #v-schedule .panel::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;border-radius:14px 14px 0 0;background:linear-gradient(90deg,#FF2BD6,#7B2FF7,#00E5D4)}
 #v-schedule h2{background:linear-gradient(90deg,#C2189B,#7B2FF7 50%,#0891B2);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -893,6 +982,7 @@ button.ghost{font-weight:800}
         <button class="icon" id="dayNext" aria-label="Next day">›</button>
         <button class="ghost" id="dayToday">Today</button>
       </div>
+      <button type="button" class="pubtn" id="puOpen" aria-haspopup="dialog"><span class="pubtn-i" aria-hidden="true">💪</span><span><b>Road to 100 push-ups</b><small id="puOpenSub">Open your push-up program</small></span><span class="pubtn-go" aria-hidden="true">›</span></button>
       <div class="donebanner" id="doneBanner" hidden role="status"></div>
       <div class="daynote"><label for="dayNote">Workout notes</label><textarea id="dayNote" rows="2" maxlength="400" enterkeyhint="done" placeholder="How did today feel? Any aches or pain (e.g. right biceps tendon sore on curls)?"></textarea>
         <div class="dnrow"><button type="button" class="primary" id="dayNoteSave">Save note</button><span class="muted" id="dayNoteMsg" role="status"></span></div></div>
@@ -1229,6 +1319,13 @@ button.ghost{font-weight:800}
   </section>
 </div>
 <div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="sheet-back" data-close="1"></div><div class="sheet-card"><div class="sheet-head"><div style="min-width:0"><div class="row" id="shPills" style="gap:6px"></div><h2 id="shTitle"></h2><div class="muted" id="shAka" style="font-size:.82rem"></div></div><button class="icon" id="shClose" data-close="1" aria-label="Close">×</button></div><div class="sheet-body" id="shBody"></div></div></div>
+<div id="puWin" role="dialog" aria-modal="true" aria-labelledby="puTitle" hidden>
+  <div class="puhead"><button type="button" class="puback" id="puBack">‹ Back to Log</button><div><h2 id="puTitle">Road to 100</h2><small>Push-up program</small></div></div>
+  <div class="puwrap">
+    <div class="putimer idle" id="puTimer" role="timer" aria-live="off"><div><span class="pulab" id="puTmLab">Rest timer</span><b id="puTmTime">00:00</b></div><button type="button" class="pubtng sm" id="puTmStop">Stop</button><div class="puaim" id="puTmAim">Starts when you finish a set</div><div class="putbar"><i id="puTmBar"></i></div></div>
+    <div id="puBody" style="display:grid;gap:14px"></div>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -3162,7 +3259,9 @@ $("xRestore").onclick=async()=>{
   for(const e of d.log){const c=JSON.parse(JSON.stringify(e));const i=st.log.findIndex(x=>x.id===c.id);if(i>=0)st.log[i]=c;else st.log.push(c);persist(c.id)}
   for(const[k,v] of Object.entries(d.days||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==="object"){st.days[k]=JSON.parse(JSON.stringify(v));persistDay(k)}
   if(d.settings&&typeof d.settings==="object"){const c=st.settings.custom||(st.settings.custom={});for(const[p,l] of Object.entries(d.settings.custom||{}))if(Array.isArray(l))c[p]=[...new Set([...(c[p]||[]),...l.filter(x=>typeof x==="string")])];
-    if(d.settings.unit==="kg"||d.settings.unit==="lb")st.settings.unit=d.settings.unit;if(typeof d.settings.autoRepeat==="boolean")st.settings.autoRepeat=d.settings.autoRepeat;if(GOALS.some(g=>g[0]===d.settings.foodGoal)||d.settings.foodGoal==="custom")st.settings.foodGoal=d.settings.foodGoal;if(Number(d.settings.customKcal)>0)st.settings.customKcal=Number(d.settings.customKcal);guard(saveSettings,null)}
+    if(d.settings.unit==="kg"||d.settings.unit==="lb")st.settings.unit=d.settings.unit;if(typeof d.settings.autoRepeat==="boolean")st.settings.autoRepeat=d.settings.autoRepeat;if(GOALS.some(g=>g[0]===d.settings.foodGoal)||d.settings.foodGoal==="custom")st.settings.foodGoal=d.settings.foodGoal;if(Number(d.settings.customKcal)>0)st.settings.customKcal=Number(d.settings.customKcal);
+    if(d.settings.pushups&&typeof d.settings.pushups==="object"&&Array.isArray(d.settings.pushups.log)){const cur=st.settings.pushups;if(!cur||!Array.isArray(cur.log)||!cur.log.length)st.settings.pushups=JSON.parse(JSON.stringify(d.settings.pushups));else{const ids=new Set(cur.log.map(e=>e.id));for(const e of d.settings.pushups.log)if(e&&!ids.has(e.id))cur.log.push(JSON.parse(JSON.stringify(e)))}}
+    guard(saveSettings,null)}
   if(d.profile&&typeof d.profile==="object"&&d.profile.wKg){st.profile=JSON.parse(JSON.stringify(d.profile));try{if(st.db&&st.uid)await st.db.doc("data/users/"+st.uid+"/profile").set(st.profile)}catch(err){handleErr(err)}}
   for(const[k,v] of Object.entries(d.food||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&Array.isArray(v.items)){const cur=fdItems(k);const ids=new Set(cur.map(i=>i.id));st.food[k]={items:cur.concat(v.items.filter(i=>i&&typeof i.name==="string"&&!ids.has(i.id)))};persistFoodDay(k)}
   for(const[k,v] of Object.entries(d.foods||{}))if(v&&typeof v.name==="string"){st.foods[k]=JSON.parse(JSON.stringify(v));persistFood(k)}
@@ -4192,9 +4291,143 @@ function migrateBuiltins(){if(st.ro||!ready.settings||!ready.log)return;const B=
   for(const p of Object.keys(c)){const keep=(c[p]||[]).filter(n=>!B[nameKey(n)]||LIB[p]&&LIB[p].includes(n)&&false);if(keep.length!==(c[p]||[]).length){c[p]=keep;ch=true}}
   if(ch)guard(saveSettings,null);
   for(const e of st.log){const b=B[nameKey(e.exercise)];if(b&&b!==e.exercise){e.exercise=b;e.part=partOf(b);persist(e.id)}}}
+
+/* ---------- ROAD TO 100 PUSH-UPS: own window, own timer, own log (kept in settings/main.pushups) ---------- */
+const PU_T={vol:{n:"Volume",i:"🔥",d:"Sets at about 60% of your max"},lad:{n:"Ladder",i:"🪜",d:"Climb the steps, then repeat"},str:{n:"Strength",i:"🏋️",d:"Fewer, harder push-ups"},test:{n:"Max test",i:"🏆",d:"One all-out set, good form"}};
+const PU_ORDER=["vol","lad","str"];
+function puDef(){return{goal:100,max:45,max0:45,maxAt:today(),start:today(),testEvery:14,vol:{sets:5,pct:60,reps:27,rest:75},lad:{steps:[5,10,15,20],rounds:2,roundRest:120},str:{sets:4,lo:8,hi:12,kind:"Feet raised on a bench",rest:90},log:[]}}
+function pu(){const S=st.settings;if(!S.pushups||typeof S.pushups!=="object")S.pushups=puDef();const P=S.pushups,D=puDef();
+  for(const k of Object.keys(D))if(P[k]==null)P[k]=D[k];for(const k of ["vol","lad","str"])P[k]=Object.assign({},D[k],P[k]);
+  if(!Array.isArray(P.log))P.log=[];if(!Array.isArray(P.lad.steps)||!P.lad.steps.length)P.lad.steps=D.lad.steps.slice();return P}
+const puStepRest=n=>n<=5?30:n<=10?45:n<=15?60:n<=20?75:90;
+function puPlan(type){const P=pu();const L=[];
+  if(type==="vol")for(let i=0;i<P.vol.sets;i++)L.push({t:P.vol.reps,lab:`Set ${i+1} of ${P.vol.sets}`,rest:P.vol.rest});
+  else if(type==="lad")for(let r=0;r<P.lad.rounds;r++)P.lad.steps.forEach((n,i)=>L.push({t:n,lab:`Round ${r+1} · step ${i+1}`,rest:i<P.lad.steps.length-1?puStepRest(n):P.lad.roundRest}));
+  else if(type==="str")for(let i=0;i<P.str.sets;i++)L.push({t:P.str.hi,lab:`Set ${i+1} of ${P.str.sets} · aim ${P.str.lo}–${P.str.hi}`,rest:P.str.rest});
+  else L.push({t:P.max+1,lab:`All-out set · beat ${P.max}`,rest:0});
+  if(L.length)L[L.length-1].rest=0;return L}
+function puSummary(type){const P=pu();if(type==="vol")return `${P.vol.sets} sets × ${P.vol.reps} reps · rest ${restFmt(P.vol.rest)} between sets`;
+  if(type==="lad")return `${P.lad.steps.join(" → ")} · ${P.lad.rounds} round${P.lad.rounds===1?"":"s"} (${P.lad.steps.reduce((a,b)=>a+b,0)*P.lad.rounds} reps) · ${restFmt(P.lad.roundRest)} between rounds`;
+  if(type==="str")return `${P.str.sets} sets of ${P.str.lo}–${P.str.hi} · ${P.str.kind} · rest ${restFmt(P.str.rest)}`;
+  return `One set, as many good reps as you can. Rest at the top in a plank if you need to, but knees and hips stay off the floor.`}
+function puNext(){const P=pu();const T=today();const since=Math.round((parse(T)-parse(P.maxAt||P.start))/864e5);
+  if(since>=P.testEvery)return{type:"test",why:`It's been ${since} days since your last max test, so test today.`};
+  const L=P.log.filter(e=>e.type!=="test").sort((a,b)=>(a.date+String(a.ts)).localeCompare(b.date+String(b.ts)));const last=L[L.length-1];
+  const k=last?(PU_ORDER.indexOf(last.type)+1)%3:0;return{type:PU_ORDER[k],why:last?`Last session was ${PU_T[last.type].n.toLowerCase()} on ${short(last.date)}.`:"Volume is a good first session."}}
+const puRd=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v&&typeof v==="object"?v:d}catch(_){return d}};
+const puWr=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+let puAct=puRd("tlog-pu-act",null),puTm=puRd("tlog-pu-tm",null),puPick=null,puMsg=null,puEdit=null,puDel=null,puAdjOpen=false;
+function puBest(){const P=pu();return Math.max(P.max0||0,P.max||0,...P.log.filter(e=>e.type==="test").map(e=>Number(e.sets&&e.sets[0])||0))}
+function puBtnPaint(){const el=$("puOpenSub");if(!el||!st.settings)return;const P=pu();const did=P.log.some(e=>e.date===today());const n=puNext();
+  const t=puAct?`Session in progress · ${PU_T[puAct.type].n}`:did?`Max ${P.max} of ${P.goal} · done today ✓`:`Max ${P.max} of ${P.goal} · today: ${PU_T[n.type].n}`;if(el.textContent!==t)el.textContent=t}
+function puOpen(){$("puWin").hidden=false;document.documentElement.classList.add("pu-open");puRender();$("puWin").scrollTop=0;try{$("puBack").focus({preventScroll:true})}catch(_){}}
+function puClose(){$("puWin").hidden=true;document.documentElement.classList.remove("pu-open");puBtnPaint();try{$("puOpen").focus({preventScroll:true})}catch(_){}}
+async function puSave(){try{await saveSettings()}catch(err){if(typeof handleErr==="function")handleErr(err)}}
+function puRender(){const B=$("puBody");if(!B)return;const P=pu();const T=today();const n=puNext();const best=puBest();
+  const pct=Math.max(0,Math.min(100,Math.round(P.max/P.goal*100)));const due=addDays(P.maxAt||P.start,P.testEvery);const dl=Math.round((parse(due)-parse(T))/864e5);
+  const ws=monStart(T);const wk=new Set(P.log.filter(e=>e.date>=ws).map(e=>e.type));
+  let h=`<div class="pucard puhero"><span class="pueye">Current max</span><div class="pubig">${P.max}<span> / ${P.goal}</span></div>
+    <div class="pubar" role="img" aria-label="${pct}% of the way to ${P.goal}"><i style="width:${pct}%"></i></div>
+    <p><b>${P.max>=P.goal?"Goal reached! Set a new one in Adjust plan.":`${P.goal-P.max} to go`}</b>${best>P.max?` <span class="muted">· best ever ${best}</span>`:""}</p>
+    <p class="muted">${dl<=0?"Max test is due: pick Max test below.":`Next max test ${longD(due)} (in ${dl} day${dl===1?"":"s"})`}</p>
+    <div class="puweek" aria-label="This week">${["vol","lad","str"].map(k=>`<span class="puwk${wk.has(k)?" on":""}">${wk.has(k)?"✓":PU_T[k].i} ${PU_T[k].n}</span>`).join("")}${wk.has("test")?`<span class="puwk on">✓ Max test</span>`:""}</div></div>`;
+  let hero=h;h="";h+=`<div class="pucard" id="puSess">`;
+  if(puMsg)h+=`<div class="pumsg${puMsg.pb?" pb":""}" role="status">${esc(puMsg.t)}</div>`;
+  if(!puAct){const sel=puPick||n.type;const did=P.log.filter(e=>e.date===T);const yest=P.log.some(e=>e.date===addDays(T,-1));
+    h+=`<div><span class="pueye">Today's session</span><h3>${PU_T[sel].i} ${PU_T[sel].n}</h3></div>
+      <div class="putypes" role="group" aria-label="Session type">${["vol","lad","str","test"].map(k=>`<button type="button" class="putype${k===sel?" on":""}" data-putype="${k}" aria-pressed="${k===sel}">${k===n.type?`<span class="sug">Suggested</span>`:""}<b>${PU_T[k].i} ${PU_T[k].n}</b><small>${PU_T[k].d}</small></button>`).join("")}</div>
+      <p class="muted">${esc(n.why)}${did.length?` You already did ${did.map(e=>PU_T[e.type].n.toLowerCase()).join(" and ")} today.`:yest?" You did push-ups yesterday: a rest day between sessions helps, so go easy if you feel worn.":""}</p>
+      <p><b>Plan:</b> ${esc(puSummary(sel))}</p>
+      <button type="button" class="pubtnp" data-pustart="${sel}">Start ${PU_T[sel].n.toLowerCase()} session</button>`}
+  else{const A=puAct;const nx=A.sets.findIndex(x=>x.d==null);const done=A.sets.filter(x=>x.d!=null);const tot=done.reduce((a,x)=>a+x.d,0);
+    h+=`<div class="spread" style="display:flex;justify-content:space-between;gap:8px;align-items:end;flex-wrap:wrap"><div><span class="pueye">In progress · started ${new Date(A.at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span><h3>${PU_T[A.type].i} ${PU_T[A.type].n}</h3></div><b style="color:#FFD60A">${tot} rep${tot===1?"":"s"} so far</b></div>
+      ${A.type==="str"?`<label class="pufull" style="display:grid;gap:4px;font-size:.8rem;font-weight:700;color:#D9B8E8">Variation or weight used<input id="puKind" value="${esc(A.kind||P.str.kind)}" maxlength="60" style="font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid #6B3A8C;background:#14051F;color:#FFF3FB"></label>`:""}
+      <div style="display:grid;gap:8px">${A.sets.map((x,i)=>x.d!=null?`<div class="puset done"><div><b>${esc(x.lab)}</b><small>Target ${x.t}</small></div><span class="pudone">✓ ${x.d}</span><button type="button" class="pubtng sm" data-puundo="${i}" aria-label="Undo ${esc(x.lab)}">Undo</button></div>`
+        :`<div class="puset${i===nx?" next":""}"><div><b>${esc(x.lab)}</b><small>${i===nx?"Up next · ":""}${A.type==="test"?"Enter how many you did":`Target ${x.t}`}${x.rest?` · then rest ${restFmt(x.rest)}`:""}</small></div><input type="number" inputmode="numeric" min="0" max="500" id="puIn${i}" value="${A.type==="test"?"":x.t}" aria-label="Reps done for ${esc(x.lab)}"><button type="button" class="puok" data-pudone="${i}">✓ Done</button></div>`).join("")}</div>
+      <div class="purow"><button type="button" class="pubtnp" data-pufinish>${nx<0?"Save session":"Finish and save"}</button><button type="button" class="pubtng danger" data-pudiscard>${puDel==="act"?"Tap again to discard":"Discard"}</button></div>`}
+  h+=`</div>`;h=puAct?h+hero:hero+h;
+  const tests=P.log.filter(e=>e.type==="test").sort((a,b)=>a.date.localeCompare(b.date));const sess=P.log.filter(e=>e.type!=="test");
+  const ws7=isoMinus(T,6);const repsWk=P.log.filter(e=>e.date>=ws7&&e.type!=="test").reduce((a,e)=>a+(e.sets||[]).reduce((x,y)=>x+(Number(y)||0),0),0);
+  h+=`<div class="pucard"><div><span class="pueye">Progress</span><h3>📈 Your climb</h3></div>
+    <div class="pustats"><div class="pustat"><b>${P.max0}</b><span>Start · ${short(P.start)}</span></div><div class="pustat"><b>${P.max}</b><span>Max now</span></div><div class="pustat"><b>${P.max-P.max0>=0?"+":""}${P.max-P.max0}</b><span>Gained</span></div>
+    <div class="pustat"><b>${sess.length}</b><span>Sessions</span></div><div class="pustat"><b>${tests.length}</b><span>Max tests</span></div><div class="pustat"><b>${repsWk}</b><span>Reps, last 7 days</span></div></div>
+    <small class="m">Max push-ups in one set</small><div class="chart" id="puMaxChart" data-title="Max push-ups"></div><button class="pubtng sm chartdl" type="button" data-chartdl="puMaxChart">⬇ Save chart</button>
+    <small class="m">Total push-ups per training day</small><div class="chart" id="puVolChart" data-title="Push-ups per day"></div><button class="pubtng sm chartdl" type="button" data-chartdl="puVolChart">⬇ Save chart</button></div>`;
+  const H=P.log.slice().sort((a,b)=>(b.date+String(b.ts)).localeCompare(a.date+String(a.ts))).slice(0,40);
+  h+=`<div class="pucard"><div><span class="pueye">History</span><h3>🗓️ Sessions</h3></div>${H.length?`<ul class="puhist">${H.map(e=>{const L=(e.sets||[]).map(Number);const tot=L.reduce((a,b)=>a+b,0);
+    if(puEdit===e.id)return `<li><div><b>${short(e.date)} · ${PU_T[e.type]?PU_T[e.type].n:e.type}</b></div><span></span><input id="puEditIn" value="${esc(L.join(", "))}" aria-label="Reps per set, separated by commas"><div class="purow" style="grid-column:1/-1"><button type="button" class="pubtnp" data-pueditsave="${esc(e.id)}" style="min-height:40px;padding:8px 14px">Save</button><button type="button" class="pubtng sm" data-pueditcancel>Cancel</button></div></li>`;
+    return `<li><div><b>${short(e.date)} · ${PU_T[e.type]?PU_T[e.type].i+" "+PU_T[e.type].n:esc(e.type)}</b><div class="r">${e.type==="test"?`${tot} in one set`:`${esc(L.join(" · "))} = ${tot}`}${e.kind?` · ${esc(e.kind)}`:""}</div></div>
+      <div class="purow" style="justify-content:end"><button type="button" class="pubtng sm" data-puedit="${esc(e.id)}">Edit</button><button type="button" class="pubtng sm danger" data-pudel="${esc(e.id)}">${puDel===e.id?"Sure?":"Delete"}</button></div></li>`}).join("")}</ul>`:`<p class="muted">Your sessions and max tests will be listed here.</p>`}</div>`;
+  const f=(id,lab,v,ex)=>`<label>${lab}<input id="${id}" ${ex||'type="number" inputmode="numeric"'} value="${esc(v)}"></label>`;
+  h+=`<div class="pucard"><details class="puadj"${puAdjOpen?" open":""}><summary>⚙️ Adjust plan</summary><div class="pugrid" style="margin-top:10px">
+    <span class="pusub">Goal and max</span>${f("puGoal","Goal (reps in one set)",P.goal)}${f("puMax","Current max",P.max)}${f("puMaxAt","Max tested on",P.maxAt,'type="date"')}${f("puEvery","Test max every (days)",P.testEvery)}
+    <span class="pusub">🔥 Volume</span>${f("puVs","Sets",P.vol.sets)}${f("puVr","Reps per set",P.vol.reps)}${f("puVrest","Rest between sets (seconds)",P.vol.rest)}${f("puVpct","% of max for new reps",P.vol.pct)}
+    <span class="pusub">🪜 Ladder</span><label class="pufull">Steps (reps, separated by commas)<input id="puLs" value="${esc(P.lad.steps.join(", "))}" inputmode="numeric"></label>${f("puLr","Rounds",P.lad.rounds)}${f("puLrest","Rest between rounds (seconds)",P.lad.roundRest)}
+    <span class="pusub">🏋️ Strength</span><label class="pufull">Variation<input id="puSk" value="${esc(P.str.kind)}" maxlength="60"></label>${f("puSs","Sets",P.str.sets)}${f("puSrest","Rest between sets (seconds)",P.str.rest)}${f("puSlo","Reps, low end",P.str.lo)}${f("puShi","Reps, high end",P.str.hi)}
+    <div class="purow pufull"><button type="button" class="pubtnp" data-pusaveadj>Save changes</button><button type="button" class="pubtng" data-pureset>Set volume reps from max</button></div>
+    <small class="m pufull">Ladder rests between steps are set by step size: 30 s after 5, 45 s after 10, 60 s after 15, 75 s after 20, 90 s after 25 or more.</small></div></details></div>`;
+  h+=`<div class="pucard"><div><span class="pueye">How it works</span><h3>💡 Tips</h3></div><div class="putip">
+    <p>Do three sessions a week (volume, ladder, strength) with a day off between them, and test your max every ${P.testEvery} days. The app suggests which one is next.</p>
+    <p>Volume: when you hit every set, the target goes up by 1 rep next time. After a max test, it resets to ${P.vol.pct}% of your new max.</p>
+    <p>Same standard every rep: chest to about fist height, arms locked out at the top, body in a straight line. Rest at the top in a plank when you slow down.</p>
+    <p>Keep push-up days off the day before heavy bench. Push-ups barely load the biceps tendon, but check your morning tendon score the next day.</p></div></div>`;
+  B.innerHTML=h;
+  const one=v=>String(Math.round(v));
+  const mp=[[P.start,P.max0]].concat(tests.map(e=>[e.date,Number(e.sets&&e.sets[0])||0]));const mm=new Map();for(const[d,v] of mp)mm.set(d,Math.max(mm.get(d)||0,v));const mpts=[...mm.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  const mc=$("puMaxChart");if(mpts.length>1)lineChart(mc,mpts,{color:"#FF2E93",fmt:one,unitLbl:"reps",label:"Max push-ups over time"});else mc.innerHTML=`<div class="empty">Starting at ${P.max0}. Your line appears after your first max test.</div>`;
+  const vm=new Map();for(const e of sess){vm.set(e.date,(vm.get(e.date)||0)+(e.sets||[]).reduce((a,b)=>a+(Number(b)||0),0))}const vpts=[...vm.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  const vc=$("puVolChart");if(vpts.length>1)lineChart(vc,vpts,{color:"#FF8A00",fmt:one,unitLbl:"reps",label:"Push-ups per training day"});else vc.innerHTML=`<div class="empty">${vpts.length?"One session so far. The line appears after your second.":"Log a session to start this chart."}</div>`;
+  puTmPaint(true)}
+function puTmPaint(full){const box=$("puTimer");if(!box||$("puWin").hidden)return;const lab=$("puTmLab"),tt=$("puTmTime"),aim=$("puTmAim"),bar=$("puTmBar");
+  if(!puTm){if(full||!box.classList.contains("idle")){box.className="putimer idle";lab.textContent="Rest timer";tt.textContent="00:00";aim.textContent=puAct?"Starts when you finish a set":"Starts when you finish a set in a session";bar.style.width="0";$("puTmStop").hidden=true}return}
+  const s=Math.max(0,Math.floor((Date.now()-puTm.start)/1000));const ok=s>=puTm.aim;const cls="putimer "+(ok?"ready":"run")+(box.classList.contains("flash")?" flash":"");if(box.className!==cls)box.className=cls;
+  $("puTmStop").hidden=false;const L=`Rest ${puTm.label?"· "+puTm.label:""}`;if(lab.textContent!==L)lab.textContent=L;const t=tmFmt(s*1000);if(tt.textContent!==t)tt.textContent=t;
+  const a=ok?`Recommended ${restFmt(puTm.aim)} · ready, go! ✓`:`Recommended ${restFmt(puTm.aim)} · ${restFmt(puTm.aim-s)} left`;if(aim.textContent!==a)aim.textContent=a;
+  const w=Math.min(100,Math.round(s/puTm.aim*100))+"%";if(bar.style.width!==w)bar.style.width=w;
+  if(ok&&!puTm.buzzed){puTm.buzzed=true;puWr("tlog-pu-tm",puTm);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(_){}box.classList.add("flash");setTimeout(()=>box.classList.remove("flash"),2200)}}
+setInterval(()=>puTmPaint(false),250);
+$("puOpen").addEventListener("click",puOpen);$("puBack").addEventListener("click",puClose);
+$("puTmStop").addEventListener("click",()=>{puTm=null;puWr("tlog-pu-tm",null);puTmPaint(true)});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("puWin").hidden)puClose()});
+$("puBody").addEventListener("toggle",ev=>{if(ev.target.matches&&ev.target.matches("details.puadj"))puAdjOpen=ev.target.open},true);
+$("puBody").addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t||t.matches("[data-chartdl]"))return;const P=pu();const d=t.dataset;
+  if(d.putype){puPick=d.putype;puMsg=null;puRender();return}
+  if(d.pustart){if(!canEdit())return;puAct={type:d.pustart,date:today(),at:Date.now(),sets:puPlan(d.pustart).map(x=>Object.assign({d:null},x)),kind:d.pustart==="str"?P.str.kind:""};puMsg=null;puDel=null;puTm=null;puWr("tlog-pu-tm",null);puWr("tlog-pu-act",puAct);puRender();puBtnPaint();
+    setTimeout(()=>{const s=$("puSess");if(s)$("puWin").scrollTo({top:Math.max(0,s.offsetTop-150),behavior:"smooth"})},50);return}
+  if(d.pudone!=null&&puAct){const i=Number(d.pudone);const inp=$("puIn"+i);const v=Math.round(Number(inp&&inp.value));if(!(v>=0)||inp.value===""){toast("Enter how many you did.",true);return}
+    if(puAct.type==="str"&&$("puKind"))puAct.kind=$("puKind").value.trim();puAct.sets[i].d=v;const x=puAct.sets[i];const more=puAct.sets.some(y=>y.d==null);
+    if(x.rest&&more){puTm={start:Date.now(),aim:x.rest,label:`after ${x.d} rep${x.d===1?"":"s"}`};puWr("tlog-pu-tm",puTm)}else if(!more){puTm=null;puWr("tlog-pu-tm",null)}
+    puWr("tlog-pu-act",puAct);puRender();return}
+  if(d.puundo!=null&&puAct){puAct.sets[Number(d.puundo)].d=null;puWr("tlog-pu-act",puAct);puRender();return}
+  if(d.pudiscard!=null&&puAct){if(puDel!=="act"){puDel="act";puRender();return}puDel=null;puAct=null;puTm=null;puWr("tlog-pu-act",null);puWr("tlog-pu-tm",null);puRender();puBtnPaint();toast("Session discarded");return}
+  if(d.pufinish!=null&&puAct){if(!canEdit())return;if(puAct.type==="str"&&$("puKind"))puAct.kind=$("puKind").value.trim();const A=puAct;const D=A.sets.filter(x=>x.d!=null);if(!D.length){toast("Tap ✓ Done on at least one set first.",true);return}
+    const e={id:uid(),date:A.date||today(),type:A.type,sets:D.map(x=>x.d),target:D.map(x=>x.t),ts:Date.now()};if(A.type==="str"&&A.kind)e.kind=A.kind;
+    const all=D.length===A.sets.length&&D.every(x=>x.d>=x.t);let msg="Saved.",pb=false;
+    if(A.type==="vol"){if(all){P.vol.reps+=1;msg=`Every set hit. Next volume session: ${P.vol.sets} × ${P.vol.reps}.`}else msg=`Saved. Same target next time (${P.vol.sets} × ${P.vol.reps}) until you hit every set.`}
+    else if(A.type==="lad")msg=all?(P.lad.rounds<3?"Full ladder done. When it feels comfortable, try 3 rounds (Adjust plan).":"Full ladder done. Next step up: add a 25 to the ladder or cut rests by 10 seconds."):"Saved. Repeat this ladder next time.";
+    else if(A.type==="str")msg=D.every(x=>x.d>=P.str.hi)?`All sets at ${P.str.hi}+. Make it harder next time: raise your feet higher or add weight.`:"Saved. Stay at this variation until every set reaches "+P.str.hi+".";
+    else{const v=D[0].d;const best=puBest();pb=v>best;P.max=v;P.maxAt=e.date;P.vol.reps=Math.max(1,Math.round(v*P.vol.pct/100));msg=pb?`🎉 New best: ${v}! Volume sets are now ${P.vol.sets} × ${P.vol.reps}.`:`Max today: ${v}. Volume sets are now ${P.vol.sets} × ${P.vol.reps}.`;if(v>=P.goal)msg=`🎉 ${v} push-ups: you hit your goal of ${P.goal}!`}
+    P.log.push(e);puAct=null;puTm=null;puPick=null;puWr("tlog-pu-act",null);puWr("tlog-pu-tm",null);puMsg={t:msg,pb};puSave();puRender();puBtnPaint();$("puWin").scrollTo({top:0,behavior:"smooth"});return}
+  if(d.puedit){puEdit=d.puedit;puDel=null;puRender();const i=$("puEditIn");if(i)i.focus();return}
+  if(d.pueditcancel!=null){puEdit=null;puRender();return}
+  if(d.pueditsave){if(!canEdit())return;const e=P.log.find(x=>x.id===d.pueditsave);const L=String($("puEditIn").value).split(/[^0-9]+/).filter(Boolean).map(Number).filter(v=>v>=0&&v<=500);if(!e||!L.length){toast("Enter reps like 27, 27, 25.",true);return}
+    e.sets=e.type==="test"?[L[0]]:L;puEdit=null;puSyncMax();puSave();puRender();toast("Session updated");return}
+  if(d.pudel){if(puDel!==d.pudel){puDel=d.pudel;puRender();return}if(!canEdit())return;P.log=P.log.filter(x=>x.id!==d.pudel);puDel=null;puSyncMax();puSave();puRender();puBtnPaint();toast("Session deleted");return}
+  if(d.pusaveadj!=null){if(!canEdit())return;const N=(id,lo,hi,def)=>{const v=Math.round(Number($(id).value));return v>=lo&&v<=hi?v:def};
+    const oldMax=P.max;P.goal=N("puGoal",1,1000,P.goal);P.max=N("puMax",0,1000,P.max);const md=$("puMaxAt").value;if(/^\d{4}-\d{2}-\d{2}$/.test(md))P.maxAt=md;P.testEvery=N("puEvery",3,60,P.testEvery);
+    if(!P.log.some(e=>e.type==="test")&&P.max!==oldMax)P.max0=P.max;
+    P.vol.sets=N("puVs",1,20,P.vol.sets);P.vol.reps=N("puVr",1,300,P.vol.reps);P.vol.rest=N("puVrest",10,600,P.vol.rest);P.vol.pct=N("puVpct",20,95,P.vol.pct);
+    const st2=String($("puLs").value).split(/[^0-9]+/).filter(Boolean).map(Number).filter(v=>v>0&&v<=200);if(st2.length)P.lad.steps=st2;P.lad.rounds=N("puLr",1,10,P.lad.rounds);P.lad.roundRest=N("puLrest",10,900,P.lad.roundRest);
+    P.str.kind=String($("puSk").value).trim().slice(0,60)||P.str.kind;P.str.sets=N("puSs",1,20,P.str.sets);P.str.rest=N("puSrest",10,600,P.str.rest);const lo=N("puSlo",1,100,P.str.lo),hi=N("puShi",1,100,P.str.hi);P.str.lo=Math.min(lo,hi);P.str.hi=Math.max(lo,hi);
+    puMsg={t:"Plan updated."};puSave();puRender();puBtnPaint();return}
+  if(d.pureset!=null){if(!canEdit())return;P.vol.reps=Math.max(1,Math.round(P.max*P.vol.pct/100));puMsg={t:`Volume sets reset to ${P.vol.sets} × ${P.vol.reps} (${P.vol.pct}% of ${P.max}).`};puSave();puRender();return}
+});
+function puSyncMax(){const P=pu();const T=P.log.filter(e=>e.type==="test").sort((a,b)=>(a.date+String(a.ts)).localeCompare(b.date+String(b.ts)));const last=T[T.length-1];
+  if(last){P.max=Number(last.sets[0])||P.max;P.maxAt=last.date}}
 function renderAll(){
   maybeSeed();migrateBuiltins();buildRail();
   $("unitSel").value=unit();
+  try{puBtnPaint()}catch(err){console.error(err)}
   renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();renderInOut();renderBodyForm();renderBodyCharts();renderCoachPanel();paintDayNote();try{renderSchedule()}catch(err){console.error(err)}
 }
 /* Background updates (saves coming back from storage) wait until your finger is off the screen,
@@ -4230,7 +4463,7 @@ async function connect(){
   db.collection("days").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.days))if(pendD[k]>0)m[k]=st.days[k];st.days=m;ready.days=true;scheduleRender()},()=>{});
   db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender()},()=>{});
   db.collection("foods").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.foods))if(pendFd[k]>0)m[k]=st.foods[k];for(const k of Object.keys(pendFd))if(pendFd[k]>0&&!st.foods[k])delete m[k];st.foods=m;scheduleRender()},()=>{});
-  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,waistUnit:d.waistUnit==="cm"?"cm":"in",lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[],plan:(d.plan&&typeof d.plan==="object")?JSON.parse(JSON.stringify(d.plan)):null,sched:(d.sched&&typeof d.sched==="object")?{mode:["combo","bp5","bp6","ul4","ul3"].includes(d.sched.mode)?d.sched.mode:"split",custom:(d.sched.custom&&typeof d.sched.custom==="object")?JSON.parse(JSON.stringify(d.sched.custom)):{}}:null}}ready.settings=true;lgSeed();lgSeed2();rhSeed();scheduleRender()},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,waistUnit:d.waistUnit==="cm"?"cm":"in",lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[],pushups:(d.pushups&&typeof d.pushups==="object")?JSON.parse(JSON.stringify(d.pushups)):null,plan:(d.plan&&typeof d.plan==="object")?JSON.parse(JSON.stringify(d.plan)):null,sched:(d.sched&&typeof d.sched==="object")?{mode:["combo","bp5","bp6","ul4","ul3"].includes(d.sched.mode)?d.sched.mode:"split",custom:(d.sched.custom&&typeof d.sched.custom==="object")?JSON.parse(JSON.stringify(d.sched.custom)):{}}:null}}ready.settings=true;lgSeed();lgSeed2();rhSeed();scheduleRender()},()=>{});
 }
 init();connect();loadEx();
 })();
