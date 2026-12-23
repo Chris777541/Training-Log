@@ -285,6 +285,13 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .rhsec{display:grid;gap:10px;padding:14px;border-radius:18px;border:2px solid #0EA5E9;background:color-mix(in srgb,#0EA5E9 9%,var(--surface))}
 .rhsec .rhhead b{display:block;font-family:var(--display);font-size:1.25rem;color:#0369A1}.rhsec .rhhead small{color:var(--muted)}
 :root[data-theme="dark"] .rhsec .rhhead b{color:#7DD3FC}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rhsec .rhhead b{color:#7DD3FC}}
+.rhgrp{display:grid;gap:10px;padding:12px;border-radius:14px}
+.rhrepair{border:3px solid var(--fg);background:var(--surface)}
+.rhextra{border:2px dashed color-mix(in srgb,var(--fg) 55%,transparent);background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.rhglab{display:grid;gap:2px}.rhglab b{font-size:1.02rem}.rhglab small{color:var(--muted);font-size:.8rem}
+.rhgtag{justify-self:start;font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:99px}
+.rhrepair .rhgtag{background:var(--fg);color:var(--surface)}
+.rhextra .rhgtag{border:1.5px solid var(--fg);color:var(--fg)}
 .rhsec article.day{border-color:color-mix(in srgb,#0EA5E9 55%,var(--line));box-shadow:none}.rhsec article.day .pill{background:#0EA5E9;color:#fff}
 .rhguide{border-radius:12px;background:var(--surface);border:1px solid color-mix(in srgb,#0EA5E9 40%,var(--line));padding:10px 12px;font-size:.86rem;line-height:1.45}
 .rhguide summary{cursor:pointer;display:grid;gap:2px}.rhguide summary b{color:#0369A1}.rhguide ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px}
@@ -2675,12 +2682,15 @@ function renderRhProgress(){const pn=$("rhProg");if(!pn)return;const r=rhPlan();
 function rhSectionHTML(){try{rhEnsure()}catch(err){console.error(err)}const d=st.day;const items=(st.rh||[]).filter(e=>e.date===d).sort((a,b)=>(a.ord||0)-(b.ord||0));const on=!!rhPlan();
   if(!items.length&&!(on&&d===today()))return "";const r=rhPlan();const v=r?(r.pain||{})[d]:null;const T=on?rhToday(d):null;const A=on?rhAdvice():null;const k=rhStage();
   const done=items.filter(e=>e.done).length;
-  return `<section class="rhsec" aria-label="Biceps tendon rehab" data-rail="Tendon" data-rail-full="Biceps tendon rehab"><div class="rhhead"><div><span class="eyebrow">Separate from your workout</span><b>${items.some(e=>!RH_NAMES.has(e.exercise))?"Tendon rehab":"Biceps tendon rehab"}</b>${k?`<small>Stage ${k}: ${RH_STAGES[k].name}${items.length?` · ${done} of ${items.length} done`:""}</small>`:""}</div></div>
-   ${on&&d===today()&&!st.ro?`<div class="rhq"><b>Elbow-crease pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up.</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>`:""}
+  const planW=`${on&&d===today()&&!st.ro?`<div class="rhq"><b>Elbow-crease pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up.</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>`:""}
    ${on?rhGuideHTML(k):""}
    ${T&&T.why?`<div class="rhwhy">${esc(T.why)}${v==null&&d===today()?" Rate your pain and this updates.":""}</div>`:""}
-   ${A&&v!=null&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-rhgo="${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}
-   ${items.map(card).join("")}<small class="muted">These don't count toward your workout time, calories or weekly sets.</small></section>`}
+   ${A&&v!=null&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-rhgo="${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}`;
+  const R=items.filter(e=>RH_NAMES.has(e.exercise)),X=items.filter(e=>!RH_NAMES.has(e.exercise));
+  const grp=(on||R.length?`<div class="rhgrp rhrepair" role="group" aria-label="Tendon repair plan"><div class="rhglab"><span class="rhgtag">🩹 Repair plan</span><b>Biceps tendon repair</b><small>${k?`Stage ${k}: ${RH_STAGES[k].name} · `:""}set by your plan and your morning pain</small></div>${on?planW:""}${R.length?R.map(card).join(""):`<small class="muted">Nothing from the repair plan today.</small>`}</div>`:"")
+    +(X.length?`<div class="rhgrp rhextra" role="group" aria-label="Tendon exercises"><div class="rhglab"><span class="rhgtag">💪 Tendon exercises</span><b>Extra tendon work</b><small>Added by you · not part of the repair plan</small></div>${X.map(card).join("")}</div>`:"");
+  return `<section class="rhsec" aria-label="Biceps tendon rehab" data-rail="Tendon" data-rail-full="Biceps tendon rehab"><div class="rhhead"><div><span class="eyebrow">Separate from your workout</span><b>${items.some(e=>!RH_NAMES.has(e.exercise))?"Tendon rehab":"Biceps tendon rehab"}</b>${k?`<small>Stage ${k}: ${RH_STAGES[k].name}${items.length?` · ${done} of ${items.length} done`:""}</small>`:""}</div></div>
+   ${grp}<small class="muted">These don't count toward your workout time or weekly sets. Their calories are added to the day's total.</small></section>`}
 function rhPains(){const r=rhPlan();const P=(r&&r.pain)||{};return Object.keys(P).sort().map(d=>({d,v:Number(P[d])}))}
 function rhAdvice(){const r=rhPlan();if(!r)return null;const k=rhStage();const ps=rhPains();const last=ps.slice(-3);const now=ps[ps.length-1];
   const days=Math.round((parse(today())-parse(r.stageAt||r.start||today()))/864e5);
@@ -2714,6 +2724,7 @@ function rhDbW(name){const T=today();const step=rhLb(RH_DB.step),lo=rhLb(RH_DB.m
   return{w:W,why:W>=hi?`Stay at ${fmtW(W)} ${unit()}: that's the top of the plan for this exercise.`:`Stay at ${fmtW(W)} ${unit()} until ${need} for two sessions with morning pain at 3/10 or less${now==null?" (rate your pain above)":""}.`}}
 function rhTgt(name){return name===RH_ECC?"12–15":name===RH_ISO?"45 sec":"8–12"}
 function rhNote(e){const k=rhStage();if(!k||e.type==="Cardio")return "";
+  if(e.rh&&!RH_NAMES.has(e.exercise))return `<div class="rhnote"><span class="lbl">Extra tendon exercise · not part of the repair plan</span><span>${isTimed(e)?"Hold steady at about 7/10 effort; no bouncing or shifting.":"Slow and controlled, no swinging."} Pain should stay at 3/10 or less and settle by tomorrow.</span></div>`;
   if(e.rh||rhList().includes(e.exercise))return `<div class="rhnote"><span class="lbl">Biceps tendon plan · stage ${k} ${RH_STAGES[k].name}</span><span>${e.exercise===RH_ISO?"Hold at a right angle, about 7/10 effort. If palm-up hurts more than 3/10, hold with your thumb up instead.":e.exercise===RH_HAM?"Keep your thumbs up the whole way; don't twist. 3 s up, 3 s down.":"3 s up, 3 s down, no swinging. Turn the palm up before you lift, not during."} Pain should stay at 3/10 or less and settle by tomorrow.</span>${RH_DB_EX.has(e.exercise)?(()=>{const R=rhDbW(e.exercise);const S=rhSore();return `<span><b>Today: ${fmtW(R.w)} ${unit()} dumbbell${R.up?" ▲":R.down?" ▼":""}.</b> ${esc(R.why)}</span>${S!=="both"?`<span>Your ${S} arm is the sore one: do it first and let it set the weight and ${e.exercise===RH_ISO?"hold time":"reps"}; the ${S==="left"?"right":"left"} arm just matches it.</span>`:""}`})():""}</div>`;
   if(k<3&&(RH_CURL(e.exercise)||RH_CHIN(e.exercise)))return `<div class="rhnote warn"><span class="lbl">Biceps tendon plan</span><span>${RH_CHIN(e.exercise)?"Chin-ups":"Curls"} are paused until stage 3. ${k===1?"Do the biceps isometric hold instead.":"Use the slow hammer curl instead."}</span></div>`;
   return ""}
