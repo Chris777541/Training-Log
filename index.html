@@ -1478,7 +1478,7 @@ function wJump(e,w){w=Number(w);if(!(w>0))return null;const R=wRef(e);if(!R||!(R
   const lim=Math.max(R.w*0.4,(incFor(e.exercise)||(kg?2.5:5))*4,kg?7:15);return d>=lim?R:null}
 function incFor(name){const kg=unit()==="kg";const x=EXBY[name];if(LOWER_BIG.has(name)||(isCompound(name)&&["Quads","Hamstrings & glutes","Full body"].includes(x.p)&&!["body only","bands"].includes(x.eq)))return kg?5:10;if(UPPER_BIG.has(name)||isCompound(name))return kg?2.5:5;return kg?1.25:5}
 function setsOf(e){const st_=stackOf(e.exercise);return (e.setList||[]).filter(s=>!s.drop).map(s=>{const w=conv(s.w,e.unit);return{w:st_&&w>0?snapStack(e.exercise,w,0):roundTo(w,unit()==="kg"?1.25:2.5),r:Number(s.r)||0}})}
-function histFor(name,ex){return (ex&&ex.rh||RH_NAMES.has(name)?st.log.concat(st.rh||[]):st.log).filter(e=>e.exercise===name&&e.id!==(ex&&ex.id)&&hasWork(e)&&(!ex||e.date<=ex.date)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0))}
+function histFor(name,ex){return (ex&&ex.rh||RH_NAMES.has(name)||ISO_HOLD(name)?st.log.concat(st.rh||[]):st.log).filter(e=>e.exercise===name&&e.id!==(ex&&ex.id)&&hasWork(e)&&(!ex||e.date<=ex.date)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0))}
 function lastFor(name,ex){return histFor(name,ex)[0]||null}
 function lastTarget(name){const h=st.log.filter(e=>e.exercise===name&&e.target).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));return h[0]?h[0].target:null}
 /* Pain/discomfort notes: an exercise whose recent notes mention pain is held, not pushed. */
@@ -2630,7 +2630,7 @@ function rhToday(date){const k=rhStage();if(!k)return[];const r=rhPlan();const p
 let rhBusy=false;
 function rhEnsure(){const d=st.day;if(rhBusy||!rhPlan()||d!==today()||!canEdit()||!ready.log||!ready.settings)return;const T=rhToday(d);const want=T.list||[];
   const have=(st.rh||[]).filter(e=>e.date===d);const skip=new Set((st.days[d]||{}).rhSkip||[]);let ch=false;
-  for(const e of have){const w=want.find(x=>x.name===e.exercise);const worked=e.done||(e.setList||[]).length;if(!worked&&(!w||w.sets!==e.setGoal||w.t!==e.target)){st.rh=st.rh.filter(x=>x!==e);persist(e.id);ch=true}}
+  for(const e of have){if(e.rhUser)continue;const w=want.find(x=>x.name===e.exercise);const worked=e.done||(e.setList||[]).length;if(!worked&&(!w||w.sets!==e.setGoal||w.t!==e.target)){st.rh=st.rh.filter(x=>x!==e);persist(e.id);ch=true}}
   want.forEach((w,i)=>{if(skip.has(w.name)||(st.rh||[]).some(e=>e.date===d&&e.exercise===w.name))return;
     const e={id:uid(),date:d,type:"Lifting",part:"Biceps",exercise:w.name,ts:Date.now()+i,notes:"",rh:true,ord:i,target:w.t,setGoal:w.sets,unit:unit(),setList:[],warmups:[],sets:0,reps:0,weight:0};
     st.rh=(st.rh||[]).concat(e);persist(e.id);ch=true});
@@ -2670,7 +2670,7 @@ function renderRhProgress(){const pn=$("rhProg");if(!pn)return;const r=rhPlan();
 function rhSectionHTML(){try{rhEnsure()}catch(err){console.error(err)}const d=st.day;const items=(st.rh||[]).filter(e=>e.date===d).sort((a,b)=>(a.ord||0)-(b.ord||0));const on=!!rhPlan();
   if(!items.length&&!(on&&d===today()))return "";const r=rhPlan();const v=r?(r.pain||{})[d]:null;const T=on?rhToday(d):null;const A=on?rhAdvice():null;const k=rhStage();
   const done=items.filter(e=>e.done).length;
-  return `<section class="rhsec" aria-label="Biceps tendon rehab" data-rail="Tendon" data-rail-full="Biceps tendon rehab"><div class="rhhead"><div><span class="eyebrow">Separate from your workout</span><b>Biceps tendon rehab</b>${k?`<small>Stage ${k}: ${RH_STAGES[k].name}${items.length?` · ${done} of ${items.length} done`:""}</small>`:""}</div></div>
+  return `<section class="rhsec" aria-label="Biceps tendon rehab" data-rail="Tendon" data-rail-full="Biceps tendon rehab"><div class="rhhead"><div><span class="eyebrow">Separate from your workout</span><b>${items.some(e=>!RH_NAMES.has(e.exercise))?"Tendon rehab":"Biceps tendon rehab"}</b>${k?`<small>Stage ${k}: ${RH_STAGES[k].name}${items.length?` · ${done} of ${items.length} done`:""}</small>`:""}</div></div>
    ${on&&d===today()&&!st.ro?`<div class="rhq"><b>Elbow-crease pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up.</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>`:""}
    ${on?rhGuideHTML(k):""}
    ${T&&T.why?`<div class="rhwhy">${esc(T.why)}${v==null&&d===today()?" Rate your pain and this updates.":""}</div>`:""}
@@ -4526,7 +4526,13 @@ $("puBody").addEventListener("click",ev=>{const t=ev.target.closest("button");if
 });
 function puSyncMax(){const P=pu();const T=P.log.filter(e=>e.type==="test").sort((a,b)=>(a.date+String(a.ts)).localeCompare(b.date+String(b.ts)));const last=T[T.length-1];
   if(last){P.max=Number(last.sets[0])||P.max;P.maxAt=last.date}}
+/* Isometric (tendon) holds belong in the tendon section, not the workout: move any added to today or a later day. */
+const ISO_HOLD=n=>!!n&&((TDN[n]&&TDN[n].k==="iso")||/isometric/i.test(n));
+function isoRoute(){if(!ready.log||!canEdit())return;const T=today();const mv=st.log.filter(e=>!e.rh&&e.type!=="Cardio"&&e.date>=T&&ISO_HOLD(e.exercise));if(!mv.length)return;
+  for(const e of mv){e.rh=true;e.rhUser=true;e.ord=100+(e.ord||0);st.log=st.log.filter(x=>x!==e);st.rh=(st.rh||[]).concat(e);persist(e.id)}
+  if(st.day>=T)setTimeout(()=>toast(mv.length===1?`${mv[0].exercise} is in the tendon section, below your workout.`:`${mv.length} isometric holds moved to the tendon section, below your workout.`),60)}
 function renderAll(){
+  try{isoRoute()}catch(err){console.error(err)}
   maybeSeed();migrateBuiltins();buildRail();
   $("unitSel").value=unit();
   try{puBtnPaint()}catch(err){console.error(err)}
