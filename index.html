@@ -1469,6 +1469,7 @@ function planSets(name){{const r=rhSets(name);if(r)return r}{const ph=lgPhase(na
 function repRange(t){t=String(t||"");if(/sec|min|AMRAP/i.test(t))return null;const m=t.match(/(\d+)\s*[–-]\s*(\d+)/);if(m)return[Number(m[1]),Number(m[2])];const n=parseInt(t,10);return isNaN(n)?null:[n,n]}
 /* Big-jump check: compare a new weight with what this exercise usually uses */
 function wRef(e){const m=mainSets(e).filter(x=>Number(x.w)>0);if(m.length)return{w:conv(m[m.length-1].w,e.unit),src:"your last set"};
+  if(rhStage()&&RH_DB_EX.has(e.exercise)){try{return{w:rhDbW(e.exercise).w,src:"your tendon plan"}}catch(_){return null}}
   const lp=lastFor(e.exercise,e);if(lp){const ws=mainSets(lp).map(x=>conv(x.w,lp.unit)).filter(x=>x>0);if(ws.length)return{w:Math.max(...ws),src:`last time (${short(lp.date)})`}}return null}
 function wJump(e,w){w=Number(w);if(!(w>0))return null;const R=wRef(e);if(!R||!(R.w>0))return null;const d=Math.abs(w-R.w);const kg=unit()==="kg";
   const lim=Math.max(R.w*0.4,(incFor(e.exercise)||(kg?2.5:5))*4,kg?7:15);return d>=lim?R:null}
@@ -1507,7 +1508,9 @@ function noteFor(e){if(!e||e.type==="Cardio"||isTimed(e))return null;const from=
   return null}
 function stepDown(name,w){return stackOf(name)?snapStack(name,w-0.01,-1):Math.max(0,Math.round((w-incFor(name))*10)/10)}
 function stepUp(name,w){return stackOf(name)?snapStack(name,w+0.01,1):Math.round((w+incFor(name))*10)/10}
-function coach(e){const c0=coachBase(e);const N=c0&&!c0.first?noteFor(e):null;
+function coach(e){if(rhStage()&&RH_DB_EX.has(e.exercise)&&!isTimed(e)){const b=coachBase(e);const rr=repRange(e.target||rhTgt(e.exercise))||[8,12];const n=e.setGoal||3;const R=rhDbW(e.exercise);
+    return Object.assign({},b||{},{first:false,w:R.w,reps:Array(n).fill(rr[0]),up:!!R.up,down:!!R.down,msg:`Biceps tendon plan: ${R.why}`})}
+  const c0=coachBase(e);const N=c0&&!c0.first?noteFor(e):null;
   if(N&&N.kind!=="ok"){const u=unit();const q=`Your note on ${short(N.date)}: “${N.text.slice(0,80)}${N.text.length>80?"…":""}”.`;const back=`With no new notes, it goes back to building toward your goals from ${short(N.until)}.`;
     if(N.kind==="pain"||N.kind==="heavy"){const base=N.w||N.top||c0.w;if(base){const lim=stepDown(e.exercise,base);const w=c0.w!==""&&c0.w!=null&&Number(c0.w)<lim?Number(c0.w):lim;
       return Object.assign({},c0,{w,up:false,pain:N.kind==="pain",note:true,msg:N.kind==="pain"?`${q} Start lighter at ${fmtW(w)} ${u} this time and stay there while it settles. If it hurts during a set, drop another step or stop; pain that's sharp, or worse each week, is a reason to see a physiotherapist. ${back}`:`${q} Going one step lighter to ${fmtW(w)} ${u} so every set is solid. ${back}`})}}
@@ -1566,7 +1569,7 @@ function normalizeUnit(e){if(e.type==="Cardio"||!e.unit||e.unit===unit())return;
 function finalize(e){if(e.type==="Cardio")return;const all=e.setList||[];const ms=all.filter(x=>!x.drop);const s=ms.length?ms:all;e.sets=ms.length;let top=null;for(const x of s)if(!top||x.w>top.w||(x.w===top.w&&x.r>top.r))top=x;e.weight=top?top.w:0;e.reps=top?top.r:0;e.unit=e.unit||unit()}
 function defaultNext(e,c){
   const s=e.setList||[];const k=s.length;
-  if(isTimed(e)){const l=s[k-1];let w="";if(l)w=Number(l.w)?r2(conv(l.w,e.unit)):"";else{try{const p=lastFor(e.exercise,e);const pw=p?Math.max(0,...(p.setList||[]).map(x=>Number(x.w)||0)):0;if(pw)w=r2(conv(pw,p.unit))}catch(_){}}return{w,r:l?l.r:(parseInt(e.target,10)||45)}}
+  if(isTimed(e)){const l=s[k-1];let w="";if(l)w=Number(l.w)?r2(conv(l.w,e.unit)):"";else if(rhStage()&&RH_DB_EX.has(e.exercise)){try{w=rhDbW(e.exercise).w}catch(_){}}else{try{const p=lastFor(e.exercise,e);const pw=p?Math.max(0,...(p.setList||[]).map(x=>Number(x.w)||0)):0;if(pw)w=r2(conv(pw,p.unit))}catch(_){}}return{w,r:l?l.r:(parseInt(e.target,10)||45)}}
   const rr=repRange(e.target)||[10,10];
   if(k){const ms=s.filter(x=>!x.drop);const l=ms[ms.length-1]||s[k-1];return{w:r2(conv(l.w,e.unit)),r:l.r}}
   if(c&&!c.first)return{w:c.w,r:c.reps[0]};
@@ -1876,7 +1879,7 @@ function lastBox(e,last){
   else{const ss=setsOf(last);const W=Math.max(...ss.map(s=>s.w));const R=Math.max(...ss.filter(s=>s.w===W).map(s=>s.r));
     main=`<b>Max ${W?fmtW(W)+" "+unit():"body weight"} × ${R} reps</b> · ${ss.length} set${ss.length===1?"":"s"}`}
   let rec="";
-  if(isTimed(e)){const m=Math.max(...(last.setList||[]).map(s=>Number(s.r)||0));const n=SECS.find(x=>x>m)||m;const mw=Math.max(0,...(last.setList||[]).map(s=>Number(s.w)||0));rec=`<b>Hold ${n} sec${mw?" with "+fmtW(conv(mw,last.unit))+" "+unit():""}</b>${n>m?` <span class="up">+${n-m} sec</span>`:""}`}
+  if(isTimed(e)){const m=Math.max(...(last.setList||[]).map(s=>Number(s.r)||0));const rhd=rhStage()&&RH_DB_EX.has(e.exercise);const n=rhd?(parseInt(e.target,10)||45):SECS.find(x=>x>m)||m;const mw=rhd?0:Math.max(0,...(last.setList||[]).map(s=>Number(s.w)||0));const rw=rhd?rhDbW(e.exercise).w:0;rec=`<b>Hold ${n} sec${rhd?" with "+fmtW(rw)+" "+unit()+" dumbbell":mw?" with "+fmtW(conv(mw,last.unit))+" "+unit():""}</b>${n>m?` <span class="up">+${n-m} sec</span>`:""}`}
   else if(e.type!=="Cardio"){const c=coach(e);if(c&&!c.first){const ss=setsOf(last);const W=Math.max(...ss.map(s=>s.w));const d=c.w-W;const same=c.reps.every(r=>r===c.reps[0]);
     rec=`<b>${c.w?fmtW(c.w)+" "+unit():"Body weight"} × ${same?c.reps[0]:c.reps.join(", ")} reps</b>${same&&c.reps.length>1?` · ${c.reps.length} sets`:""} ${d>0?`<span class="up">▲ +${fmtW(d)} ${unit()}</span>`:d<0?`<span class="down">▼ ${fmtW(d)} ${unit()}</span>`:`<span class="same">same weight, more reps</span>`}`}}
   return `<div class="lastbox"><span class="lbl">Last time · ${esc(when)}</span><span>${main}</span>${e.type!=="Cardio"?`<small>${esc(setsText(last))}</small>`:""}${rec?`<div class="recline"><span class="lbl">Recommended today</span><span>${rec}</span></div>`:""}${wkNote(e)}${rhNote(e)}</div>`;
@@ -2681,8 +2684,27 @@ async function rhSave(patch){const P=Object.assign({},plan(),(st.settings.plan||
 function rhSeed(){try{if(localStorage.getItem("tlog-rh-seed")==="1")return}catch(_){}if(!canEdit()||!st.settings)return;
   const P=Object.assign({},plan(),(st.settings.plan||{}));if(!P.rehab){P.rehab={on:true,id:"distal-biceps",start:today(),stage:1,stageAt:today(),pain:{}};st.settings.plan=P;saveSettings().catch(()=>{})}
   try{localStorage.setItem("tlog-rh-seed","1")}catch(_){}}
+/* Dumbbell loads for the tendon exercises: start light at 15 lb (from Dec 23, 2026) and add 5 lb only after two
+   complete sessions at a weight with morning pain at 3/10 or less and not rising. Pain 6+ drops 5 lb. Cap 35 lb. */
+const RH_DB={from:"2026-12-23",w:15,step:5,max:35,min:10},RH_DB_EX=new Set([RH_ISO,RH_HAM,RH_ECC]);
+const rhLb=v=>unit()==="kg"?Math.round(v/2.20462*2)/2:v;
+function rhSore(){const r=rhPlan();return (r&&r.sore)||"left"}
+function rhDbW(name){const T=today();const step=rhLb(RH_DB.step),lo=rhLb(RH_DB.min),hi=rhLb(RH_DB.max),start=rhLb(RH_DB.w);
+  const H=(st.rh||[]).concat(st.log).filter(e=>e.exercise===name&&e.date>=RH_DB.from&&e.date<T&&hasWork(e)).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));
+  const topW=e=>Math.max(0,...mainSets(e).map(x=>conv(Number(x.w)||0,e.unit)));
+  const ps=rhPains();const now=ps.length?ps[ps.length-1].v:null;const prev=ps.length>1?ps[ps.length-2].v:null;
+  if(!H.length||!topW(H[H.length-1]))return{w:start,why:`Start with ${fmtW(start)} ${unit()} dumbbells. Your plan adds ${fmtW(step)} ${unit()} only after two complete sessions with morning pain at 3/10 or less.`};
+  const W=topW(H[H.length-1]);
+  if(now!=null&&now>=6){const w=Math.max(lo,W-step);return{w,down:true,why:`Morning pain is ${now}/10, so drop to ${fmtW(w)} ${unit()} today and keep it easy.`}}
+  if(now!=null&&now>=4)return{w:W,why:`Morning pain is ${now}/10: stay at ${fmtW(W)} ${unit()} until it's back to 3 or less.`};
+  const rr=repRange(rhTgt(name))||[8,12];const full=e=>{const m=mainSets(e);if(!m.length)return false;return name===RH_ISO?m.length>=3&&m.every(x=>(Number(x.r)||0)>=45):m.length>=(e.setGoal||3)&&m.every(x=>(Number(x.r)||0)>=rr[1])};
+  const atW=H.filter(e=>Math.abs(topW(e)-W)<0.01).slice(-2);
+  if(W<hi&&atW.length>=2&&atW.every(full)&&now!=null&&now<=3&&(prev==null||now<=prev)){const w=Math.min(hi,W+step);return{w,up:true,why:`Two complete sessions at ${fmtW(W)} ${unit()} and pain at ${now}/10: move up to ${fmtW(w)} ${unit()}.`}}
+  const need=name===RH_ISO?"every hold reaches 45 s":`every set reaches ${rr[1]} reps`;
+  return{w:W,why:W>=hi?`Stay at ${fmtW(W)} ${unit()}: that's the top of the plan for this exercise.`:`Stay at ${fmtW(W)} ${unit()} until ${need} for two sessions with morning pain at 3/10 or less${now==null?" (rate your pain above)":""}.`}}
+function rhTgt(name){return name===RH_ECC?"12–15":name===RH_ISO?"45 sec":"8–12"}
 function rhNote(e){const k=rhStage();if(!k||e.type==="Cardio")return "";
-  if(e.rh||rhList().includes(e.exercise))return `<div class="rhnote"><span class="lbl">Biceps tendon plan · stage ${k} ${RH_STAGES[k].name}</span><span>${e.exercise===RH_ISO?"Hold at a right angle, about 7/10 effort. If palm-up hurts more than 3/10, hold with your thumb up instead.":e.exercise===RH_HAM?"Keep your thumbs up the whole way; don't twist. 3 s up, 3 s down.":"3 s up, 3 s down, no swinging. Turn the palm up before you lift, not during."} Pain should stay at 3/10 or less and settle by tomorrow.</span></div>`;
+  if(e.rh||rhList().includes(e.exercise))return `<div class="rhnote"><span class="lbl">Biceps tendon plan · stage ${k} ${RH_STAGES[k].name}</span><span>${e.exercise===RH_ISO?"Hold at a right angle, about 7/10 effort. If palm-up hurts more than 3/10, hold with your thumb up instead.":e.exercise===RH_HAM?"Keep your thumbs up the whole way; don't twist. 3 s up, 3 s down.":"3 s up, 3 s down, no swinging. Turn the palm up before you lift, not during."} Pain should stay at 3/10 or less and settle by tomorrow.</span>${RH_DB_EX.has(e.exercise)?(()=>{const R=rhDbW(e.exercise);const S=rhSore();return `<span><b>Today: ${fmtW(R.w)} ${unit()} dumbbell${R.up?" ▲":R.down?" ▼":""}.</b> ${esc(R.why)}</span>${S!=="both"?`<span>Your ${S} arm is the sore one: do it first and let it set the weight and ${e.exercise===RH_ISO?"hold time":"reps"}; the ${S==="left"?"right":"left"} arm just matches it.</span>`:""}`})():""}</div>`;
   if(k<3&&(RH_CURL(e.exercise)||RH_CHIN(e.exercise)))return `<div class="rhnote warn"><span class="lbl">Biceps tendon plan</span><span>${RH_CHIN(e.exercise)?"Chin-ups":"Curls"} are paused until stage 3. ${k===1?"Do the biceps isometric hold instead.":"Use the slow hammer curl instead."}</span></div>`;
   return ""}
 function renderRhCheck(){const box=$("rhCheck");if(!box)return;const r=rhPlan();if(!r||st.day!==today()||st.ro){box.hidden=true;return}
@@ -2695,11 +2717,14 @@ function renderRhPanel(){const pn=$("rhPanel");if(!pn)return;const r=rhPlan();co
   $("rhBody").innerHTML=`<ol class="rhsteps">${[1,2,3].map(i=>`<li class="${i<k?"done":i===k?"on":""}"><b>Stage ${i}: ${RH_STAGES[i].name}</b> <span class="muted">${RH_STAGES[i].weeks}</span><br><span>${RH_STAGES[i].goal}</span></li>`).join("")}</ol>
    <p style="margin:0"><b>This week:</b> ${k===1?`${RH_ISO} (5 × 45 s) every day.`:k===2?`${RH_ISO} (3 × 45 s) daily, plus ${RH_HAM} on ${H.join(" and ")} days.`:`${RH_BAR} on ${H[0]} day; ${RH_HAM} and ${RH_ECC} on ${H[1]} day, each after 3 × 45 s holds.`} They appear in the blue <b>Biceps tendon rehab</b> section on the Log page each day, adjusted to your morning pain. ${k<3?"Curls and chin-ups are swapped out of your workouts for now.":""}</p>
    ${rhGuideHTML(k)}
+   <p style="margin:0"><b>Dumbbells:</b> start at ${fmtW(rhLb(RH_DB.w))} ${unit()} for holds, slow hammer curls and slow-lowering curls. ${fmtW(rhLb(RH_DB.step))} ${unit()} is added only after two complete sessions with morning pain at 3/10 or less, up to ${fmtW(rhLb(RH_DB.max))} ${unit()}.</p>
+   <div class="row" role="group" aria-label="Sorer arm"><span class="muted">Sorer arm:</span>${["left","right","both"].map(x=>`<button type="button" class="chip${rhSore()===x?" on":""}" data-rhsore="${x}" aria-pressed="${rhSore()===x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>
    ${A?`<div class="rhadv ${A.kind}">${esc(A.t)}</div>`:""}
    ${ps.length?`<div class="rhpain" aria-label="Pain check-ins">${ps.map(x=>`<span title="${short(x.d)}: ${x.v}/10"><i style="height:${Math.max(4,x.v*10)}%;background:${x.v<=3?"var(--good)":x.v<=5?"var(--warn)":"#DC2626"}"></i><small>${x.v}</small></span>`).join("")}</div><small class="muted">Last ${ps.length} pain check-ins (from the Log page)</small>`:`<small class="muted">Rate your elbow pain on the Log page each morning to track it here.</small>`}
    <div class="row">${k<3?`<button class="primary" type="button" data-rhgo="${k+1}">Move to stage ${k+1}</button>`:`<button class="primary" type="button" data-rhend="1">Finish the plan</button>`}${k>1?`<button class="ghost" type="button" data-rhgo="${k-1}">Back to stage ${k-1}</button>`:""}${k<3?`<button class="ghost" type="button" data-rhend="1">Stop the plan</button>`:""}</div>
    <p class="muted" style="margin:0;font-size:.78rem;line-height:1.5">Day to day, avoid twisting the palm up against resistance with the elbow bent (turning a stiff doorknob, a screwdriver, a jar lid), especially while it's sore. See a doctor promptly if you felt a pop at the elbow, see bruising, or the biceps muscle bunches up toward the shoulder, as those can mean a tear. If pain isn't improving after 3–4 weeks, a physiotherapist can check it and adjust the plan.</p>`}
-document.addEventListener("click",ev=>{const b=ev.target.closest("[data-rhp],[data-rhgo],[data-rhend],[data-rhstart]");if(!b||!canEdit())return;
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-rhp],[data-rhgo],[data-rhend],[data-rhstart],[data-rhsore]");if(!b||!canEdit())return;
+  if(b.dataset.rhsore){rhSave({sore:b.dataset.rhsore});toast(b.dataset.rhsore==="both"?"Both arms set as sore":`${b.dataset.rhsore[0].toUpperCase()+b.dataset.rhsore.slice(1)} arm set as the sorer one`);return}
   if(b.dataset.rhp!=null){const r=rhPlan();if(!r)return;const pain=Object.assign({},r.pain||{});pain[today()]=Number(b.dataset.rhp);rhSave({pain});toast(`Elbow pain ${b.dataset.rhp}/10 saved`)}
   else if(b.dataset.rhgo){rhSave({stage:Number(b.dataset.rhgo),stageAt:today()});toast(`Biceps tendon plan: stage ${b.dataset.rhgo} (${RH_STAGES[b.dataset.rhgo].name}). Your schedule is updated.`)}
   else if(b.dataset.rhend){rhSave({on:false,endedAt:today()});toast("Biceps tendon plan stopped. Curls and chin-ups are back in your schedule.")}
