@@ -309,6 +309,8 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .rhsteps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:.88rem;line-height:1.45}.rhsteps li.done{opacity:.6}.rhsteps li.on{font-weight:500}.rhsteps li.on b{color:var(--accent)}
 .rhpain{display:flex;align-items:flex-end;gap:4px;height:70px;padding:4px 0}.rhpain span{flex:1;display:grid;grid-template-rows:1fr auto;height:100%;text-align:center}.rhpain i{align-self:end;border-radius:4px 4px 0 0;display:block}.rhpain small{font-size:.68rem;color:var(--muted)}
 .rhnote{display:grid;gap:1px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:.84rem}.rhnote .lbl{color:#0284C7}.rhnote.warn .lbl{color:#DC2626}
+.focusnote.fntmr{border-color:#7C3AED;background:linear-gradient(160deg,color-mix(in srgb,#7C3AED 12%,var(--surface)),var(--surface))}
+.fntomorrow{display:grid;gap:4px;margin-top:6px;padding-top:8px;border-top:1px dashed var(--line);font-size:.88rem}
 .focusnote{display:grid;gap:8px;padding:14px 16px;border-radius:16px;border:2px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
 .focusnote .fnhead{display:grid;gap:2px}.focusnote .fnhead b{font-family:var(--display);font-size:1.15rem;line-height:1.25}
 .setupph{margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:8px 12px}.setupph summary{cursor:pointer;font-weight:700;font-size:.88rem}.setupph figure,.setupfig figure{margin:8px 0 0;display:grid;gap:4px}.setuppos{margin:6px 0 0;font-size:.86rem;font-weight:600}.setupph img,.setupfig img{width:100%;max-height:70vh;object-fit:contain;border-radius:10px;background:var(--sunk)}.setupph figcaption,.setupfig figcaption{font-size:.78rem;color:var(--muted)}
@@ -1663,7 +1665,7 @@ function groupedCards(items){
   return h?h+`</div></section>`:"";
 }
 /* ---------- BEFORE THE WORKOUT: which muscles to train, by rest and progress ---------- */
-function focusPicks(){const T=today();const since=isoMinus(T,90),wk=monStart(T);let G={};try{for(const g of muscleGains(42))G[g.part]=g.pct}catch(_){}
+function focusPicks(T){T=T||today();const since=isoMinus(T,90),wk=monStart(T);let G={};try{for(const g of muscleGains(42))G[g.part]=g.pct}catch(_){}
   const rows=[];for(const[p] of PARTS){if(p==="Cardio"||p==="Full body")continue;
     if(p==="Biceps"&&rhStage()&&rhStage()<3)continue;
     const L=st.log.filter(e=>e.type!=="Cardio"&&e.date<T&&e.date>=since&&(e.part||partOf(e.exercise))===p&&mainSets(e).length);if(!L.length)continue;
@@ -1672,13 +1674,25 @@ function focusPicks(){const T=today();const since=isoMinus(T,90),wk=monStart(T);
     const WG=wkGoal(p);const WC=wkCount(p,T);const wdays=WC.days;sets=WC.n;let sc=Math.min(days,14)+(sets<WG?(WG-sets)*0.25:0)+(WG===WK_SET_GOAL&&wdays<WK_DAY_GOAL?(WK_DAY_GOAL-wdays)*1:0)+(pct!=null&&pct<1?1.5:0);if(days<2)sc-=20;
     rows.push({p,days,sets,pct,sc,G:WG,wdays})}
   return rows.sort((a,b)=>b.sc-a.sc)}
-function focusHTML(){const t=today();const D=st.days[t];
-  const started=st.log.some(e=>e.date===t&&e.type!=="Cardio"&&mainSets(e).length);
-  if(st.day!==t||(D&&D.closed)||st.ro)return "";const todayParts=new Set(st.log.filter(e=>e.date===t&&e.type!=="Cardio").map(e=>e.part||partOf(e.exercise)));
-  const R=focusPicks();if(!R.length)return "";const ready=R.filter(r=>r.days>=2);const pick=(ready.length?ready:R).slice(0,3);
-  const why=r=>[`${r.days} day${r.days===1?"":"s"} since last`,r.sets<r.G?`${r.sets} of ${r.G} sets this week`:"",r.G===WK_SET_GOAL&&r.wdays<WK_DAY_GOAL?`${r.wdays} of ${WK_DAY_GOAL} days`:"",r.pct!=null&&r.pct<1?(r.pct<-0.5?"strength dipping":"strength flat"):""].filter(Boolean).join(" · ");
+function focusWhy(r){return [`${r.days} day${r.days===1?"":"s"} since last`,r.sets<r.G?`${r.sets} of ${r.G} sets this week`:"",r.G===WK_SET_GOAL&&r.wdays<WK_DAY_GOAL?`${r.wdays} of ${WK_DAY_GOAL} days`:"",r.pct!=null&&r.pct<1?(r.pct<-0.5?"strength dipping":"strength flat"):""].filter(Boolean).join(" · ")}
+function focusSel(R){const ready=R.filter(r=>r.days>=2);return (ready.length?ready:R).slice(0,3)}
+/* Full focus note for a date. kind: "today" (before/during today's workout) or "tomorrow" (next day, counting everything logged through today) */
+function focusNoteFor(T,kind,sub){const R=focusPicks(T);if(!R.length)return "";const pick=focusSel(R);const t=today();
+  const planned=new Set(st.log.filter(e=>e.date===T&&e.type!=="Cardio").map(e=>e.part||partOf(e.exercise)));
+  const started=kind==="today"&&st.log.some(e=>e.date===T&&e.type!=="Cardio"&&mainSets(e).length);
   const rest=R.filter(r=>r.days<2).map(r=>r.p.toLowerCase());
-  return `<div class="focusnote" id="focusNote"><div class="fnhead"><span class="eyebrow">${started?"Today's focus":"Before you start"}</span><b>Focus today: ${pick.map(r=>esc(r.p)).join(", ")}</b></div><ul>${pick.map(r=>`<li>${dotHTML(r.p)}<b>${esc(r.p)}</b><span>${why(r)}${todayParts.has(r.p)?` · <b class="fnin">✓ in today's workout</b>`:""}</span></li>`).join("")}</ul>${rest.length?`<small class="muted">Resting: ${esc(rest.join(", "))} (trained in the last day).</small>`:""}${rhStage()&&rhStage()<3?`<small class="muted">Biceps are left out: the blue rehab section covers them for now. Keep pulls 2–3 reps short of failure.</small>`:""}</div>`;}
+  const eyebrow=kind==="tomorrow"?"Tomorrow's focus":started?"Today's focus":"Before you start";
+  const title=kind==="tomorrow"?`Focus tomorrow: ${pick.map(r=>esc(r.p)).join(", ")}`:`Focus today: ${pick.map(r=>esc(r.p)).join(", ")}`;
+  const tag=kind==="tomorrow"?"✓ in tomorrow's plan":"✓ in today's workout";
+  return `<div class="focusnote${kind==="tomorrow"?" fntmr":""}" id="focusNote"><div class="fnhead"><span class="eyebrow">${eyebrow}</span><b>${title}</b>${sub?`<small class="muted">${sub}</small>`:""}</div><ul>${pick.map(r=>`<li>${dotHTML(r.p)}<b>${esc(r.p)}</b><span>${focusWhy(r)}${planned.has(r.p)?` · <b class="fnin">${tag}</b>`:""}</span></li>`).join("")}</ul>${rest.length?`<small class="muted">Resting${kind==="tomorrow"?" tomorrow":""}: ${esc(rest.join(", "))} (trained ${kind==="tomorrow"?"today":"in the last day"}).</small>`:""}${rhStage()&&rhStage()<3?`<small class="muted">Biceps are left out: the blue rehab section covers them for now. Keep pulls 2–3 reps short of failure.</small>`:""}</div>`}
+function focusHTML(){const t=today(),tm=addDays(t,1);const D=st.days[t];if(st.ro)return "";
+  const workedToday=st.log.some(e=>e.date===t&&e.type!=="Cardio"&&mainSets(e).length);
+  if(st.day===tm)return focusNoteFor(tm,"tomorrow",workedToday?"Updated with today's workout.":"Based on everything logged so far. It updates as you log today's workout.");
+  if(st.day!==t)return "";
+  if(D&&D.closed)return focusNoteFor(tm,"tomorrow","Today's workout is done. Based on today's results:");
+  let h=focusNoteFor(t,"today");
+  if(h&&workedToday){const R=focusPicks(tm);if(R.length){const pk=focusSel(R);h=h.replace(/<\/div>$/,`<div class="fntomorrow"><span class="eyebrow">Tomorrow, based on today so far</span><span>${pk.map(r=>`${dotHTML(r.p)}<b>${esc(r.p)}</b>`).join(" · ")}</span></div></div>`)}}
+  return h}
 function renderDay(){
   const t=today();$("dayLabel").textContent=st.day===t?"Today · "+longD(st.day):longD(st.day)+", "+parse(st.day).getFullYear();
   {const b=$("rhCheck");if(b)b.hidden=true}
