@@ -4420,7 +4420,9 @@ function puProject(){const P=pu();const T=today();if(P.max>=P.goal)return{done:t
   const age=(parse(T)-parse(P.start))/864e5;if(age>=14){const n=new Set(P.log.filter(e=>e.date>isoMinus(T,14)).map(e=>e.date)).size;const af=Math.max(.4,Math.min(1,n/(PU_WEEK*2)));if(af<1){why.push(`${n} of ${PU_WEEK*2} sessions in the last 2 weeks`);f*=af}}
   const C=puCoach();let extra=0;if(C.ease){extra=Math.max(0,Math.round((parse(C.until)-parse(T))/864e5*.5));why.push(`easing back while your ${C.pain.map(k=>PU_PARTS.find(x=>x[0]===k)[2].toLowerCase()).join(" and ")} settle`)}
   const days=Math.ceil((P.goal-P.max)/(rate*f)*7)+extra;return{date:addDays(T,days),days,rate:rate*f,src,why}}
-function puNext(){const P=pu();const T=today();const C=puChest();const ws=monStart(T);
+/* the push-up program counts its week Sunday to Saturday */
+const puWkStart=T=>{const d=parse(T);d.setDate(d.getDate()-d.getDay());return iso(d)};
+function puNext(){const P=pu();const T=today();const C=puChest();const ws=puWkStart(T);
   const wkN=new Set(P.log.filter(e=>e.date>=ws).map(e=>e.date)).size;const doneT=P.log.some(e=>e.date===T);const yest=P.log.some(e=>e.date===addDays(T,-1));
   const sinceT=Math.round((parse(T)-parse(P.maxAt||P.start))/864e5);const testDue=sinceT>=P.testEvery;
   const L=P.log.filter(e=>e.type!=="test").sort((a,b)=>(a.date+String(a.ts)).localeCompare(b.date+String(b.ts)));const last=L[L.length-1];
@@ -4444,18 +4446,18 @@ function puClose(){$("puWin").hidden=true;document.documentElement.classList.rem
 async function puSave(){try{await saveSettings()}catch(err){if(typeof handleErr==="function")handleErr(err)}}
 function puRender(){const B=$("puBody");if(!B)return;const P=pu();const T=today();const n=puNext();const best=puBest();
   const pct=Math.max(0,Math.min(100,Math.round(P.max/P.goal*100)));const due=addDays(P.maxAt||P.start,P.testEvery);const dl=Math.round((parse(due)-parse(T))/864e5);
-  const ws=monStart(T);const wk=new Set(P.log.filter(e=>e.date>=ws).map(e=>e.type));
+  const ws=puWkStart(T);const wk=new Set(P.log.filter(e=>e.date>=ws).map(e=>e.type));
   let h=`<div class="pucard puhero"><span class="pueye">Current max</span><div class="pubig">${P.max}<span> / ${P.goal}</span></div>
     <div class="pubar" role="img" aria-label="${pct}% of the way to ${P.goal}"><i style="width:${pct}%"></i></div>
     <p><b>${P.max>=P.goal?"Goal reached! Set a new one in Adjust plan.":`${P.goal-P.max} to go`}</b>${best>P.max?` <span class="muted">· best ever ${best}</span>`:""}</p>
     <p class="muted">${dl<=0?"Max test is due: pick Max test below.":`Next max test ${longD(due)} (in ${dl} day${dl===1?"":"s"})`}</p>
     ${(()=>{const J=puProject();if(J.done)return `<p><b>🎉 You've reached ${P.goal}.</b></p>`;return `<div class="puproj"><span class="pueye">On track to hit ${P.goal}</span><b>${longD(J.date)}, ${parse(J.date).getFullYear()}</b><small>About ${J.days>=14?Math.round(J.days/7)+" weeks":J.days+" days"} away. Based on ${esc(J.src)}${J.why.length?`, adjusted for ${esc(J.why.join("; "))}`:""}. It updates with every max test, plan change and note.</small></div>`})()}
-    <p><b>${n.wkN} of ${PU_WEEK}</b> <span class="muted">sessions this week (Monday to Sunday)</span></p>
+    <p><b>${n.wkN} of ${PU_WEEK}</b> <span class="muted">sessions this week (Sunday to Saturday)</span></p>
     <div class="puweek" aria-label="This week">${["vol","lad","str"].map(k=>`<span class="puwk${wk.has(k)?" on":""}">${wk.has(k)?"✓":PU_T[k].i} ${PU_T[k].n}</span>`).join("")}${wk.has("test")?`<span class="puwk on">✓ Max test</span>`:""}</div></div>`;
   let hero=h;h="";h+=`<div class="pucard" id="puSess">`;
   if(puMsg)h+=`<div class="pumsg${puMsg.pb?" pb":""}" role="status">${esc(puMsg.t)}</div>`;
   if(!puAct){const sel=puPick||n.type;const did=P.log.filter(e=>e.date===T);const yest=P.log.some(e=>e.date===addDays(T,-1));const aft=n.after&&sel!=="test";
-    const ban=n.status==="done"?["ok","✓ Done for today. Next session after a rest day."]:n.status==="week"?["ok",`✓ ${PU_WEEK} of ${PU_WEEK} sessions done this week. Rest until Monday; anything extra is optional.`]:n.status==="rest"?["rest","You did push-ups yesterday. The plan is 3 days a week with a day off between, so rest today if you can."]:n.after?["chest","🔥 Chest day: do your push-ups right after your chest workout. Targets are lighter today."]:null;
+    const ban=n.status==="done"?["ok","✓ Done for today. Next session after a rest day."]:n.status==="week"?["ok",`✓ ${PU_WEEK} of ${PU_WEEK} sessions done this week. Rest until Sunday; anything extra is optional.`]:n.status==="rest"?["rest","You did push-ups yesterday. The plan is 3 days a week with a day off between, so rest today if you can."]:n.after?["chest","🔥 Chest day: do your push-ups right after your chest workout. Targets are lighter today."]:null;
     if(ban)h+=`<div class="puban ${ban[0]}" role="status">${esc(ban[1])}</div>`;
     if(n.after&&ban&&ban[0]==="rest")h+=`<div class="puban chest" role="status">🔥 Chest day: if you do push-ups today, do them after your chest workout. Targets are lighter.</div>`;
     if(n.chestTip)h+=`<div class="puban chest" role="status">💡 ${esc(n.chestTip)}</div>`;
