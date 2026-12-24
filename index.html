@@ -1848,9 +1848,13 @@ function dayCalc(date,override){
   const W=(st.days[date]||{}).watch;
   /* tendon (rehab) exercises are logged separately but their calories count toward the day's total */
   const rh=(st.rh||[]).filter(e=>e.date===date&&hasWork(e));const tk=rate?Math.round(rh.reduce((a,e)=>a+metFor(e)*minutesFor(e),0)*rate):0;const tn=rate?Math.round(rh.reduce((a,e)=>a+(metFor(e)-1)*minutesFor(e),0)*rate):0;
-  if(W&&W.active>0){const wk=Math.round(W.active+(rate?rate*L:0));return{est,minutes:L,kcal:wk+tk,wk,tk,net:Math.round(W.active)+tn,watch:W}}
-  const wk=rate?Math.round(metMin*rate):null;return{est,minutes:L,kcal:wk===null?null:wk+tk,wk,tk,net:rate?Math.round(netMin*rate)+tn:null};
+  /* tendon time is added to the day's total minutes too; wmin = workout only, tmin = tendon only */
+  const tmin=Math.round(rh.reduce((a,e)=>a+minutesFor(e),0));
+  if(W&&W.active>0){const wk=Math.round(W.active+(rate?rate*L:0));return{est,minutes:L+tmin,wmin:L,tmin,kcal:wk+tk,wk,tk,net:Math.round(W.active)+tn,watch:W}}
+  const wk=rate?Math.round(metMin*rate):null;return{est,minutes:L+tmin,wmin:L,tmin,kcal:wk===null?null:wk+tk,wk,tk,net:rate?Math.round(netMin*rate)+tn:null};
 }
+const bBrk=(c,inl)=>c&&c.tmin>0?`<small class="kbrk"${inl?' style="display:inline"':""}>(Workout ${c.wmin} min${c.wk!=null?" · "+c.wk.toLocaleString()+" cal":""} · Tendon ${c.tmin} min${c.kcal!=null?" · "+c.tk.toLocaleString()+" cal":""})</small>`:kBrk(c,inl);
+const mBrk=(c,inl)=>c&&c.tmin>0?`<small class="kbrk"${inl?' style="display:inline"':""}>(Workout ${c.wmin} min · Tendon ${c.tmin} min)</small>`:"";
 /* "(Workout 312 · Tendon 18)" under a calorie total, only when tendon work was logged that day */
 const kBrk=(c,inl)=>c&&c.kcal!==null&&c.tk>0?`<small class="kbrk"${inl?' style="display:inline"':""}>(Workout ${c.wk.toLocaleString()} · Tendon ${c.tk.toLocaleString()})</small>`:"";
 function parseWatch(t){t=String(t||"");const g=k=>{const m=t.match(new RegExp(k+"\\s*=\\s*([0-9][0-9.,]*)","i"));return m?Number(m[1].replace(/,(?=\d{3}\b)/g,"").replace(",",".")):null};
@@ -2198,17 +2202,17 @@ const setFin=(box,h)=>{if(box._h!==h){box._h=h;box.innerHTML=h}};
 function renderFinish(){
   const items=dayItems();const box=$("finishPanel");const bn=$("doneBanner");if(!items.length){box.hidden=true;bn.hidden=true;return}box.hidden=false;
   const D=st.days[st.day]||{};const lt0=D.closed?null:liveTiming(st.day);const calc=dayCalc(st.day,D.closed?D.minutes:(st.finishMin||(lt0&&lt0.min>=5?lt0.min:null)));
-  bn.hidden=!D.closed;if(D.closed)bn.innerHTML=`<span class="dbtick" aria-hidden="true">✓</span><div><b>Workout finished</b><span>${calc.minutes} min${calc.kcal!=null?` · ≈ ${calc.kcal.toLocaleString()} calories burned`:""} · counted in Progress</span>${kBrk(calc)}</div><button class="dbgo" type="button" data-seefin="1">Details</button>`;
+  bn.hidden=!D.closed;if(D.closed)bn.innerHTML=`<span class="dbtick" aria-hidden="true">✓</span><div><b>Workout finished</b><span>${calc.minutes} min${calc.kcal!=null?` · ≈ ${calc.kcal.toLocaleString()} calories burned`:""} · counted in Progress</span>${bBrk(calc)}</div><button class="dbgo" type="button" data-seefin="1">Details</button>`;
   const k=calc.kcal;const noProf=k===null;
   if(D.closed){
     setFin(box,`<div class="done-hero"><div class="eyebrow">Workout complete</div><div class="kcal"><b>${noProf?"—":"≈ "+k.toLocaleString()}</b><span>calories burned${calc.watch?` · from your watch`:""}</span>${kBrk(calc)}${calc.net!==null?`<span>${calc.net.toLocaleString()} above resting ≈ ${fatLong(calc.net)} of body fat</span>`:""}</div>
-      <div class="stats"><div class="stat"><b>${calc.minutes}</b><span>Minutes${D.start&&!D.manual?` · ${hm(D.start)}–${hm(D.end)}`:""}</span></div><div class="stat"><b>${items.filter(hasWork).length}</b><span>Exercises</span></div><div class="stat"><b>${items.reduce((a,e)=>a+mainSets(e).length,0)}</b><span>Working sets</span></div><div class="stat"><b>${fmtW(items.reduce((a,e)=>a+vol(e),0))}</b><span>Volume (${unit()})</span></div></div>
+      <div class="stats"><div class="stat"><b>${calc.minutes}</b><span>Minutes${D.start&&!D.manual?` · ${hm(D.start)}–${hm(D.end)}`:""}</span>${mBrk(calc)}</div><div class="stat"><b>${items.filter(hasWork).length}</b><span>Exercises</span></div><div class="stat"><b>${items.reduce((a,e)=>a+mainSets(e).length,0)}</b><span>Working sets</span></div><div class="stat"><b>${fmtW(items.reduce((a,e)=>a+vol(e),0))}</b><span>Volume (${unit()})</span></div></div>
       ${noProf?`<p class="muted" style="margin:0">Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories.</p>`:`<p class="muted" style="margin:0;font-size:.8rem">Estimate based on your profile, the time you trained and published activity values. It includes the calories your body burns at rest during that time.</p>`}
       ${watchBlock()}<div class="row"><button id="reopen">Reopen workout</button></div></div>`);
   }else{
     const sp=timedSpan(st.day);const lt=liveTiming(st.day);const auto=lt?lt.min:defaultLen(st.day);const sel=st.finishMin||auto||calc.est;
     setFin(box,`<div><div class="eyebrow">When you're done</div><h2>Finish workout</h2></div>
-      <div class="grid2"><label>Workout length (minutes)<input id="finMin" type="number" inputmode="numeric" min="1" max="600" step="1" value="${sel}"></label><div class="kcal small"><b>${noProf?"—":"≈ "+k.toLocaleString()}</b><span>calories so far</span>${kBrk(calc)}</div></div>
+      <div class="grid2"><label>Workout length (minutes)<input id="finMin" type="number" inputmode="numeric" min="1" max="600" step="1" value="${sel}">${calc.tmin>0?`<small class="kbrk">+ ${calc.tmin} min of tendon work is added to the day's total</small>`:""}</label><div class="kcal small"><b>${noProf?"—":"≈ "+k.toLocaleString()}</b><span>calories so far</span>${kBrk(calc)}</div></div>
       <p class="muted" style="margin:0;font-size:.82rem">${noProf?`Add your age, sex and weight on the <a href="#profile" data-go="profile">Profile</a> tab to see calories. `:""}${st.finishMin?`You set this by hand. <button class="linkbtn" id="finAuto">Use the timed length</button>`:lt?(lt.reopened?`Reopened at ${hm(lt.start)}: ${lt.prev} min from before + ${lt.seg} min since reopening. It keeps counting until you tap Finish.`:`Timed from your first entry at ${hm(lt.start)} until you tap Finish (${lt.min} min so far). Type a different number to change it.`):auto?`Timed from your first entry at ${hm(sp.start)} to your last at ${hm(sp.end)}. Type a different number to change it.`:"Estimated from your sets and rest times until you log a few sets. Type a different number to change it."}</p>
       ${watchBlock()}<div class="row"><button class="primary" id="finish">Finish workout</button></div>`);
   }
@@ -2313,7 +2317,7 @@ function renderHistory(){
   const dates=[...new Set(st.log.filter(hasWork).map(e=>e.date))].sort().reverse().slice(0,12);
   if(!dates.length){$("history").innerHTML=`<div class="empty">Your finished workouts will be listed here.</div>`;return}
   $("history").innerHTML=dates.map(d=>{const ex=st.log.filter(e=>e.date===d&&hasWork(e)).sort((a,b)=>(a.ts||0)-(b.ts||0));
-    const D=st.days[d];const hc=D&&D.closed?dayCalc(d,D.minutes):null;return `<div class="hday"><div class="spread"><b>${esc(longD(d))}${hc?` <small class="muted">· ${hc.minutes} min${hc.kcal!==null?` · ≈ ${hc.kcal.toLocaleString()} cal`:""}</small> ${kBrk(hc,true)}`:""}</b><button class="ghost" data-open="${esc(d)}">${d===st.day?"Showing above":"Open"}</button></div><ul>${ex.map(e=>`<li>${dotHTML(e.part||partOf(e.exercise))}<span>${esc(e.exercise)}</span><small>${esc(summary(e))}</small></li>`).join("")}</ul></div>`}).join("");
+    const D=st.days[d];const hc=D&&D.closed?dayCalc(d,D.minutes):null;return `<div class="hday"><div class="spread"><b>${esc(longD(d))}${hc?` <small class="muted">· ${hc.minutes} min${hc.kcal!==null?` · ≈ ${hc.kcal.toLocaleString()} cal`:""}</small> ${bBrk(hc,true)}`:""}</b><button class="ghost" data-open="${esc(d)}">${d===st.day?"Showing above":"Open"}</button></div><ul>${ex.map(e=>`<li>${dotHTML(e.part||partOf(e.exercise))}<span>${esc(e.exercise)}</span><small>${esc(summary(e))}</small></li>`).join("")}</ul></div>`}).join("");
 }
 if($("history"))$("history").addEventListener("click",ev=>{const b=ev.target.closest("[data-open]");if(!b)return;setDay(b.dataset.open);window.scrollTo({top:0,behavior:"smooth"})});
 
