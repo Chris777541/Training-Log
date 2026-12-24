@@ -285,7 +285,12 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .rhsec{display:grid;gap:10px;padding:14px;border-radius:18px;border:2px solid #0EA5E9;background:color-mix(in srgb,#0EA5E9 9%,var(--surface))}
 .rhsec .rhhead b{display:block;font-family:var(--display);font-size:1.25rem;color:#0369A1}.rhsec .rhhead small{color:var(--muted)}
 :root[data-theme="dark"] .rhsec .rhhead b{color:#7DD3FC}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rhsec .rhhead b{color:#7DD3FC}}
-.rhgrp{display:grid;gap:10px;padding:12px;border-radius:14px}
+.rhgrp{display:grid;gap:10px;padding:10px 8px;border-radius:14px}
+/* inside the narrower tendon boxes, put the Log button on its own line so weight and seconds keep their full width */
+.rhgrp .nextrow{grid-template-columns:26px minmax(0,1fr) minmax(0,1fr)}
+.rhgrp .nextrow.t{grid-template-columns:26px minmax(0,1fr)}
+.rhgrp .nextrow>button{grid-column:1/-1}
+.rhgrp .nextrow select{min-width:4.2em}
 .rhrepair{border:3px solid var(--fg);background:var(--surface)}
 .rhextra{border:2px dashed color-mix(in srgb,var(--fg) 55%,transparent);background:color-mix(in srgb,var(--surface) 70%,transparent)}
 .rhglab{display:grid;gap:2px}.rhglab b{font-size:1.02rem}.rhglab small{color:var(--muted);font-size:.8rem}
