@@ -735,6 +735,7 @@ nav.tabs a[data-v="schedule"]{color:#C2189B}nav.tabs a[data-v="schedule"][aria-c
 .fbbtn b{font-size:1rem}.fbbtn small{font-size:.76rem;opacity:.92;line-height:1.3}
 .fbbtn.sch{background:linear-gradient(120deg,#FF2BD6,#7B2FF7 55%,#00C2CB)}.fbbtn.wk{background:linear-gradient(120deg,#2B5BFF,#7B2FF7)}
 .fbbtn[disabled]{opacity:.45;cursor:default;box-shadow:none}
+.rpfig{margin:0;display:grid;gap:6px}.rpfig figcaption{display:grid;gap:6px;font-size:.82rem;line-height:1.4}.rpfig figcaption span{padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#64748B 12%,transparent);border-left:4px solid #64748B}.rpfig figcaption span.w{background:color-mix(in srgb,#7B2FF7 14%,transparent);border-left-color:#7B2FF7}.rpfig figcaption b{display:block;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
 .pvsum{border:1px solid color-mix(in srgb,#7B2FF7 30%,transparent);border-radius:14px;padding:10px 14px;margin:8px 0}.pvsum ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px;font-size:.88rem}
 .fbbtn:not(.on){background:var(--bg)!important;color:var(--fg);box-shadow:none;border:2px solid #7B2FF7;padding:8px 10px}.fbbtn.wk:not(.on){border-color:#2B5BFF}.fbbtn:not(.on) small{opacity:.8}
 .fbstate{grid-column:1/-1;font-size:.82rem;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#64748B 12%,transparent);color:var(--muted)}.fbstate.on{background:color-mix(in srgb,#FFD23F 22%,transparent);color:inherit}
@@ -3253,11 +3254,11 @@ function reportMuscleCharts(R){const W=[];for(let w=weekStart(R.start);w<=R.end;
   for(const[p,cv] of PARTS){if(p==="Cardio")continue;const S=muscleSeries(p,W);const nSets=S.sets.reduce((a,v)=>a+v,0);if(!S.n&&!nSets)continue;
     const chg=S.pts.length?S.pts[S.pts.length-1][1]:null;const col=cssc(cv);
     const sub=`${chg==null?"Strength change":"Strength "+(chg>=0?"up ":"down ")+Math.abs(chg).toFixed(1)+"%"} since first week · ${S.n} lift${S.n===1?"":"s"} · ${nSets} hard sets${(()=>{const M=muscleLbs(p,W)[0];return M?` · ${M.name} ${fmtW(M.from)}→${fmtW(M.to)} ${unit()}`:""})()}`;
-    out.push(rcLines(p,sub,S.pts.map(q=>lab(q[0])),[{name:"% vs first week",color:col,vals:S.pts.map(q=>Math.round(q[1]*10)/10),fill:true}],{neg:true,fmt:v=>(v>0?"+":"")+Math.round(v)+"%",empty:"Not enough sets of 12 reps or fewer in this period"}))}
+    out.push(rcLines(p,sub,S.pts.map(q=>lab(q[0])),[{name:"% vs first week",color:col,vals:S.pts.map(q=>Math.round(q[1]*10)/10),fill:true}],{neg:true,fmt:v=>(v>0?"+":"")+Math.round(v)+"%",empty:"Not enough sets of 12 reps or fewer in this period"}));out[out.length-1].rpT=p;out[out.length-1].rpC=chg}
   const card=st.log.filter(e=>e.type==="Cardio"&&e.date>=W[0]&&e.date<=R.end&&(Number(e.minutes)>0||Number(e.distance)>0));
   if(card.length){const names=[...new Set(card.map(e=>e.exercise))];const groups=(names.length>1?[["All cardio",card]]:[]).concat(names.map(n=>[n,card.filter(e=>e.exercise===n)]));const cc=cssc("--p-cardio");
     for(const[n,list] of groups){const mins=W.map(w=>list.filter(e=>e.date>=w&&e.date<=addDays(w,6)).reduce((a,e)=>a+(Number(e.minutes)||0),0));const tot=mins.reduce((a,v)=>a+v,0);const km=list.reduce((a,e)=>a+(Number(e.distance)||0),0);
-      out.push(rcBars(n,`Cardio minutes per week · ${tot.toLocaleString()} min${km?` · ${fmtW(km)} km`:""} in this period`,W.map(lab),mins,"#5EEAD4",cc))}}
+      out.push(rcBars(n,`Cardio minutes per week · ${tot.toLocaleString()} min${km?` · ${fmtW(km)} km`:""} in this period`,W.map(lab),mins,"#5EEAD4",cc));out[out.length-1].rpT=n;out[out.length-1].rpCardio={tot,km}}}
   return out}
 
 function openPreview(){
@@ -3273,9 +3274,9 @@ function renderPreview(R){
   R=R||exportRange();let body;
   if(!rpHasAny(R))body=`<div class="empty">Nothing logged in this period yet, so the report would be empty.</div>`;
   else if(st.pvTab==="charts"){const G=rpChartGroups(R);const S=rpSummary(R);
-    body=`<p class="muted pvnote">Your PDF report: a cover, a summary page, then 8 sections (profile and goals, training, tendon rehab, push-ups, body, nutrition, daily activity and notes, and the complete workout log). Every chart below is in it.</p>
+    body=`<p class="muted pvnote">Your PDF report: a cover, a summary page, then 8 colour-coded sections (profile and goals, training, tendon rehab, push-ups, body, nutrition, daily activity and notes, and the complete workout log), a glossary and a page for meeting notes. Each section opens with what it covers and key points to talk through. Every chart below is in it, with the same notes.</p>
     <div class="pvsum"><b>Highlights</b><ul>${S.hi.map(h=>`<li>${esc(h)}</li>`).join("")}</ul></div>`+
-    G.map(g=>{const c=g.c.filter(Boolean);return c.length?`<h3 class="mch" style="margin-top:14px">${esc(g.t)}</h3><div class="rcgrid">${c.map(cv=>`<img class="rcimg" alt="${esc(g.t)} chart" src="${cv.toDataURL("image/png")}">`).join("")}</div>`:""}).join("")}
+    G.map(g=>g.items.length?`<h3 class="mch" style="margin-top:14px">${esc(g.t)}</h3><div class="rcgrid">${g.items.map(it=>`<figure class="rpfig"><img class="rcimg" alt="${esc(it.t||g.t)} chart" src="${it.cv.toDataURL("image/png")}"><figcaption>${it.how?`<span><b>How to read it</b> ${esc(it.how)}</span>`:""}${it.what?`<span class="w"><b>What it shows</b> ${esc(it.what)}</span>`:""}</figcaption></figure>`).join("")}</div>`:"").join("")}
   else if(st.pvTab==="profile"){const fx=rows=>rows.map(r=>[r[0],String(r[1]).replace(/\n/g," · ")]);
     body=`<p class="muted pvnote">Section 1 of the PDF.</p>`+pvTable(["Profile",""],fx(rpProfileRows()),null,[])+pvTable(["Goals",""],fx(rpGoalRows()),null,[])+pvTable(["This week","Session","Exercises"],rpSchedRows(),null,[])}
   else if(st.pvTab==="csv"){const out=csvRows(R);body=`<p class="muted pvnote">One row per set: ${out.length-1} rows. This is what opens in Excel, Numbers or Google Sheets.</p>`+pvTable(out[0],out.slice(1),null,[4,5,6,7,8])}
@@ -3360,32 +3361,90 @@ function rpSummary(R){const u=unit();const f=rpIn(R);const dates=[...new Set(R.i
   if(!hi.length)hi.push("Nothing has been logged in this period yet.");
   return{kpis,hi}}
 
-/* every chart in the report, grouped by section (used by both the preview and the PDF) */
+/* every chart in the report, grouped by section, each with "how to read it" and "what it shows" (used by both the preview and the PDF) */
+const rpPct=(a,b)=>a?Math.round((b/a-1)*100):0;
+const rpSign=v=>(v>0?"+":"")+v;
 function rpTendonCharts(R){const out=[];const L=rpRh(R);const ps=rpPain(R);
-  if(ps.length)out.push(rcLines("Tendon pain","Elbow-crease pain at each morning check-in, 0 to 10 (lower is better)",ps.map(x=>rpLab(x.d)),[{name:"Pain /10",color:"#38BDF8",vals:ps.map(x=>x.v),fill:true}],{zero:true,empty:"Rate pain on two or more mornings to see the trend",fmt:v=>v.toFixed(0)}));
+  if(ps.length){const a=ps[0].v,b=ps[ps.length-1].v;const lo=Math.min(...ps.map(x=>x.v)),hi=Math.max(...ps.map(x=>x.v));
+    out.push({cv:rcLines("Tendon pain","Elbow-crease pain at each morning check-in, 0 to 10 (lower is better)",ps.map(x=>rpLab(x.d)),[{name:"Pain /10",color:"#38BDF8",vals:ps.map(x=>x.v),fill:true}],{zero:true,empty:"Rate pain on two or more mornings to see the trend",fmt:v=>v.toFixed(0)}),
+      t:"Tendon pain",how:"Each point is the morning pain check-in: bend the arm, turn the palm up, and rate the elbow crease from 0 (none) to 10 (worst). A line heading down means the tendon is calming. In tendon rehab, pain that stays manageable and settles by the next morning is the usual sign the loading is about right.",
+      what:ps.length<2?`One check-in so far, at ${a}/10. The trend appears after the second.`:`Pain went from ${a}/10 to ${b}/10 over ${ps.length} check-ins (lowest ${lo}, highest ${hi}). ${b<a?"That is a clear move in the right direction.":b>a?"It has crept up, which is worth raising with a physiotherapist and may mean easing the load for a while.":"It is holding steady."}`})}
   const names=[...new Set(L.map(e=>e.exercise))];const cols=["#22D3EE","#A78BFA","#F472B6","#34D399","#FACC15","#FB923C"];
   names.forEach((n,i)=>{const E=L.filter(e=>e.exercise===n);const tm=rpTimed(E[0]);const m=new Map();
     for(const e of E){const v=tm?Math.max(0,...(e.setList||[]).map(s=>Number(s.r)||0)):Math.max(0,...(e.setList||[]).map(s=>Number(s.w)?conv(s.w,e.unit):0));if(v>0)m.set(e.date,Math.max(m.get(e.date)||0,v))}
-    const p=[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]));if(!p.length)return;
-    out.push(rcLines(n,tm?`Longest hold each session (seconds) · ${p.length} session${p.length===1?"":"s"}`:`Top weight each session (${unit()}) · ${p.length} session${p.length===1?"":"s"}`,p.map(q=>rpLab(q[0])),[{name:tm?"Seconds":unit(),color:cols[i%cols.length],vals:p.map(q=>Math.round(q[1]*10)/10),fill:true}],{empty:"One session so far: the line appears after the second",fmt:v=>v.toFixed(0)}))});
+    const p=[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]));if(!p.length)return;const a=p[0][1],b=p[p.length-1][1];const rep=RH_NAMES.has(n);
+    out.push({cv:rcLines(n,tm?`Longest hold each session (seconds) · ${p.length} session${p.length===1?"":"s"}`:`Top weight each session (${unit()}) · ${p.length} session${p.length===1?"":"s"}`,p.map(q=>rpLab(q[0])),[{name:tm?"Seconds":unit(),color:cols[i%cols.length],vals:p.map(q=>Math.round(q[1]*10)/10),fill:true}],{empty:"One session so far: the line appears after the second",fmt:v=>v.toFixed(0)}),
+      t:n,how:(rep?"Part of the biceps tendon repair plan. ":"An extra tendon exercise added alongside the plan. ")+(tm?"Each point is the longest hold in that session, in seconds. Isometric holds load the tendon without movement, which tends to ease pain and build tolerance.":"Each point is the heaviest weight used that session. Slow, controlled reps load the tendon steadily so it can rebuild strength."),
+      what:p.length<2?`One session so far: ${Math.round(a*10)/10}${tm?" seconds":" "+unit()}.`:`${tm?"Hold time":"Weight"} went from ${Math.round(a*10)/10} to ${Math.round(b*10)/10}${tm?" seconds":" "+unit()} over ${p.length} sessions${a?` (${rpSign(rpPct(a,b))}%)`:""}. ${b>a?"The tendon is handling more load.":b<a?"Load came down, which can be a sensible step back on a sore day.":"Load is steady, which is normal while a stage settles."}`})});
   return out}
 function rpPuCharts(R){const{P,log}=rpPu(R);const out=[];const tests=[[P.start,P.max0]].concat(log.filter(e=>e.type==="test").map(e=>[e.date,Number(e.sets&&e.sets[0])||0])).filter(x=>x[0]>=R.start&&x[0]<=R.end||x[0]===P.start);
-  if(log.length||tests.length>1){out.push(rcLines("Push-up max",`Best single set over time · goal ${P.goal}`,tests.map(t=>rpLab(t[0])),[{name:"Max",color:"#F472B6",vals:tests.map(t=>t[1]),fill:true},{name:`Goal ${P.goal}`,color:"#FACC15",vals:tests.map(()=>P.goal)}],{zero:true,empty:"Do a max test to start this chart"}));
+  if(log.length||tests.length>1){let J=null;try{J=puProject()}catch(_){}
+    out.push({cv:rcLines("Push-up max",`Best single set over time · goal ${P.goal}`,tests.map(t=>rpLab(t[0])),[{name:"Max",color:"#F472B6",vals:tests.map(t=>t[1]),fill:true},{name:`Goal ${P.goal}`,color:"#FACC15",vals:tests.map(()=>P.goal)}],{zero:true,empty:"Do a max test to start this chart"}),
+      t:"Push-up max",how:"The pink line is the most push-ups done in one unbroken set, from the starting number and each max test since. The yellow line is the goal. The gap between them is what is left to close.",
+      what:`From ${P.max0} at the start to ${P.max} now (${rpSign(P.max-P.max0)} reps), ${P.goal-P.max>0?`${P.goal-P.max} to go`:"goal reached"}.${J&&J.date?` At the current pace the goal lands around ${rpY(J.date)}.`:""}`});
     const by=new Map();for(const e of log){const t=(e.sets||[]).map(Number).reduce((a,b)=>a+(b||0),0);by.set(e.date,(by.get(e.date)||0)+t)}const ds=[...by.keys()].sort();
-    if(ds.length)out.push(rcBars("Push-up sessions",`Total push-ups each session · ${ds.reduce((a,d)=>a+by.get(d),0).toLocaleString()} in this period`,ds.map(rpLab),ds.map(d=>by.get(d)),"#F472B6","#7C3AED"))}
+    if(ds.length){const tot=ds.reduce((a,d)=>a+by.get(d),0);const wk=Math.max(1,(parse(ds[ds.length-1])-parse(ds[0]))/864e5/7);
+      out.push({cv:rcBars("Push-up sessions",`Total push-ups each session · ${tot.toLocaleString()} in this period`,ds.map(rpLab),ds.map(d=>by.get(d)),"#F472B6","#7C3AED"),
+        t:"Push-up sessions",how:"Each bar is the total number of push-ups done in one session of the program. Volume days are the tallest, strength days are shorter but harder, and a single bar on a test day is the max test.",
+        what:`${ds.length} session${ds.length===1?"":"s"} and ${tot.toLocaleString()} push-ups in total, about ${(ds.length/wk).toFixed(1)} sessions a week (the plan calls for ${PU_WEEK}).`})}}
   return out}
-function rpBodyCharts(R,base){const out=[];const f=rpIn(R);if(base[4])out.push(base[4]);
-  const Wa=bodyPts("waistCm").filter(p=>f(p[0]));const cv=v=>waistU()==="cm"?Math.round(v*10)/10:Math.round(v/2.54*10)/10;
-  if(Wa.length)out.push(rcLines("Waist",Wa.length>1?`${cv(Wa[0][1])} to ${cv(Wa[Wa.length-1][1])} ${waistU()}`:"Your waist measurements",Wa.map(p=>rpLab(p[0])),[{name:`Waist (${waistU()})`,color:"#2DD4BF",vals:Wa.map(p=>cv(p[1])),fill:true}],{empty:"Measure your waist twice to see the trend",fmt:v=>v.toFixed(1)}));
-  return out}
-function rpFoodCharts(R,base){const out=[];if(base[3])out.push(base[3]);const fd=rpFoodDays(R).filter(fdCounts);const T=fdTarget();
-  if(fd.length){out.push(rcLines("Daily calories",T?`Calories eaten each day against your target of ${T.kcal.toLocaleString()}`:"Calories eaten each day",fd.map(rpLab),[{name:"Eaten",color:"#F472B6",vals:fd.map(d=>Math.round(fdTot(d).kcal)),fill:true}].concat(T?[{name:"Target",color:"#FACC15",vals:fd.map(()=>T.kcal)}]:[]),{zero:true}));
-    out.push(rcLines("Daily protein",T?`Grams of protein each day · target ${T.pLo}–${T.pHi} g`:"Grams of protein each day",fd.map(rpLab),[{name:"Protein (g)",color:"#22D3EE",vals:fd.map(d=>Math.round(fdTot(d).p)),fill:true}].concat(T?[{name:`Target ${T.pLo} g`,color:"#FACC15",vals:fd.map(()=>T.pLo)}]:[]),{zero:true}))}
-  if(base[8])out.push(base[8]);return out}
-function rpChartGroups(R){const base=reportCharts(R);
-  return[{k:"train",t:"Training",c:[base[1],base[2],base[5],base[6]]},{k:"muscle",t:"Each muscle and cardio activity",c:reportMuscleCharts(R)},
-    {k:"tendon",t:"Tendon rehab",c:rpTendonCharts(R)},{k:"pu",t:"Road to 100 push-ups",c:rpPuCharts(R)},{k:"body",t:"Body measurements",c:rpBodyCharts(R,base)},
-    {k:"food",t:"Nutrition",c:rpFoodCharts(R,base)},{k:"act",t:"Daily activity",c:[base[7]]}]}
+function rpChartGroups(R){const base=reportCharts(R);const u=unit();const f=rpIn(R);const dates=[...new Set(R.items.map(e=>e.date))];const G=[];
+  /* training */
+  {const L=[];const tv=R.items.reduce((a,e)=>a+vol(e),0);
+   {const half=Math.floor(dates.length/2);const v=d=>R.items.filter(e=>e.date===d).reduce((a,e)=>a+vol(e),0);const A=dates.slice(0,half).reduce((a,d)=>a+v(d),0)/(half||1),B=dates.slice(half).reduce((a,d)=>a+v(d),0)/((dates.length-half)||1);
+    const top=dates.slice().sort((a,b)=>v(b)-v(a))[0];
+    L.push({cv:base[1],t:"Training volume",how:`Volume is every working set's weight multiplied by its reps, added up. Each bar is one ${base[1]&&R.end>addDays(R.start,70)?"week":"day"}. Taller bars mean more total work; the star marks the biggest.`,
+      what:dates.length?`${Math.round(tv).toLocaleString()} ${u} lifted over ${dates.length} workouts, about ${Math.round(tv/dates.length).toLocaleString()} ${u} per workout. The biggest day was ${rpY(top)}.${half?` Workouts in the second half of the period averaged ${rpSign(rpPct(A,B))}% volume compared with the first half.`:""}`:"No workouts in this period."})}
+   {const parts={};let n=0;for(const e of R.items){if(e.type==="Cardio")continue;const k=e.part||partOf(e.exercise);const s=mainSets(e).length;parts[k]=(parts[k]||0)+s;n+=s}
+    const P=Object.entries(parts).sort((a,b)=>b[1]-a[1]);
+    L.push({cv:base[2],t:"Sets by muscle",how:"How the working sets were shared between body parts. A balanced program spreads its sets across the major muscle groups so no area is left behind.",
+      what:P.length?`${P[0][0]} received the most work (${Math.round(P[0][1]/n*100)}% of sets)${P.length>1?` and ${P[P.length-1][0].toLowerCase()} the least (${Math.round(P[P.length-1][1]/n*100)}%)`:""}. ${P.length>=5?"Every major area is getting attention.":"Only "+P.length+" body parts were trained, so some areas may be missing out."}`:"No lifting sets in this period."})}
+   {const ex={};for(const e of R.items){if(e.type==="Cardio"||rpTimed(e))continue;const v=e1rm(e);if(v>0)(ex[e.exercise]=ex[e.exercise]||[]).push([e.date,v])}
+    const g=Object.entries(ex).filter(([,a])=>a.length>=2).sort((a,b)=>b[1].length-a[1].length).slice(0,4).map(([n,a])=>{a.sort((x,y)=>x[0].localeCompare(y[0]));return `${n} ${Math.round(a[0][1])} to ${Math.round(a[a.length-1][1])} ${u}`});
+    L.push({cv:base[5],t:"Strength trend",how:"Estimated one-rep max: the most weight that could likely be lifted once, worked out from the weight and reps of each set. It lets sets of 8 and sets of 12 be compared fairly. Lines climbing means getting stronger.",
+      what:g.length?`For the most-logged lifts: ${g.join("; ")}.`:"Log a lift on two or more days to see a trend."})}
+   {const wks=Math.max(1,(parse(R.end)-parse(R.start))/864e5/7);
+    L.push({cv:base[6],t:"Workout calendar",how:"Each square is one day, Sunday at the top. Brighter squares had more volume; dark squares are rest days. It shows consistency at a glance.",
+      what:dates.length?`${dates.length} training days over about ${Math.round(wks)} week${Math.round(wks)===1?"":"s"}, an average of ${(dates.length/wks).toFixed(1)} a week.`:"No workouts in this period."})}
+   G.push({k:"train",t:"Training",items:L})}
+  /* each muscle */
+  {const ms=reportMuscleCharts(R);G.push({k:"muscle",t:"Each muscle and cardio activity",items:ms.map(cv=>{const c=cv.rpC;return{cv,t:cv.rpT||"",
+      how:cv.rpCardio?"Minutes of this cardio activity in each week of the period.":"How much stronger this muscle group is compared with the first week of the period, in percent, using sets of 12 reps or fewer.",
+      what:cv.rpCardio?`${cv.rpCardio.tot.toLocaleString()} minutes in total${cv.rpCardio.km?`, covering ${fmtW(cv.rpCardio.km)} km`:""}.`:c==null?"Not enough sets yet to measure a change.":`Strength is ${c>=0?"up":"down"} ${Math.abs(c).toFixed(1)}% since the first week. ${c>=5?"Clear progress.":c>=0?"Holding steady with small gains.":"A dip like this can come from fatigue, a lighter week or fewer sets, and is worth watching rather than worrying about."}`}})})}
+  /* tendon, push-ups */
+  G.push({k:"tendon",t:"Tendon rehab",items:rpTendonCharts(R)});G.push({k:"pu",t:"Road to 100 push-ups",items:rpPuCharts(R)});
+  /* body */
+  {const L=[];const W=bodyPts("wKg").filter(p=>f(p[0]));const wc=v=>Math.round(conv(v,"kg")*10)/10;
+   if(base[4]){const wk=W.length>1?(parse(W[W.length-1][0])-parse(W[0][0]))/864e5/7:0;const ch=W.length>1?wc(W[W.length-1][1])-wc(W[0][1]):0;
+     L.push({cv:base[4],t:"Body weight",how:"Each point is a weigh-in. Day-to-day weight moves with water, food and salt, so the overall direction over several weeks matters more than any single point.",
+       what:W.length>1?`From ${wc(W[0][1])} to ${wc(W[W.length-1][1])} ${u} (${rpSign(Math.round(ch*10)/10)} ${u})${wk>=1?`, about ${rpSign(Math.round(ch/wk*10)/10)} ${u} a week`:""}. ${Math.abs(ch/(wk||1))>2?"That is faster than the usual safe pace of about 1 to 2 lb a week.":""}`:"Add weigh-ins on the Profile page to see the trend."})}
+   const Wa=bodyPts("waistCm").filter(p=>f(p[0]));const cv=v=>waistU()==="cm"?Math.round(v*10)/10:Math.round(v/2.54*10)/10;
+   if(Wa.length)L.push({cv:rcLines("Waist",Wa.length>1?`${cv(Wa[0][1])} to ${cv(Wa[Wa.length-1][1])} ${waistU()}`:"Your waist measurements",Wa.map(p=>rpLab(p[0])),[{name:`Waist (${waistU()})`,color:"#2DD4BF",vals:Wa.map(p=>cv(p[1])),fill:true}],{empty:"Measure your waist twice to see the trend",fmt:v=>v.toFixed(1)}),
+     t:"Waist",how:"Waist measured around the belly button. Alongside weight, it helps tell fat loss apart from muscle gain: a shrinking waist with steady weight usually means body composition is improving.",
+     what:Wa.length>1?`From ${cv(Wa[0][1])} to ${cv(Wa[Wa.length-1][1])} ${waistU()} (${rpSign(Math.round((cv(Wa[Wa.length-1][1])-cv(Wa[0][1]))*10)/10)} ${waistU()}).`:"One measurement so far."});
+   G.push({k:"body",t:"Body measurements",items:L})}
+  /* nutrition */
+  {const L=[];const fd=rpFoodDays(R).filter(fdCounts);const T=fdTarget();
+   if(base[3]){let n=0,gap=0;for(const d of fd){const b=balanceFor(d);if(b&&b.burned){gap+=b.eat-b.burned;n++}}
+     L.push({cv:base[3],t:"Calories in vs out",how:"Pink is calories eaten; green is calories burned (resting body plus workouts and steps). When pink sits below green, the body is in a deficit and tends to lose weight; above it, a surplus.",
+       what:n?`On the ${n} days with both numbers, intake averaged ${Math.abs(Math.round(gap/n)).toLocaleString()} calories a day ${gap<0?"below":"above"} what was burned.`:"Log food and finish workouts to compare the two."})}
+   if(fd.length){const K=fd.map(d=>fdTot(d).kcal),Pp=fd.map(d=>fdTot(d).p);const ak=Math.round(K.reduce((a,b)=>a+b,0)/fd.length),ap=Math.round(Pp.reduce((a,b)=>a+b,0)/fd.length);
+     const near=T?K.filter(k=>Math.abs(k-T.kcal)<=T.kcal*.1).length:0;const pm=T?Pp.filter(p=>p>=T.pLo).length:0;
+     L.push({cv:rcLines("Daily calories",T?`Calories eaten each day against your target of ${T.kcal.toLocaleString()}`:"Calories eaten each day",fd.map(rpLab),[{name:"Eaten",color:"#F472B6",vals:K.map(Math.round),fill:true}].concat(T?[{name:"Target",color:"#FACC15",vals:fd.map(()=>T.kcal)}]:[]),{zero:true}),
+       t:"Daily calories",how:"Calories logged each day, with the daily target as the yellow line. Days that are only partly logged will look low, so the pattern matters more than any one day.",
+       what:`Average ${ak.toLocaleString()} calories a day${T?` against a target of ${T.kcal.toLocaleString()}; ${near} of ${fd.length} days were within 10% of target`:""}.`});
+     L.push({cv:rcLines("Daily protein",T?`Grams of protein each day · target ${T.pLo}–${T.pHi} g`:"Grams of protein each day",fd.map(rpLab),[{name:"Protein (g)",color:"#22D3EE",vals:Pp.map(Math.round),fill:true}].concat(T?[{name:`Target ${T.pLo} g`,color:"#FACC15",vals:fd.map(()=>T.pLo)}]:[]),{zero:true}),
+       t:"Daily protein",how:"Protein is the building block for muscle repair. The yellow line is the low end of the daily protein target; being at or above it most days supports muscle growth, especially while eating in a deficit.",
+       what:`Average ${ap} g a day${T?`; the target of at least ${T.pLo} g was met on ${pm} of ${fd.length} days`:""}.`})}
+   if(base[8]){let P=0,C=0,F=0;for(const d of fd){const x=fdTot(d);P+=x.p;C+=x.c;F+=x.f}const tk=P*4+C*4+F*9;
+     L.push({cv:base[8],t:"Where calories came from",how:"The split of calories between protein, carbohydrates and fat, averaged over the logged days. Protein and carbs have 4 calories per gram; fat has 9.",
+       what:tk?`Protein ${Math.round(P*4/tk*100)}%, carbs ${Math.round(C*4/tk*100)}%, fat ${Math.round(F*9/tk*100)}% of calories.`:"No food logged in this period."})}
+   G.push({k:"food",t:"Nutrition",items:L})}
+  /* activity */
+  {const ds=Object.keys(st.days).filter(d=>f(d)&&st.days[d]&&st.days[d].daily&&st.days[d].daily.steps).sort();const S=ds.map(d=>Number(st.days[d].daily.steps));const best=ds[S.indexOf(Math.max(...S))];
+   G.push({k:"act",t:"Daily activity",items:[{cv:base[7],t:"Daily steps",how:"Steps from Apple Health or typed in. Steps are the everyday movement outside the gym, and they add to calories burned.",
+     what:ds.length?`Average ${Math.round(S.reduce((a,b)=>a+b,0)/ds.length).toLocaleString()} steps a day over ${ds.length} days; the best was ${Math.max(...S).toLocaleString()} on ${rpY(best)}.`:"No steps recorded in this period."}]})}
+  for(const g of G)g.items=g.items.filter(x=>x&&x.cv);return G}
 
 /* the cover, drawn on canvas so it can use the app's own fonts and gradients */
 async function rpCover(R,S){try{if(document.fonts){await Promise.race([Promise.all(["italic 900 80px Montserrat","800 40px 'Barlow Condensed'","600 20px Inter","700 20px Inter"].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))])}}catch(_){}
@@ -3413,82 +3472,128 @@ async function rpCover(R,S){try{if(document.fonts){await Promise.race([Promise.a
   x.fillStyle="rgba(255,255,255,.45)";x.font="600 18px Inter,Arial,sans-serif";x.fillText("Calories and one-rep maxes are estimates. Not medical advice: see a doctor or physiotherapist about pain or injury.",96,Ht-60);
   return c.toDataURL("image/jpeg",.92)}
 
+
+const RP_TH={1:{c:[109,40,217],n:"violet"},2:{c:[37,99,235]},3:{c:[2,132,199]},4:{c:[219,39,119]},5:{c:[217,119,6]},6:{c:[13,148,136]},7:{c:[234,88,12]},8:{c:[79,70,229]},9:{c:[124,58,237]}};
+const rpTint=(c,k)=>c.map(v=>Math.round(v+(255-v)*k));
+const RP_INTRO={
+  1:["What this section covers","The starting point: who the plan is for, the numbers used to estimate calories, and every goal set in the app. The rest of the report measures progress against these goals."],
+  2:["What this section covers","How much training was done, how it was spread across the body, and whether strength is going up. Each chart has a note on how to read it and what it shows."],
+  3:["What this section covers","The biceps tendon repair plan: the stage it is in, how pain is trending each morning, and how much load the tendon is handling. Pain going down while load goes up is the pattern to look for."],
+  4:["What this section covers","The program to reach 100 push-ups in one set: three sessions a week (volume, ladder and strength) with regular max tests. It eases off automatically after a chest workout or when a note mentions pain."],
+  5:["What this section covers","Weigh-ins and waist measurements. Together they show whether weight change is coming from fat or muscle."],
+  6:["What this section covers","Everything eaten, compared with the daily calorie and protein targets. Calories decide the direction of body weight; protein supports building and keeping muscle."],
+  7:["What this section covers","Movement outside the gym, the time spent training, calories burned each day, and the notes written after workouts."],
+  8:["What this section covers","The complete record: one row per workout day, then every exercise with its warm-ups, working sets and drop sets. Use it to look up any session in detail."]};
+const RP_GLOSS=[["Working set","A set done at the planned weight to build strength or muscle, not a warm-up."],["Warm-up set","A lighter set before the working sets to prepare the muscles and joints."],["Drop set","An extra set straight after a working set, with the weight reduced, to push the muscle further."],
+  ["Volume","Weight x reps for every working set, added up. A simple measure of total work."],["Estimated one-rep max (1RM)","The most weight that could likely be lifted once, estimated from a set of several reps. Used to compare progress fairly."],
+  ["Isometric hold","Holding a muscle under load without moving, such as holding a curl half way. Often used early in tendon rehab to calm pain."],["Repair plan stages","Settle (calm the tendon with holds), Build (slow heavy curls), Strengthen (full strength work)."],
+  ["Calories burned","An estimate from body size, workout time and intensity, and steps. Useful for trends rather than exact numbers."],["Calorie target","Daily calories that match the chosen goal, worked out from age, sex, height, weight and activity level."],
+  ["Protein target","A daily protein range based on body weight and goal, to support muscle repair and growth."]];
+function rpTalk(R,k,S){const out=[];const f=rpIn(R);const u=unit();
+  if(k===1){const T=fdTarget();out.push(`Main training goal: ${(PLAN_GOALS.find(x=>x[0]===plan().goal)||PLAN_GOALS[0])[1].toLowerCase()}.`);if(T)out.push(`Eating about ${T.kcal.toLocaleString()} calories and ${T.pLo}–${T.pHi} g protein a day supports that goal.`);if(rhPlan())out.push("The biceps tendon plan shapes which pulling and curling exercises are used right now.")}
+  if(k===2){const d=new Set(R.items.map(e=>e.date)).size;if(d)out.push(`${d} workouts logged in this period.`);for(const h of S.hi)if(/strength gains|personal best/.test(h))out.push(h)}
+  if(k===3){const ps=rpPain(R);if(ps.length>1)out.push(`Morning pain: ${ps[0].v}/10 at the start, ${ps[ps.length-1].v}/10 most recently.`);const r=rhPlan();if(r)out.push(`Currently in stage ${rhStage()} of 3 (${RH_STAGES[rhStage()].name}).`);out.push("If pain isn't improving after 3 to 4 weeks, check in with a physiotherapist.")}
+  if(k===4){const P=pu();out.push(`Best set is ${P.max} of ${P.goal}.`);try{const J=puProject();if(J&&J.date)out.push(`Projected to reach ${P.goal} around ${rpY(J.date)}.`)}catch(_){}}
+  if(k===5){for(const h of S.hi)if(/Body weight/.test(h))out.push(h)}
+  if(k===6){for(const h of S.hi)if(/Food logged/.test(h))out.push(h)}
+  if(k===7){for(const h of S.hi)if(/Steps/.test(h))out.push(h);const n=Object.keys(st.days).filter(d=>f(d)&&st.days[d]&&st.days[d].note).length;if(n)out.push(`${n} workout note${n===1?"":"s"} written: they are listed below.`)}
+  return out}
+
 async function makePDF(){
   const R=exportRange();if(!rpHasAny(R)){setStatus("xStatus","Nothing logged in that period yet.",true);return}
   setStatus("xStatus","Building your report…");
   try{await loadScript("vendor/jspdf.umd.min.js");await loadScript("vendor/jspdf.plugin.autotable.min.js")}
   catch(_){setStatus("xStatus","Couldn't load the PDF tools. Check your connection and try again.",true);return}
   const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:"portrait",unit:"pt",format:"letter"});const u=unit();
-  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=40,CW=W-2*M,TOP=60,BOT=H-50;
-  const S=rpSummary(R);const groups=rpChartGroups(R);const G=k=>(groups.find(g=>g.k===k)||{c:[]}).c.filter(Boolean);
+  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=40,CW=W-2*M,TOP=56,BOT=H-48;
+  const S=rpSummary(R);const groups=rpChartGroups(R);const G=k=>(groups.find(g=>g.k===k)||{items:[]}).items;
   const toJ=cv=>{const o=document.createElement("canvas");o.width=cv.width;o.height=cv.height;const g=o.getContext("2d");g.fillStyle="#FFFFFF";g.fillRect(0,0,o.width,o.height);g.drawImage(cv,0,0);return o.toDataURL("image/jpeg",0.9)};
   const T=s=>String(s??"").replace(/→/g,"to").replace(/×/g,"x").split("\n").map(pdfTxt).join("\n");
   const fill=c=>doc.setFillColor(c[0],c[1],c[2]),ink=c=>doc.setTextColor(c[0],c[1],c[2]),font=(w,s)=>{doc.setFont("helvetica",w);doc.setFontSize(s)};
-  let y=TOP;const toc=[];
-  const newPage=()=>{doc.addPage();y=TOP};
+  let y=TOP,th=RP_TH[9].c,fig=0;const toc=[],pageTh={};
+  const newPage=()=>{doc.addPage();y=TOP;pageTh[doc.internal.getNumberOfPages()]=th};
   const need=h=>{if(y+h>BOT)newPage()};
-  const section=(n,title,sub)=>{newPage();toc.push([n,title,doc.internal.getNumberOfPages()]);
-    fill(RP.plum);doc.roundedRect(M,y,CW,62,10,10,"F");fill(RP.purple);doc.roundedRect(M+CW-150,y,150,62,10,10,"F");fill(RP.plum);doc.rect(M+CW-150,y,30,62,"F");
-    fill(RP.gold);doc.rect(M+CW-104,y+18,26,5,"F");fill(RP.mag);doc.rect(M+CW-74,y+18,26,5,"F");fill([34,211,238]);doc.rect(M+CW-44,y+18,26,5,"F");
-    ink(RP.gold);font("bold",26);doc.text(String(n).padStart(2,"0"),M+18,y+40);ink(RP.white);font("bold",18);doc.text(T(title),M+64,y+30);
-    ink([196,181,253]);font("normal",9);doc.text(T(sub),M+64,y+46,{maxWidth:CW-230});y+=80};
-  const sub=t=>{need(40);ink(RP.purple);font("bold",11.5);doc.text(T(t).toUpperCase(),M,y+10);fill(RP.mag);doc.rect(M,y+15,34,2.5,"F");y+=28};
+  const callout=(title,body,c,opt)=>{opt=opt||{};c=c||th;const bullets=Array.isArray(body);const w=opt.w||CW,x0=opt.x||M,pad=12;font("normal",9.5);
+    const lines=bullets?body.map(b=>doc.splitTextToSize(T(b),w-pad*2-14)):[doc.splitTextToSize(T(body),w-pad*2-4)];const lh=12.5;
+    const h=opt.h||pad+(title?16:0)+lines.reduce((a,L)=>a+L.length*lh+(bullets?4:0),0)+pad-(bullets?4:0);if(!opt.noNeed)need(h+10);const Y=opt.y!=null?opt.y:y;
+    fill(rpTint(c,opt.strong?.82:.92));doc.roundedRect(x0,Y,w,h,8,8,"F");fill(c);doc.roundedRect(x0,Y,5,h,2.5,2.5,"F");doc.rect(x0+2.5,Y,2.5,h,"F");
+    let yy=Y+pad;if(title){ink(c);font("bold",8.5);doc.text(T(title).toUpperCase(),x0+pad+2,yy+7);yy+=16}
+    ink(RP.ink);font("normal",9.5);for(const L of lines){if(bullets){fill(c);doc.circle(x0+pad+4,yy+4.5,2.2,"F");doc.text(L,x0+pad+14,yy+8)}else doc.text(L,x0+pad+2,yy+8);yy+=L.length*lh+(bullets?4:0)}
+    if(opt.y==null)y=Y+h+12;return h};
+  const section=(n,title,sub)=>{th=RP_TH[n].c;newPage();toc.push([n,title,doc.internal.getNumberOfPages(),th]);
+    fill(RP.plum);doc.roundedRect(M,y,CW,70,12,12,"F");fill(th);doc.roundedRect(M+CW*.8,y,CW*.2,70,12,12,"F");
+    for(let i=0;i<16;i++){const k=i/16;fill(RP.plum.map((v,j)=>Math.round(v+(th[j]-v)*k)));doc.rect(M+CW*.66+i*CW*.009,y,CW*.009+.6,70,"F")}
+    fill(RP.gold);doc.rect(M+CW-100,y+20,22,5,"F");fill(RP.white);doc.rect(M+CW-72,y+20,22,5,"F");fill([34,211,238]);doc.rect(M+CW-44,y+20,22,5,"F");
+    ink(RP.gold);font("bold",30);doc.text(String(n).padStart(2,"0"),M+18,y+45);ink(RP.white);font("bold",19);doc.text(T(title),M+70,y+33);
+    ink([221,214,254]);font("normal",9);doc.text(T(sub),M+70,y+50,{maxWidth:CW*.62-70});y+=86;
+    if(RP_INTRO[n])callout(RP_INTRO[n][0],RP_INTRO[n][1],th,{strong:false});
+    const tk=rpTalk(R,n,S);if(tk.length)callout("Key points to talk through",tk,th,{strong:true})};
+  const sub=t=>{need(44);ink(th);font("bold",11.5);doc.text(T(t).toUpperCase(),M,y+10);fill(RP.mag);doc.rect(M,y+15,22,2.5,"F");fill(th);doc.rect(M+24,y+15,22,2.5,"F");y+=28};
   const para=(t,c)=>{font("normal",9.5);ink(c||RP.mute);const L=doc.splitTextToSize(T(t),CW);need(L.length*13+6);doc.text(L,M,y+9);y+=L.length*13+8};
-  const chart=cv=>{const h=CW*560/1000;need(h+12);doc.addImage(toJ(cv),"JPEG",M,y,CW,h);y+=h+14};
+  const chart=it=>{const cw=400,h=cw*560/1000;const hw=(CW-10)/2;
+    const lh=t=>{font("normal",9.5);return doc.splitTextToSize(T(t),hw-30).length*12.5+40};const bh=Math.max(it.how?lh(it.how):0,it.what?lh(it.what):0);need(h+bh+26);fig++;
+    const cx=M+(CW-cw)/2;doc.addImage(toJ(it.cv),"JPEG",cx,y,cw,h);fill(th);doc.roundedRect(cx-58,y+8,50,16,8,8,"F");ink(RP.white);font("bold",7.5);doc.text(`FIG. ${fig}`,cx-33,y+18.5,{align:"center"});y+=h+8;const Y=y;
+    if(it.how)callout("How to read it",it.how,[100,92,124],{w:hw,x:M,y:Y,noNeed:true,h:bh});if(it.what)callout("What it shows",it.what,th,{w:hw,x:M+hw+10,y:Y,noNeed:true,strong:true,h:bh});y=Y+bh+14};
   const kv=rows=>{doc.autoTable({startY:y,body:rows.map(r=>[T(r[0]),T(r[1])]),theme:"plain",margin:{left:M,right:M,top:TOP,bottom:H-BOT},
-      styles:{fontSize:9.5,cellPadding:{top:6,bottom:6,left:10,right:10},textColor:RP.ink,lineColor:RP.line,lineWidth:{bottom:.6}},
-      columnStyles:{0:{cellWidth:150,fontStyle:"bold",textColor:RP.purple,fillColor:RP.lav}},alternateRowStyles:{}});y=doc.lastAutoTable.finalY+16};
-  const table=(head,body,opt)=>{opt=opt||{};if(!body.length){para(opt.empty||"Nothing logged in this period.");return}need(60);
+      styles:{fontSize:9.5,cellPadding:{top:6,bottom:6,left:10,right:10},textColor:RP.ink,lineColor:rpTint(th,.8),lineWidth:{bottom:.6}},
+      columnStyles:{0:{cellWidth:150,fontStyle:"bold",textColor:th,fillColor:rpTint(th,.9)}}});y=doc.lastAutoTable.finalY+16};
+  const table=(head,body,opt)=>{opt=opt||{};if(!body.length){callout(null,opt.empty||"Nothing logged in this period.",[148,140,168]);return}need(60);
     doc.autoTable(Object.assign({startY:y,head:[head.map(T)],body:body.map(r=>r.map(T)),foot:opt.foot?[opt.foot.map(T)]:undefined,showFoot:"lastPage",margin:{left:M,right:M,top:TOP,bottom:H-BOT},
-      styles:{fontSize:opt.fs||8.5,cellPadding:4.5,textColor:RP.ink,lineColor:RP.line,lineWidth:.4,overflow:"linebreak"},headStyles:{fillColor:opt.hc||RP.plum,textColor:255,fontStyle:"bold"},
-      footStyles:{fillColor:[237,233,254],textColor:RP.ink,fontStyle:"bold"},alternateRowStyles:{fillColor:RP.lav},columnStyles:opt.cols||{}},opt.extra||{}));y=doc.lastAutoTable.finalY+18};
-  const kpiGrid=tiles=>{const cols=4,gap=10,tw=(CW-gap*(cols-1))/cols,th=66;tiles.forEach((t,i)=>{const X=M+(i%cols)*(tw+gap),Y=y+Math.floor(i/cols)*(th+gap);
-      fill(t.c);doc.roundedRect(X,Y,tw,th,9,9,"F");fill([255,255,255]);doc.setGState&&doc.setGState(new doc.GState({opacity:.14}));doc.circle(X+tw-14,Y+12,24,"F");doc.setGState&&doc.setGState(new doc.GState({opacity:1}));
+      styles:{fontSize:opt.fs||8.5,cellPadding:4.5,textColor:RP.ink,lineColor:rpTint(th,.8),lineWidth:.4,overflow:"linebreak"},headStyles:{fillColor:th,textColor:255,fontStyle:"bold"},
+      footStyles:{fillColor:rpTint(th,.78),textColor:RP.ink,fontStyle:"bold"},alternateRowStyles:{fillColor:rpTint(th,.93)},columnStyles:opt.cols||{}},opt.extra||{}));y=doc.lastAutoTable.finalY+18};
+  const kpiGrid=tiles=>{const cols=4,gap=10,tw=(CW-gap*(cols-1))/cols,hh=66;tiles.forEach((t,i)=>{const X=M+(i%cols)*(tw+gap),Y=y+Math.floor(i/cols)*(hh+gap);
+      fill(t.c);doc.roundedRect(X,Y,tw,hh,9,9,"F");fill(rpTint(t.c,.22));doc.circle(X+tw-20,Y+20,11,"F");fill(rpTint(t.c,.45));doc.circle(X+tw-20,Y+20,5,"F");
       ink(RP.white);font("bold",19);doc.text(T(t.v),X+11,Y+27);font("bold",7.5);doc.text(T(t.l).toUpperCase(),X+11,Y+42);font("normal",7);doc.text(T(t.s),X+11,Y+55,{maxWidth:tw-18})});
-    y+=Math.ceil(tiles.length/cols)*(th+gap)+10};
+    y+=Math.ceil(tiles.length/cols)*(hh+gap)+10};
 
   /* cover */
   doc.addImage(await rpCover(R,S),"JPEG",0,0,W,H);
-  /* summary + contents */
-  newPage();ink(RP.purple);font("bold",10);doc.text("AT A GLANCE",M,y+4);ink(RP.ink);font("bold",22);doc.text("Summary",M,y+28);y+=44;kpiGrid(S.kpis);
-  sub("Highlights");for(const h of S.hi){font("normal",10);const L=doc.splitTextToSize(T(h),CW-18);need(L.length*14+6);fill(RP.mag);doc.circle(M+4,y+5.5,2.6,"F");ink(RP.ink);doc.text(L,M+16,y+9);y+=L.length*14+6}
-  y+=6;const tocY=y;const tocPage=doc.internal.getNumberOfPages();
+  /* summary + how to use + contents */
+  th=RP_TH[9].c;newPage();ink(th);font("bold",10);doc.text("AT A GLANCE",M,y+4);ink(RP.ink);font("bold",22);doc.text("Summary",M,y+28);y+=42;kpiGrid(S.kpis);
+  callout("Highlights",S.hi,RP.mag,{strong:true});
+  newPage();ink(th);font("bold",10);doc.text("WALKING THROUGH IT",M,y+4);ink(RP.ink);font("bold",22);doc.text("Contents",M,y+28);y+=40;
+  const tocY=y;const tocPage=doc.internal.getNumberOfPages();y+=12+9*26+10;
+  callout("How to use this report","Start with the summary on the page before, then work through the sections in order. Each section is colour-coded and opens with what it covers and the key points to talk through. Every chart has two notes underneath: how to read it, and what it shows for this period. The last pages hold a glossary of terms and space for meeting notes.",[2,132,199],{strong:true});
+  callout("Before the meeting",["Skim the highlights and each section's key points.","Note any questions in the meeting notes page at the back.","Bring up anything about pain or injury with a doctor or physiotherapist."],[13,148,136]);
   /* 1 profile and goals */
   section(1,"Profile and goals","Who this report is about and what the training is working toward");sub("Profile");kv(rpProfileRows());sub("Goals");kv(rpGoalRows());
-  sub("This week's schedule");table(["Day","Session","Exercises"],rpSchedRows(),{cols:{0:{cellWidth:96},1:{cellWidth:110}}});
+  sub("This week's schedule");para("The planned sessions for this week. Cardio days and rest days are part of the plan: they give muscles and tendons time to recover.");
+  table(["Day","Session","Exercises"],rpSchedRows(),{cols:{0:{cellWidth:96},1:{cellWidth:110}}});
   /* 2 training */
-  section(2,"Training","Volume, muscle balance, strength and consistency across the period");for(const c of G("train"))chart(c);
-  {const ms=G("muscle");if(ms.length){sub("Each muscle and cardio activity");para("Strength change is measured against the first week of the period, using sets of 12 reps or fewer.");ms.forEach(chart)}}
-  {const LS=liftStats().filter(l=>l.entries.some(e=>rpIn(R)(e.date)));if(LS.length){sub("Lifts at a glance");
-    table(["Exercise","Body part","Days","Heaviest",`Best est. 1RM`,"Latest"],LS.map(l=>{const ins=l.entries.filter(e=>rpIn(R)(e.date));const la=ins[ins.length-1];const ss=setsOf(la);const top=ss.length?ss.reduce((a,s)=>s.w>a.w||(s.w===a.w&&s.r>a.r)?s:a,ss[0]):null;
+  section(2,"Training","Volume, muscle balance, strength and consistency across the period");G("train").forEach(chart);
+  {const ms=G("muscle");if(ms.length){sub("Each muscle and cardio activity");para("One chart for each body part trained in this period, plus each cardio activity. For muscles, the line shows how much stronger that area is than in the first week, so lines above zero mean progress.");ms.forEach(chart)}}
+  {const LS=liftStats().filter(l=>l.entries.some(e=>rpIn(R)(e.date)));if(LS.length){sub("Lifts at a glance");para("Every lift done in this period, with the heaviest weight used, the best estimated one-rep max, and the top set from the most recent session.");
+    table(["Exercise","Body part","Days","Heaviest","Best est. 1RM","Latest"],LS.map(l=>{const ins=l.entries.filter(e=>rpIn(R)(e.date));const la=ins[ins.length-1];const ss=setsOf(la);const top=ss.length?ss.reduce((a,s)=>s.w>a.w||(s.w===a.w&&s.r>a.r)?s:a,ss[0]):null;
       return[l.name,l.part,new Set(ins.map(e=>e.date)).size,fmtW(Math.max(...ins.map(e=>conv(e.weight,e.unit))))+" "+u,Math.round(Math.max(...ins.map(e1rm)))+" "+u,top?(top.w?fmtW(top.w):"BW")+" x "+top.r+" ("+short(la.date)+")":short(la.date)]}),{cols:{0:{cellWidth:140}}})}}
   /* 3 tendon */
   section(3,"Tendon rehab","Biceps tendon repair plan, morning pain check-ins and every tendon exercise");
-  {const r=rhPlan();if(r){const k=rhStage();para(`Stage ${k} of 3: ${RH_STAGES[k].name}. ${RH_STAGES[k].goal}`,RP.ink)}
-   const cs=G("tendon");cs.forEach(chart);const rh=rpRh(R);const ps=rpPain(R);
+  {const r=rhPlan();if(r){const k=rhStage();sub("The plan");for(let i=1;i<=3;i++)callout(`Stage ${i}: ${RH_STAGES[i].name}${i===k?"  (current stage)":""} · ${RH_STAGES[i].weeks}`,RH_STAGES[i].goal,i===k?th:[148,140,168],{strong:i===k})}
+   G("tendon").forEach(chart);const rh=rpRh(R);const ps=rpPain(R);
    if(ps.length){sub("Morning pain check-ins");const rows=[];for(let i=0;i<ps.length;i+=3){const r=[];for(let j=0;j<3;j++){const p=ps[i+j];r.push(p?rpY(p.d):"",p?p.v+" / 10":"")}rows.push(r)}
      table(["Date","Pain","Date","Pain","Date","Pain"],rows,{cols:{1:{cellWidth:50},3:{cellWidth:50},5:{cellWidth:50}}})}
-   sub("Tendon sessions");table(["Date","Exercise","Sets","Notes"],rh.map(e=>[rpY(e.date),e.exercise+(RH_NAMES.has(e.exercise)?" (repair plan)":""),rpSets(e)||"—",e.notes||""]),{cols:{0:{cellWidth:92},1:{cellWidth:160},2:{cellWidth:150}},hc:[3,105,161],empty:"No tendon exercises logged in this period."});
-   para("Most tendon problems like this take about 3 months of steady loading to settle, and some take longer. If pain isn't improving after 3 to 4 weeks, see a physiotherapist.")}
+   sub("Tendon sessions");para("Every tendon exercise logged. Repair plan exercises are marked; the others were added alongside the plan. Holds show seconds; curls show weight x reps.");
+   table(["Date","Exercise","Sets","Notes"],rh.map(e=>[rpY(e.date),e.exercise+(RH_NAMES.has(e.exercise)?" (repair plan)":""),rpSets(e)||"—",e.notes||""]),{cols:{0:{cellWidth:92},1:{cellWidth:160},2:{cellWidth:150}},empty:"No tendon exercises logged in this period."});
+   callout("A note on recovery","Most tendon problems like this take about 3 months of steady loading to settle, and some take longer. If pain isn't improving after 3 to 4 weeks, or it gets sharply worse, see a doctor or physiotherapist.",[220,38,38])}
   /* 4 push-ups */
   section(4,"Road to 100 push-ups","Three sessions a week: volume, ladder and strength, with regular max tests");
-  {const{P,log,notes}=rpPu(R);kv([["Goal",`${P.goal} push-ups in one set`],["Best so far",`${P.max} (started at ${P.max0} on ${rpY(P.start)})`],["Session plan",`Volume ${P.vol.sets} x ${P.vol.reps} · Ladder ${P.lad.steps.join("-")} x ${P.lad.rounds} · Strength ${P.str.sets} x ${P.str.lo}-${P.str.hi} (${P.str.kind})`]]);
+  {const{P,log,notes}=rpPu(R);sub("The program");kv([["Goal",`${P.goal} push-ups in one set`],["Best so far",`${P.max} (started at ${P.max0} on ${rpY(P.start)})`],["Volume day",`${P.vol.sets} sets of ${P.vol.reps}, about ${P.vol.pct}% of max, ${P.vol.rest} s rest`],["Ladder day",`Steps of ${P.lad.steps.join(", ")} repeated ${P.lad.rounds} times`],["Strength day",`${P.str.sets} sets of ${P.str.lo}–${P.str.hi}, ${P.str.kind.toLowerCase()}`],["Max test",`One all-out set every ${P.testEvery} days`]]);
    G("pu").forEach(chart);sub("Sessions");
-   table(["Date","Session","Reps per set","Total","Note"],log.map(e=>{const L=(e.sets||[]).map(Number);return[rpY(e.date),(PU_T[e.type]?PU_T[e.type].n:e.type)+(e.after?" (after chest)":"")+(e.ease?" (easing)":""),e.type==="test"?"one set":L.join(", "),L.reduce((a,b)=>a+(b||0),0),e.note||""]}),{cols:{0:{cellWidth:92},1:{cellWidth:110},3:{cellWidth:40,halign:"right"}},hc:[134,25,143],empty:"No push-up sessions in this period."});
-   if(notes.length){sub("Notes");table(["Date","Note"],notes.map(x=>[rpY(x.date),x.t]),{cols:{0:{cellWidth:92}},hc:[134,25,143]})}}
+   table(["Date","Session","Reps per set","Total","Note"],log.map(e=>{const L=(e.sets||[]).map(Number);return[rpY(e.date),(PU_T[e.type]?PU_T[e.type].n:e.type)+(e.after?" (after chest)":"")+(e.ease?" (easing)":""),e.type==="test"?"one set":L.join(", "),L.reduce((a,b)=>a+(b||0),0),e.note||""]}),{cols:{0:{cellWidth:92},1:{cellWidth:110},3:{cellWidth:40,halign:"right"}},empty:"No push-up sessions in this period."});
+   if(notes.length){sub("Notes");para("Notes written in the program. Mentions of wrist, elbow or shoulder pain make the plan ease off for a while.");table(["Date","Note"],notes.map(x=>[rpY(x.date),x.t]),{cols:{0:{cellWidth:92}}})}}
   /* 5 body */
   section(5,"Body measurements","Weigh-ins and waist measurements");G("body").forEach(chart);
-  {const f=rpIn(R);const ds=Object.keys(st.body||{}).filter(f).sort();table(["Date",`Weight (${u})`,`Waist (${waistU()})`],ds.map(d=>{const b=st.body[d]||{};return[rpY(d),Number(b.wKg)>0?String(Math.round(conv(b.wKg,"kg")*10)/10):"",Number(b.waistCm)>0?String(waistU()==="cm"?Math.round(b.waistCm*10)/10:Math.round(b.waistCm/2.54*10)/10):""]}),{cols:{1:{halign:"right"},2:{halign:"right"}},hc:[161,98,7],empty:"No weigh-ins or measurements in this period."})}
+  {const f=rpIn(R);const ds=Object.keys(st.body||{}).filter(f).sort();sub("Every measurement");table(["Date",`Weight (${u})`,`Waist (${waistU()})`],ds.map(d=>{const b=st.body[d]||{};return[rpY(d),Number(b.wKg)>0?String(Math.round(conv(b.wKg,"kg")*10)/10):"",Number(b.waistCm)>0?String(waistU()==="cm"?Math.round(b.waistCm*10)/10:Math.round(b.waistCm/2.54*10)/10):""]}),{cols:{1:{halign:"right"},2:{halign:"right"}},empty:"No weigh-ins or measurements in this period."})}
   /* 6 nutrition */
   section(6,"Nutrition","What was eaten, against the calorie and protein targets");
-  {const Tg=fdTarget();if(Tg)kv([["Daily target",`${Tg.kcal.toLocaleString()} calories (${Tg.goal[1]})`],["Protein",`${Tg.pLo}–${Tg.pHi} g a day`]]);G("food").forEach(chart);
-   const fd=rpFoodDays(R);sub("Daily totals");
-   table(["Date","Calories","Protein (g)","Carbs (g)","Fat (g)","Items"],fd.map(d=>{const t=fdTot(d);return[rpY(d),Math.round(t.kcal).toLocaleString(),Math.round(t.p),Math.round(t.c),Math.round(t.f),fdItems(d).length]}),{cols:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"}},hc:[15,118,110],empty:"No food logged in this period."});
-   if(fd.length){sub("Everything eaten");const ML=Object.fromEntries(MEALS);const rows=[];for(const d of fd)for(const i of fdItems(d)){const q=Number(i.qty)||1;rows.push([short(d),ML[i.meal]||rpCap(i.meal||""),i.name+(i.serv?` (${i.serv})`:""),Math.round(q*100)/100,Math.round((+i.kcal||0)*q),Math.round((+i.p||0)*q),Math.round((+i.c||0)*q),Math.round((+i.f||0)*q)])}
-     table(["Date","Meal","Food","Qty","Cal","P","C","F"],rows,{fs:7.5,cols:{0:{cellWidth:46},1:{cellWidth:50},3:{cellWidth:30,halign:"right"},4:{cellWidth:34,halign:"right"},5:{cellWidth:26,halign:"right"},6:{cellWidth:26,halign:"right"},7:{cellWidth:26,halign:"right"}},hc:[15,118,110]})}}
+  {const Tg=fdTarget();if(Tg){sub("Targets");kv([["Daily calories",`${Tg.kcal.toLocaleString()} (${Tg.goal[1]})`],["Maintenance",`About ${Tg.tdee.toLocaleString()} calories a day keeps weight steady`],["Protein",`${Tg.pLo}–${Tg.pHi} g a day`]])}G("food").forEach(chart);
+   const fd=rpFoodDays(R);sub("Daily totals");para("Calories and grams of protein, carbohydrates and fat for each day with food logged.");
+   table(["Date","Calories","Protein (g)","Carbs (g)","Fat (g)","Items"],fd.map(d=>{const t=fdTot(d);return[rpY(d),Math.round(t.kcal).toLocaleString(),Math.round(t.p),Math.round(t.c),Math.round(t.f),fdItems(d).length]}),{cols:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"}},empty:"No food logged in this period."});
+   if(fd.length){sub("Everything eaten");para("Every food logged, by day and meal. Qty is the number of servings; Cal, P, C and F are calories and grams of protein, carbs and fat for that amount.");const ML=Object.fromEntries(MEALS);const rows=[];for(const d of fd)for(const i of fdItems(d)){const q=Number(i.qty)||1;rows.push([short(d),ML[i.meal]||rpCap(i.meal||""),i.name+(i.serv?` (${i.serv})`:""),Math.round(q*100)/100,Math.round((+i.kcal||0)*q),Math.round((+i.p||0)*q),Math.round((+i.c||0)*q),Math.round((+i.f||0)*q)])}
+     table(["Date","Meal","Food","Qty","Cal","P","C","F"],rows,{fs:7.5,cols:{0:{cellWidth:46},1:{cellWidth:50},3:{cellWidth:30,halign:"right"},4:{cellWidth:34,halign:"right"},5:{cellWidth:26,halign:"right"},6:{cellWidth:26,halign:"right"},7:{cellWidth:26,halign:"right"}}})}}
   /* 7 activity and notes */
   section(7,"Daily activity and notes","Workout time, calories, steps and the notes written each day");G("act").forEach(chart);
   {const f=rpIn(R);const ds=[...new Set(Object.keys(st.days).filter(d=>f(d)&&st.days[d]&&(st.days[d].daily||st.days[d].closed)).concat(R.items.map(e=>e.date)))].sort();
+   sub("Day by day");para("Workout minutes include tendon exercises. Calories burned are for the workout; active calories come from Apple Health or are worked out from steps.");
    table(["Date","Workout min","Calories burned","Steps","Active cal","Eaten"],ds.map(d=>{const D=st.days[d]||{};const c=dayCalc(d,D.closed?D.minutes:null);const dl=D.daily||{};const e=fdItems(d).length?Math.round(fdTot(d).kcal).toLocaleString():"";
      return[rpY(d),c.minutes||"",c.kcal?c.kcal.toLocaleString():"",dl.steps?Number(dl.steps).toLocaleString():"",dl.active!=null?Math.round(dl.active).toLocaleString():"",e]}),{cols:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"}}});
    const ns=Object.keys(st.days).filter(d=>f(d)&&st.days[d]&&st.days[d].note).sort();sub("Workout notes");table(["Date","Note"],ns.map(d=>[rpY(d),st.days[d].note]),{cols:{0:{cellWidth:92}},empty:"No workout notes in this period."})}
@@ -3497,15 +3602,25 @@ async function makePDF(){
   {const P=pdfData(R);sub("Workout days");table(P.sumHead,P.dayRows,{foot:P.sumFoot,cols:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"},6:{halign:"right"}},empty:"No workouts in this period."});
    if(P.rows.length){sub("Every exercise");para(`Weights in ${u}. "drop" marks a drop set. BW = body weight. Cal. = estimated calories.`);
      table(["Date","Exercise","Warm-up","Working sets","Top set","Volume","Cal.","Notes"],P.rows.map(r=>[r[0],r[1]+"\n"+r[2],r[3],r[4],r[5],r[6],r[7],r[8]]),{fs:7.5,cols:{0:{cellWidth:48},1:{cellWidth:92},2:{cellWidth:62},3:{cellWidth:128},4:{cellWidth:48},5:{cellWidth:40,halign:"right"},6:{cellWidth:28,halign:"right"}}})}}
+  /* glossary and meeting notes */
+  th=RP_TH[9].c;newPage();toc.push([9,"Glossary and meeting notes",doc.internal.getNumberOfPages(),th]);
+  ink(th);font("bold",10);doc.text("REFERENCE",M,y+4);ink(RP.ink);font("bold",22);doc.text("Glossary",M,y+28);y+=42;
+  const gc=[[109,40,217],[37,99,235],[2,132,199],[219,39,119],[217,119,6],[13,148,136],[234,88,12],[79,70,229],[190,24,93],[22,163,74]];
+  {const hw=(CW-10)/2;let i=0;while(i<RP_GLOSS.length){font("normal",9.5);const hA=doc.splitTextToSize(T(RP_GLOSS[i][1]),hw-30).length*12.5+40,hB=RP_GLOSS[i+1]?doc.splitTextToSize(T(RP_GLOSS[i+1][1]),hw-30).length*12.5+40:0;const hh=Math.max(hA,hB);need(hh);const Y=y;
+    callout(RP_GLOSS[i][0],RP_GLOSS[i][1],gc[i%gc.length],{w:hw,x:M,y:Y,noNeed:true,h:hh});if(RP_GLOSS[i+1])callout(RP_GLOSS[i+1][0],RP_GLOSS[i+1][1],gc[(i+1)%gc.length],{w:hw,x:M+hw+10,y:Y,noNeed:true,h:hh});y=Y+hh+10;i+=2}}
+  y+=8;need(260);ink(RP.ink);font("bold",22);doc.text("Meeting notes",M,y+20);y+=34;
+  callout("Questions to talk through",["What is going well, and what should stay the same?","Is the tendon improving fast enough, or does the plan need adjusting?","Are the calorie and protein targets realistic day to day?","What is the focus for the next 4 weeks?"],RP.mag,{strong:true});
+  {const left=BOT-y-8;const n=Math.max(4,Math.floor(left/24));doc.setDrawColor(rpTint(th,.6)[0],rpTint(th,.6)[1],rpTint(th,.6)[2]);doc.setLineWidth(.6);for(let i=1;i<=n&&y+i*24<=BOT;i++)doc.line(M,y+i*24,W-M,y+i*24)}
   /* contents, filled in now that page numbers are known */
-  doc.setPage(tocPage);y=tocY;need(40+toc.length*22);ink(RP.purple);font("bold",11.5);doc.text("CONTENTS",M,y+10);fill(RP.mag);doc.rect(M,y+15,34,2.5,"F");y+=30;
-  for(const[n,t,p] of toc){fill(RP.lav);doc.roundedRect(M,y,CW,18,4,4,"F");ink(RP.purple);font("bold",9.5);doc.text(String(n).padStart(2,"0"),M+10,y+12.5);ink(RP.ink);font("normal",9.5);doc.text(T(t),M+36,y+12.5);ink(RP.mute);doc.text("page "+p,M+CW-10,y+12.5,{align:"right"});y+=22}
-  /* page furniture on every page after the cover */
-  const n=doc.internal.getNumberOfPages();const prep="Prepared "+new Date().toLocaleDateString("en-CA",{month:"long",day:"numeric",year:"numeric"});
-  for(let i=2;i<=n;i++){doc.setPage(i);fill(RP.plum);doc.rect(0,0,W/3,5,"F");fill(RP.mag);doc.rect(W/3,0,W/3,5,"F");fill(RP.gold);doc.rect(W*2/3,0,W/3,5,"F");
-    ink(RP.purple);font("bold",7.5);doc.text("CHRIS WOOD  ·  TRAINING & NUTRITION REPORT",M,26);ink(RP.mute);font("normal",7.5);doc.text(T(`${rpY(R.start)} to ${rpY(R.end)}`),W-M,26,{align:"right"});
-    doc.setDrawColor(RP.line[0],RP.line[1],RP.line[2]);doc.setLineWidth(.6);doc.line(M,33,W-M,33);doc.line(M,H-34,W-M,H-34);
-    font("normal",7.5);doc.text(T(prep+"  ·  Calories and one-rep maxes are estimates"),M,H-22);ink(RP.purple);font("bold",7.5);doc.text(`${i} / ${n}`,W-M,H-22,{align:"right"})}
+  doc.setPage(tocPage);y=tocY;
+  for(const[n,t,p,c] of toc){fill(rpTint(c,.88));doc.roundedRect(M,y,CW,22,5,5,"F");fill(c);doc.roundedRect(M,y,32,22,5,5,"F");ink(RP.white);font("bold",10);doc.text(String(n).padStart(2,"0"),M+16,y+15,{align:"center"});
+    ink(RP.ink);font("bold",10.5);doc.text(T(t),M+44,y+15);ink(c);font("bold",9.5);doc.text("page "+p,M+CW-12,y+15,{align:"right"});y+=26}
+  /* page furniture on every page after the cover, in each section's colour */
+  const n=doc.internal.getNumberOfPages();const prep="Prepared "+new Date().toLocaleDateString("en-CA",{month:"long",day:"numeric",year:"numeric"});let cur=RP_TH[9].c;
+  for(let i=2;i<=n;i++){doc.setPage(i);if(pageTh[i])cur=pageTh[i];fill(RP.plum);doc.rect(0,0,W*.4,6,"F");fill(cur);doc.rect(W*.4,0,W*.35,6,"F");fill(RP.gold);doc.rect(W*.75,0,W*.25,6,"F");
+    ink(cur);font("bold",7.5);doc.text("CHRIS WOOD  ·  TRAINING & NUTRITION REPORT",M,24);ink(RP.mute);font("normal",7.5);doc.text(T(`${rpY(R.start)} to ${rpY(R.end)}`),W-M,24,{align:"right"});
+    doc.setDrawColor(rpTint(cur,.7)[0],rpTint(cur,.7)[1],rpTint(cur,.7)[2]);doc.setLineWidth(.6);doc.line(M,31,W-M,31);doc.line(M,H-34,W-M,H-34);
+    ink(RP.mute);font("normal",7.5);doc.text(T(prep+"  ·  Calories and one-rep maxes are estimates"),M,H-21);fill(cur);doc.roundedRect(W-M-38,H-31,38,15,7,7,"F");ink(RP.white);font("bold",7.5);doc.text(`${i} / ${n}`,W-M-19,H-21,{align:"center"})}
   await saveFile(`training-report-${R.end}.pdf`,doc.output("arraybuffer"));
 }
 
