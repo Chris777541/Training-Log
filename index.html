@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
 :root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 img{max-width:100%}[hidden]{display:none!important}
 .savesheet{position:fixed;inset:0;z-index:40;background:rgba(10,15,25,.5);display:grid;align-items:end}
 .savecard{background:var(--surface,#fff);color:var(--fg,#18202B);border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:8px}
@@ -22,7 +22,7 @@ img{max-width:100%}[hidden]{display:none!important}
 <script src="shim.js"></script>
 <title>Chris Wood's Training and Food Log</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,900&family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,900&family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: one narrow report column, sticky tab bar, day cards like a coach's log sheet. Body-part colours borrow competition plate colours. */
 :root{
@@ -955,7 +955,7 @@ header.top .brand .b1{display:block!important;line-height:1.2!important}
 header.top .brand .b2:not(.b3)::after{content:" "}
 .musbar{display:flex;flex-direction:column;gap:6px}
 .musbtn{display:flex;align-items:center;gap:5px;padding:5px 9px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#F3E8FF;text-decoration:none;font-size:.72rem;font-weight:700;min-height:30px}
-.musbtn svg{width:15px;height:15px;flex:none}.musbtn.spot svg{color:#1ED760}
+.musbtn svg{width:15px;height:15px;flex:none}
 .musbtn:active{background:rgba(255,255,255,.22)}
 </style>
 </head>
@@ -990,7 +990,7 @@ header.top .brand .b2:not(.b3)::after{content:" "}
 <path d="M26 4 v88" stroke="#E6B985" stroke-opacity=".45" stroke-width=".9"/><path d="M6 24 h52" stroke="#E6B985" stroke-opacity=".4" stroke-width=".9"/>
 </g></svg>
     <h1 class="brand" aria-label="Chris Wood’s Training and Food Log"><span class="b1">Chris Wood’s</span><span class="b2">Training and</span><span class="b2 b3">Food Log</span></h1>
-    <div class="musbar" role="group" aria-label="Music"><a class="musbtn" href="music://" aria-label="Open Apple Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 3v12.2a3.3 3.3 0 1 1-2-3V7.1l-8 1.8v8.3A3.3 3.3 0 1 1 7 14.2V6l12-3z"/></svg><span>Music</span></a><a class="musbtn spot" href="spotify:" aria-label="Open Spotify"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7 9.3c3.4-1 7.2-.7 10.1.9M7.6 12.4c2.8-.8 5.8-.5 8.2.8M8.2 15.3c2.2-.6 4.5-.4 6.3.6" stroke="#0B0612" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>Spotify</span></a></div>
+    <div class="musbar" role="group" aria-label="Music"><a class="musbtn" href="music://" aria-label="Open Apple Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 3v12.2a3.3 3.3 0 1 1-2-3V7.1l-8 1.8v8.3A3.3 3.3 0 1 1 7 14.2V6l12-3z"/></svg><span>Music</span></a></div>
   </header>
 
   <nav class="tabs" aria-label="Sections">
@@ -1756,7 +1756,8 @@ function jumpTargets(){const items=dayItems().filter(e=>!e.done);if(!items.lengt
   let last=null,lt=0;for(const e of items){const t=lastSetT(e);if(t>lt){lt=t;last=e}}
   if(!last&&st.jumpLast)last=items.find(e=>e.id===st.jumpLast&&hasWork(e))||null;
   if(last&&last!==top)out.push({e:last,lbl:"Last logged · "+st0(last)});return out}
-function jumpPaint(){const btns=[$("jumpBtn"),$("jumpBtn2")];if(!btns[0])return;const T=!$("v-log").hidden&&!st.moveMode?jumpTargets():[];
+let jumpCache=null;
+function jumpPaint(){const btns=[$("jumpBtn"),$("jumpBtn2")];if(!btns[0])return;const T=!$("v-log").hidden&&!st.moveMode?(jumpCache||(jumpCache=jumpTargets())):[];
   const nav=document.querySelector("nav.tabs");const top=nav?nav.getBoundingClientRect().bottom:0;
   btns.forEach((b,i)=>{const x=T[i];const el=x&&document.querySelector(`#dayBox article.day[data-id="${CSS.escape(x.e.id)}"]`);
     let off=false;if(el){const r=el.getBoundingClientRect();off=r.bottom<top+80||r.top>innerHeight-150}
@@ -4367,17 +4368,15 @@ let railT=null;function buildRail(){clearTimeout(railT);railT=setTimeout(()=>{le
   if(!$("v-library").hidden){const lt=st.libTab||"find";const f=lt==="find";for(const el of [$("libFind"),$("lib"),$("lMore").parentElement,document.querySelector("#v-library .credit")])if(el)el.hidden=!f;$("libAdd").hidden=f;r.hidden=false;r.classList.add("libtabs");
     r.innerHTML=`<button type="button" data-lt="find" class="${lt==="find"?"on":""}" aria-pressed="${lt==="find"}">Exercise Library</button><button type="button" data-lt="add" class="${lt==="add"?"on":""}" aria-pressed="${lt==="add"}">Add Exercises</button>`;return}
   r.classList.remove("libtabs");
-  const T=railTargets();r.hidden=T.length<3;r.innerHTML=T.map(([,l,full],i)=>`<button type="button" data-ri="${i}" title="${esc(full)}" aria-label="Jump to ${esc(full)}"><span>${esc(l)}</span></button>`).join("");railMark()},80)}
-function railMark(){const r=$("siderail");if(!r||r.hidden||r.classList.contains("libtabs"))return;const T=railTargets();const y=railTop()+60;let k=0;T.forEach(([b],i)=>{if(b.getBoundingClientRect().top<=y)k=i});
+  const T=railTargets();railCache=T;r.hidden=T.length<3;r.innerHTML=T.map(([,l,full],i)=>`<button type="button" data-ri="${i}" title="${esc(full)}" aria-label="Jump to ${esc(full)}"><span>${esc(l)}</span></button>`).join("");railMark()},80)}
+let railCache=null;
+function railMark(){const r=$("siderail");if(!r||r.hidden||r.classList.contains("libtabs"))return;const T=railCache&&railCache.every(([b])=>b.isConnected)?railCache:(railCache=railTargets());const y=railTop()+60;let k=0;T.forEach(([b],i)=>{if(b.getBoundingClientRect().top<=y)k=i});
   r.querySelectorAll("button").forEach((b,i)=>{b.classList.toggle("on",i===k);if(i===k&&!b.classList.contains("was")){r.querySelectorAll(".was").forEach(x=>x.classList.remove("was"));b.classList.add("was");const l=b.offsetLeft,w=b.offsetWidth;if(l<r.scrollLeft+8||l+w>r.scrollLeft+r.clientWidth-8)r.scrollTo({left:Math.max(0,l-r.clientWidth/2+w/2),behavior:"smooth"})}})}
 let railRaf=0;window.addEventListener("scroll",()=>{if(railRaf)return;railRaf=requestAnimationFrame(()=>{railRaf=0;railMark()})},{passive:true});
-/* Title fills the header: each line is sized to the space beside the cross. */
-function fitBrand(){const h=document.querySelector("header.top .brand");if(!h)return;const W=h.clientWidth;if(!W)return;
-  for(const[c,v] of [["b1","--b1fs"],["b2","--b2fs"]]){const els=[...h.querySelectorAll("."+c)];els.forEach(e=>e.style.fontSize="100px");const w=Math.max(...els.map(e=>e.scrollWidth))||1;const el={style:{}};els.forEach(e=>e.style.fontSize="");const fs=Math.max(18,Math.min(c==="b1"?60:96,100*W/w*0.98*(c==="b1"?0.8:1)));h.style.setProperty(v,fs+"px");el.style.fontSize=""}}
-window.addEventListener("resize",fitBrand);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitBrand);setTimeout(fitBrand,0);setTimeout(fitBrand,800);
 function go(v){if(!["log","food","progress","schedule","library","profile"].includes(v))v="log";const was=!$("v-"+v).hidden;
   for(const a of document.querySelectorAll("nav.tabs a"))a.setAttribute("aria-current",a.dataset.v===v?"page":"false");
   for(const s of document.querySelectorAll("section.view"))s.hidden=s.id!=="v-"+v;
+  try{renderView(v)}catch(err){console.error(err)}
   setTimeout(()=>{try{jumpPaint()}catch(_){}},60);
   if(location.hash!=="#"+v)try{history.replaceState(null,"","#"+v)}catch(_){}
   if(v==="library"&&!was)renderLibrary();
@@ -4609,8 +4608,17 @@ function renderAll(){
   maybeSeed();migrateBuiltins();buildRail();
   $("unitSel").value=unit();
   try{puBtnPaint()}catch(err){console.error(err)}
-  renderDay();renderDaily();refreshQuick(true);renderHistory();renderProgress();renderLibrary();renderProfile();renderFood();renderBalance();renderInOut();renderBodyForm();renderBodyCharts();renderCoachPanel();paintDayNote();try{renderSchedule()}catch(err){console.error(err)}
+  jumpCache=null;
+  renderDay();renderDaily();refreshQuick(true);paintDayNote();
+  /* the other tabs are only redrawn when they're on screen; hidden ones are marked and redrawn when you open them */
+  for(const v of Object.keys(VIEW_R))viewDirty.add(v);
+  const cur=(document.querySelector("section.view:not([hidden])")||{}).id;if(cur)renderView(cur.slice(2));
 }
+const VIEW_R={progress:["renderHistory","renderProgress","renderBalance","renderInOut","renderBodyCharts","renderCoachPanel"],food:["renderFood","renderCoachPanel"],library:["renderLibrary"],profile:["renderProfile","renderBodyForm","renderBodyCharts"],schedule:["renderSchedule"]};
+const viewDirty=new Set(Object.keys(VIEW_R));
+function renderView(v){if(!VIEW_R[v]||!viewDirty.has(v))return;viewDirty.delete(v);
+  for(const f of VIEW_R[v]){try{const fn=window[f]||{renderHistory,renderProgress,renderBalance,renderInOut,renderBodyCharts,renderCoachPanel,renderFood,renderLibrary,renderProfile,renderBodyForm,renderSchedule}[f];fn()}catch(err){console.error(err)}}
+  buildRail()}
 /* Background updates (saves coming back from storage) wait until your finger is off the screen,
    and skip redrawing the workout when nothing on it changed, so a tap never lands on a button being replaced. */
 let ptrDown=false,ptrUpAt=0,renderWait=null;
