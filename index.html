@@ -735,6 +735,8 @@ nav.tabs a[data-v="schedule"]{color:#C2189B}nav.tabs a[data-v="schedule"][aria-c
 .fbbtn b{font-size:1rem}.fbbtn small{font-size:.76rem;opacity:.92;line-height:1.3}
 .fbbtn.sch{background:linear-gradient(120deg,#FF2BD6,#7B2FF7 55%,#00C2CB)}.fbbtn.wk{background:linear-gradient(120deg,#2B5BFF,#7B2FF7)}
 .fbbtn[disabled]{opacity:.45;cursor:default;box-shadow:none}
+.fbbtn:not(.on){background:var(--bg)!important;color:var(--fg);box-shadow:none;border:2px solid #7B2FF7;padding:8px 10px}.fbbtn.wk:not(.on){border-color:#2B5BFF}.fbbtn:not(.on) small{opacity:.8}
+.fbstate{grid-column:1/-1;font-size:.82rem;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#64748B 12%,transparent);color:var(--muted)}.fbstate.on{background:color-mix(in srgb,#FFD23F 22%,transparent);color:inherit}
 .fbbtn.on{outline:3px solid #FFD23F;outline-offset:2px;box-shadow:0 0 0 6px color-mix(in srgb,#FFD23F 30%,transparent),0 8px 20px rgba(60,0,80,.25)}
 .fbbtn.conf{background:linear-gradient(120deg,#E11D48,#9F1239)!important}
 .fillbar .fbl em{font-style:normal;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--muted);margin-left:6px}
@@ -1302,7 +1304,7 @@ header.top .brand .b2:not(.b3)::after{content:" "}
     </div>
     <div class="panel">
       <div><div class="eyebrow">Workout defaults</div><h2>Pre-fill the Log</h2></div>
-      <label class="toggle"><input type="checkbox" id="autoRep"><span>Start each day with that day's workout from your Schedule</span></label>
+      <label class="toggle"><input type="checkbox" id="autoRep"><span>Start each day with that day's workout from your Schedule (off: you choose with “Fill this day” on the Log page)</span></label>
       <p class="muted" style="margin:0;font-size:.82rem">When you open the Log on a new day, it adds the exercises your Schedule plans for that day (whichever plan you've picked), with their sets and rep goals and no sets logged yet. Rest days start empty. Remove or add exercises as usual.</p>
       <div class="status" id="autoStatus"></div>
     </div>
@@ -1739,10 +1741,12 @@ function renderDay(){
    const sL=x&&x.k!=="R"?schList(x):[];const sNew=sL.filter(i=>!have.has(i.name)).length;const lNew=last?st.log.filter(e=>e.date===last&&hasWork(e)&&!have.has(e.exercise)).length:0;
    $("fillBar").hidden=!!closed||st.ro;
    const act=fillOf(st.day);const tagged=k=>st.log.filter(e=>e.date===st.day&&e.fill===k);
-   const btn=(k,cls,title,sub,canAdd)=>{const on=act===k;const n=tagged(k).length;const conf=st.confirm==="fill:"+k;const other=act&&!on;
-     const lbl=on?(conf?`Tap again to remove ${n} exercise${n===1?"":"s"}`:`✓ Selected · tap to remove`):conf?`Tap again to swap (removes ${tagged(act).length})`:other?`Switch to this · ${sub}`:sub;
-     return `<button class="fbbtn ${cls}${on?" on":""}${conf?" conf":""}" data-fill="${k}" aria-pressed="${on}"${on||canAdd?"":" disabled"}><b>${on?"✓ ":""}${title}</b><small>${lbl}</small></button>`};
-   $("fillBar").innerHTML=`<span class="fbl">Fill this day <em>pick one, or none</em></span>${btn("sched","sch","From Schedule",x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already added")):"—",!!sNew)}${btn("last","wk","From last week",last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already added"):"No workout in the last 4 weeks",!!lNew)}`}
+   const btn=(k,cls,title,sub,avail)=>{const on=act===k;const n=tagged(k).length;
+     const lbl=on?`✓ Selected${n?` · ${n} added`:""} · tap to clear`:!avail?sub:(act?"Tap to switch · ":"Tap to add · ")+sub;
+     return `<button class="fbbtn ${cls}${on?" on":""}" data-fill="${k}" aria-pressed="${on}"${on||avail?"":" disabled"}><b>${on?"✓ ":""}${title}</b><small>${lbl}</small></button>`};
+   const schSub=x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already on today")):"Nothing scheduled";
+   const lastSub=last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already on today"):"No workout in the last 4 weeks";
+   $("fillBar").innerHTML=`<span class="fbl">Fill this day <em>pick one, or none</em></span>${btn("sched","sch","From Schedule",schSub,!!(x&&x.k!=="R"))}${btn("last","wk","From last week",lastSub,!!last)}<div class="fbstate${act?" on":""}" role="status">${act?`Using <b>${act==="sched"?"From Schedule":"From last week"}</b>. Tap it again to clear the planned exercises.`:`<b>None selected</b> · only exercises you added yourself are shown.`}</div>`}
   {const _html=(()=>{try{return focusHTML()}catch(err){console.error(err);return ""}})()+(items.length?'<div class="railmark" data-rail="Workout" data-rail-full="Workout exercises"></div>':"")+(items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`)+rhSectionHTML();
   const box=$("dayBox");if(!(st.quietRender&&box._h===_html&&!st.moveMode)){box.innerHTML=_html;box._h=_html}}
   renderFinish();jumpPaint();try{if(!$("v-log").hidden)buildRail()}catch(_){}
@@ -2103,7 +2107,9 @@ function copyFrom(src,date){
 function markSeeded(d){st.days[d]=Object.assign({},st.days[d]||{},{seeded:true});persistDay(d)}
 function maybeSeed(){
   if(!(ready.log&&ready.days&&ready.settings)||st.ro)return;const d=today();
-  if(st.day!==d||st.settings.autoRepeat===false)return;const D=st.days[d];if(D&&D.seeded)return;
+  try{if(!localStorage.getItem("tlog-fill-reset1")){localStorage.setItem("tlog-fill-reset1","1");
+    for(const dd of new Set(st.log.filter(e=>e.fill&&e.date>=d).map(e=>e.date))){const D=st.days[dd];if(D&&"fill" in D)continue;unfill(dd,fillOf(dd));setFill(dd,null)}}}catch(err){console.error(err)}
+  if(st.day!==d||st.settings.autoFill!==true)return;const D=st.days[d];if(D&&D.seeded)return;
   if(st.log.some(e=>e.date===d))return;
   let x=null;try{x=schDay(d)}catch(_){}
   if(x){markSeeded(d);if(x.k==="R")return;const L=schList(x);const made=[];
@@ -2111,14 +2117,15 @@ function maybeSeed(){
       if(e.type==="Cardio"){const lf=lastFor(i.name,null)||{};e.minutes=i.cardio||lf.minutes||30;e.distance=0;if(lf.intensity)e.intensity=lf.intensity}
       else{e.target=defTarget(i.name);e.setGoal=planSets(i.name);e.unit=unit();e.setList=[];e.warmups=[];e.sets=0;e.reps=0;e.weight=0}
       e.fill="sched";st.log.push(e);made.push(e)}
+    if(made.length)setFill(d,"sched");
     made.forEach(e=>persist(e.id));if(made.length)setTimeout(()=>toast(`Today's ${SCH_KIND[x.k][1].toLowerCase()} workout from your Schedule is ready`),300);return}
   const src=sourceDay(d);if(!src)return;
-  const list=copyFrom(src,d);markSeeded(d);list.forEach(e=>{e.fill="last";persist(e.id)});
+  const list=copyFrom(src,d);markSeeded(d);list.forEach(e=>{e.fill="last";persist(e.id)});if(list.length)setFill(d,"last");
   if(list.length)setTimeout(()=>toast(`Started with ${list.length} exercise${list.length===1?"":"s"} from ${longD(src)}`),300);
 }
 $("dayBox").addEventListener("click",ev=>{const b=ev.target.closest("[data-copy]");if(!b||!canEdit())return;
   const list=copyFrom(b.dataset.copy,st.day);markSeeded(st.day);renderAll();list.forEach(e=>persist(e.id));toast(`Added ${list.length} exercise${list.length===1?"":"s"} from ${longD(b.dataset.copy)}`)},true);
-$("autoRep").onchange=async()=>{if(!canEdit()){renderProfile();return}st.settings.autoRepeat=$("autoRep").checked;await guard(saveSettings,"autoStatus",$("autoRep").checked?"On":"Off");renderAll()};
+$("autoRep").onchange=async()=>{if(!canEdit()){renderProfile();return}st.settings.autoFill=$("autoRep").checked;await guard(saveSettings,"autoStatus",$("autoRep").checked?"On":"Off");renderAll()};
 /* ---------- DAILY ACTIVITY (whole-day watch data via Apple Health) ---------- */
 function parseDaily(t){t=String(t||"");if(!/steps\s*=|day\s*=\s*1/i.test(t))return null;
   const g=k=>{const m=t.match(new RegExp("(?:^|[;\\s])"+k+"\\s*=\\s*([0-9][0-9.,]*)","i"));return m?Number(m[1].replace(/,(?=\d{3}\b)/g,"").replace(",",".")):null};
@@ -2576,18 +2583,19 @@ $("lAdd").onclick=async()=>{const p=$("lPart").value,n=$("lName").value.trim();i
 $("lMine").addEventListener("click",async ev=>{const b=ev.target.closest("[data-rm]");if(!b)return;const p=b.dataset.rm,n=b.dataset.n;
   if(st.confirm!=="lib:"+p+n){st.confirm="lib:"+p+n;renderMine();return}st.confirm=null;if(!canEdit())return;
   st.settings.custom[p]=(st.settings.custom[p]||[]).filter(x=>x!==n);await guard(saveSettings,"lStatus","Removed");renderAll()});
-function fillOf(d){const e=st.log.find(x=>x.date===d&&x.fill);return e?e.fill:null}
-function unfill(d,k){const gone=st.log.filter(e=>e.date===d&&e.fill===k);st.log=st.log.filter(e=>!(e.date===d&&e.fill===k));gone.forEach(e=>{delete st.ui[e.id];persist(e.id)});return gone.length}
+function fillOf(d){const D=st.days[d];if(D&&"fill" in D)return D.fill||null;const e=st.log.find(x=>x.date===d&&x.fill);return e?e.fill:null}
+function setFill(d,k){st.days[d]=Object.assign({},st.days[d]||{},{fill:k||null,seeded:true});persistDay(d)}
+function unfill(d,k){if(!k)return 0;const tg=st.log.filter(e=>e.date===d&&e.fill===k);const keep=tg.filter(e=>hasWork(e)),gone=tg.filter(e=>!hasWork(e));
+  keep.forEach(e=>{delete e.fill;persist(e.id)});const ids=new Set(gone.map(e=>e.id));st.log=st.log.filter(e=>!ids.has(e.id));gone.forEach(e=>{delete st.ui[e.id];persist(e.id)});return gone.length}
 async function addFill(d,k){let n=0;
   if(k==="sched"){const x=schDay(d);if(!x||x.k==="R")return 0;for(const i of schList(x)){if(st.log.some(e=>e.date===d&&e.exercise===i.name))continue;const e=await addExercise(i.part,i.name,i.cardio||undefined);e.fill="sched";persist(e.id);n++}}
   else{const src=sourceDay(d);if(!src)return 0;const list=copyFrom(src,d);list.forEach(e=>{e.fill="last";persist(e.id)});n=list.length}
   return n}
-$("fillBar").addEventListener("click",async ev=>{const b=ev.target.closest("[data-fill]");if(!b||b.disabled||!canEdit())return;const d=st.day;const k=b.dataset.fill;const act=fillOf(d);
-  if(act){if(st.confirm!=="fill:"+k){st.confirm="fill:"+k;renderDay();return}st.confirm=null;const r=unfill(d,act);
-    if(act===k){markSeeded(d);renderAll();toast(`Removed ${r} exercise${r===1?"":"s"} · nothing selected`);return}
-    const n=await addFill(d,k);markSeeded(d);renderAll();toast(`Swapped: removed ${r}, added ${n} from ${k==="sched"?"your Schedule":"last week"}`);return}
-  st.confirm=null;const n=await addFill(d,k);markSeeded(d);renderAll();
-  toast(n?`Added ${n} exercise${n>1?"s":""} from ${k==="sched"?"your Schedule":"last week"} · tap again to undo`:"Already added")});
+$("fillBar").addEventListener("click",async ev=>{const b=ev.target.closest("[data-fill]");if(!b||b.disabled||!canEdit())return;const d=st.day;const k=b.dataset.fill;const act=fillOf(d);const nm=k==="sched"?"your Schedule":"last week";
+  const r=unfill(d,act);
+  if(act===k){setFill(d,null);renderAll();toast(r?`Nothing selected · removed ${r} planned exercise${r===1?"":"s"}`:"Nothing selected");return}
+  const n=await addFill(d,k);setFill(d,k);renderAll();
+  toast(act?`Switched to ${nm}: removed ${r}, added ${n}`:n?`Added ${n} exercise${n>1?"s":""} from ${nm}`:`Selected ${nm} · those exercises are already on today`)});
 /* ---------- FOOD PHOTOS ---------- */
 const FOODIMG={"l-pc-instant-oatmeal-plain":2,"l-pc-cinnamon-raisin-bread":2,"l-chicken-broccoli-teriyaki":1,"l-vh-teriyaki-sauce":2,"l-gv-chicken-burger":2,"r-chicken-burger-lentil-skillet":1,"l-kraft-ranchers-choice":2,"l-noname-nacho-tortilla-chips":2,"l-noname-flaked-tuna":1,"l-pc-chipotle-mayo":2,"r-broccoli-chicken-soup":1,"l-walmart-bbq-rotisserie-chicken":2,"l-no-name-breaded-chicken-burgers":2,"r-sausage-potatoes-pan":1,"l-skinnygirl-chipotle-ranch":2,"r-creamy-chicken-mushroom":1,"l-dempsters-protein-bagel":1,"l-marble-cheese":1,"l-pillers-black-forest-ham":1,"l-pc-hummus":1,"l-pork-snack-stick":2,"l-cottage-cheese-1":1,"l-oikos-greek-0":1,"l-uf-protein-milk":1,"l-basse-trail-mix":2,"l-basse-pumpkin-seeds":1,"l-kraft-peanut-butter":1,"l-ace-sourdough":1,"l-fibre-cereal":1,"l-quaker-granola":1,"l-knorr-sidekicks":1,"l-giuseppe-pizza":1,"l-walmart-beef-burger":1,"l-el-monterey-taquitos":1,"l-erie-breaded-chicken":1,"l-erie-chicken-fries":1,"l-pizza-snacks":1,"l-pc-bm-chicken-breast":1,"l-walmart-dinner-buns":1,"l-nbp-isowhey":1,"l-casa-mendosa-tortilla":1,"l-chipotle-sauce":1,"l-breakfast-egg-wrap":1,"l-pc-tomato-sauce":1,"l-sealtest-skim-milk":1,"l-neilson-choc-milk":1,"l-pc-flour-tortilla":1,"l-greek-pork-strips":2,"l-uf-protein-milk-0":1,"l-yfm-spring-mix":1,"l-unico-lentils":1,"l-greek-dressing-feta":1,"l-noname-flaked-tuna":1,"l-sweet-relish":1,"l-metamucil-orange":1,"l-sparkling-protein-water":1,"l-pc-bm-buffalo-cottage-dip":2,"l-pc-roasted-red-pepper-dip":2,"l-revolution-high-whey":2,"l-pc-protein-tortilla":2,"l-lindt-lindor-assorted":2,"l-orville-buttery-popcorn":2,"l-el-monterey-sw-chicken-taquitos":2,"l-lays-scalloped-potatoes":2,"l-christie-crispers-all-dressed":2,"l-pc-tzatziki":2,"l-hard-boiled-egg":1,"l-shredded-chicken":1,"l-fv-ube-pandesal":1,"r-chicken-casserole":1,"r-chicken-burger-patties":1,"r-pita-pizza-ham":1,"r-chicken-peas-lentils":1};
 function fpKey(id){const k=String(id||"").replace(/^[lr]:/,"");return FOODIMG[k]?k:null}
@@ -3360,7 +3368,7 @@ $("xRestore").onclick=async()=>{
   for(const e of d.log){const c=JSON.parse(JSON.stringify(e));const i=st.log.findIndex(x=>x.id===c.id);if(i>=0)st.log[i]=c;else st.log.push(c);persist(c.id)}
   for(const[k,v] of Object.entries(d.days||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==="object"){st.days[k]=JSON.parse(JSON.stringify(v));persistDay(k)}
   if(d.settings&&typeof d.settings==="object"){const c=st.settings.custom||(st.settings.custom={});for(const[p,l] of Object.entries(d.settings.custom||{}))if(Array.isArray(l))c[p]=[...new Set([...(c[p]||[]),...l.filter(x=>typeof x==="string")])];
-    if(d.settings.unit==="kg"||d.settings.unit==="lb")st.settings.unit=d.settings.unit;if(typeof d.settings.autoRepeat==="boolean")st.settings.autoRepeat=d.settings.autoRepeat;if(GOALS.some(g=>g[0]===d.settings.foodGoal)||d.settings.foodGoal==="custom")st.settings.foodGoal=d.settings.foodGoal;if(Number(d.settings.customKcal)>0)st.settings.customKcal=Number(d.settings.customKcal);
+    if(d.settings.unit==="kg"||d.settings.unit==="lb")st.settings.unit=d.settings.unit;if(typeof d.settings.autoRepeat==="boolean")st.settings.autoRepeat=d.settings.autoRepeat;if(typeof d.settings.autoFill==="boolean")st.settings.autoFill=d.settings.autoFill;if(GOALS.some(g=>g[0]===d.settings.foodGoal)||d.settings.foodGoal==="custom")st.settings.foodGoal=d.settings.foodGoal;if(Number(d.settings.customKcal)>0)st.settings.customKcal=Number(d.settings.customKcal);
     if(d.settings.pushups&&typeof d.settings.pushups==="object"&&Array.isArray(d.settings.pushups.log)){const cur=st.settings.pushups;if(!cur||!Array.isArray(cur.log)||!cur.log.length)st.settings.pushups=JSON.parse(JSON.stringify(d.settings.pushups));else{const ids=new Set(cur.log.map(e=>e.id));for(const e of d.settings.pushups.log)if(e&&!ids.has(e.id))cur.log.push(JSON.parse(JSON.stringify(e)))}}
     guard(saveSettings,null)}
   if(d.profile&&typeof d.profile==="object"&&d.profile.wKg){st.profile=JSON.parse(JSON.stringify(d.profile));try{if(st.db&&st.uid)await st.db.doc("data/users/"+st.uid+"/profile").set(st.profile)}catch(err){handleErr(err)}}
@@ -3372,7 +3380,7 @@ $("xRestore").onclick=async()=>{
 $("xBackup").onclick=async()=>{$("xBackup").disabled=true;try{await makeBackup()}finally{$("xBackup").disabled=false}};
 /* ---------- PROFILE ---------- */
 function renderProfile(){try{renderRhPanel()}catch(err){console.error(err)}if(typeof renderGoals==="function")setTimeout(renderGoals,0);setTimeout(renderPlan,0);
-  const p=st.profile||{};const u=unit();$("autoRep").checked=st.settings.autoRepeat!==false;
+  const p=st.profile||{};const u=unit();$("autoRep").checked=st.settings.autoFill===true;
   if(!$("pfAct").options.length)$("pfAct").innerHTML=`<option value="">Choose…</option>`+ACTS.map(a=>`<option value="${a[0]}">${esc(a[1])}</option>`).join("");
   const a=document.activeElement;const editing=a&&a.closest&&a.closest("#pfForm");
   $("pfHImp").hidden=u==="kg";$("pfHMet").hidden=u!=="kg";$("pfHL").textContent=u==="kg"?"Height (cm)":"Height (feet and inches)";
@@ -4652,7 +4660,7 @@ async function connect(){
   db.collection("days").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.days))if(pendD[k]>0)m[k]=st.days[k];st.days=m;ready.days=true;scheduleRender()},()=>{});
   db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender()},()=>{});
   db.collection("foods").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.foods))if(pendFd[k]>0)m[k]=st.foods[k];for(const k of Object.keys(pendFd))if(pendFd[k]>0&&!st.foods[k])delete m[k];st.foods=m;scheduleRender()},()=>{});
-  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,waistUnit:d.waistUnit==="cm"?"cm":"in",lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[],pushups:(d.pushups&&typeof d.pushups==="object")?JSON.parse(JSON.stringify(d.pushups)):null,plan:(d.plan&&typeof d.plan==="object")?JSON.parse(JSON.stringify(d.plan)):null,sched:(d.sched&&typeof d.sched==="object")?{mode:["combo","bp5","bp6","ul4","ul3"].includes(d.sched.mode)?d.sched.mode:"split",custom:(d.sched.custom&&typeof d.sched.custom==="object")?JSON.parse(JSON.stringify(d.sched.custom)):{}}:null}}ready.settings=true;lgSeed();lgSeed2();rhSeed();scheduleRender()},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,autoFill:d.autoFill===true,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,waistUnit:d.waistUnit==="cm"?"cm":"in",lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[],pushups:(d.pushups&&typeof d.pushups==="object")?JSON.parse(JSON.stringify(d.pushups)):null,plan:(d.plan&&typeof d.plan==="object")?JSON.parse(JSON.stringify(d.plan)):null,sched:(d.sched&&typeof d.sched==="object")?{mode:["combo","bp5","bp6","ul4","ul3"].includes(d.sched.mode)?d.sched.mode:"split",custom:(d.sched.custom&&typeof d.sched.custom==="object")?JSON.parse(JSON.stringify(d.sched.custom)):{}}:null}}ready.settings=true;lgSeed();lgSeed2();rhSeed();scheduleRender()},()=>{});
 }
 init();connect();loadEx();
 })();
