@@ -4442,10 +4442,12 @@ document.addEventListener("click",ev=>{const h=ev.target.closest(".coachfold .ch
   else st.coachOpen.delete(key)});
 function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];const add=(lvl,title,body)=>C.push({lvl,title,body});
   const p=st.profile||{};const t=today();const u=unit();
+  /* biceps tendon plan: no general "train biceps more" advice until the plan allows it; notes follow the plan's stage instead */
+  const rhk=rhPlan()?rhStage():0;const bHold=pt=>rhk>0&&rhk<3&&pt==="Biceps";
   // 1) pain notes
   const pn=painNotes(21);const seen=new Set();
   for(const n of pn){const key=(n.area||n.ex||"general");if(seen.has(key))continue;seen.add(key);
-    let tip="";if(n.area==="biceps / elbow")tip="Biceps tendon pain is usually aggravated by curls, underhand (chin-up) grips and heavy rows. For the next 1–2 weeks, try hammer or neutral grips, cut curl and row weight by 20–30%, slow the lowering phase, and stop sets 2–3 reps short of failure. ";
+    let tip="";if(n.area==="biceps / elbow"&&rhk)tip=`You're on the biceps tendon plan (stage ${rhk}, ${RH_STAGES[rhk].name}), so follow its exercises and weights rather than general curl advice. If pain is above 3/10 or not settling by the next morning, ease off for a few days and check in with a physiotherapist. `;else if(n.area==="biceps / elbow")tip="Biceps tendon pain is usually aggravated by curls, underhand (chin-up) grips and heavy rows. For the next 1–2 weeks, try hammer or neutral grips, cut curl and row weight by 20–30%, slow the lowering phase, and stop sets 2–3 reps short of failure. ";
     else if(n.area==="shoulder")tip="Shoulder pain is often aggravated by deep bench presses, dips and overhead pressing. Try a slightly narrower grip, a shorter range (e.g. floor or board press), and dumbbells over a barbell. ";
     else if(n.area==="knee")tip="For knee pain, reduce depth or load on squats and lunges, and use slower, controlled reps; leg press with a shorter range is often tolerated better. ";
     else if(n.area==="lower back")tip="For lower back pain, reduce load on deadlifts, rows and squats, keep a braced neutral spine, and favour supported movements (chest-supported row, leg press). ";
@@ -4460,13 +4462,19 @@ function renderCoachPanel(){const box=$("coachList");if(!box)return;const C=[];c
   else add("tip","Track your weight",`Add a weigh-in on the Profile tab once or twice a week (same time, first thing in the morning) so the coach can check your rate of loss.`);
   // 4) weekly sets per muscle + frequency
   const wk0=addDays(t,-6);const recent=st.log.filter(e=>e.date>=wk0&&e.date<=t&&e.type!=="Cardio"&&hasWork(e));
-  if(recent.length){const sets={},days={};for(const e of recent){const pt=e.part||partOf(e.exercise);if(["Cardio","Full body"].includes(pt))continue;sets[pt]=(sets[pt]||0)+mainSets(e).length;(days[pt]=days[pt]||new Set()).add(e.date)}
-    const low=Object.entries(sets).filter(([,v])=>v<10).map(([k,v])=>`${k} (${v})`);const once=Object.keys(days).filter(k=>days[k].size<2&&sets[k]>=4);
+  if(recent.length){const sets={},days={};for(const e of recent){const pt=e.part||partOf(e.exercise);if(["Cardio","Full body"].includes(pt))continue;if(bHold(pt))continue;sets[pt]=(sets[pt]||0)+mainSets(e).length;(days[pt]=days[pt]||new Set()).add(e.date)}
+    const low=Object.entries(sets).filter(([k,v])=>v<(rhk&&k==="Biceps"?wkGoal(k):10)).map(([k,v])=>`${k} (${v}${rhk&&k==="Biceps"?` of ${wkGoal(k)} in the tendon plan`:""})`);const once=Object.keys(days).filter(k=>days[k].size<2&&sets[k]>=4);
     if(low.length)add("tip","Add a few sets",`In the last 7 days these muscles got fewer than 10 hard sets: ${low.join(", ")}. About 10 or more sets per muscle a week is a common minimum for muscle growth; add 2–4 sets where you can${pn.length?", except where you've noted pain":""}.`);
     else add("good","Training volume is solid","Every muscle you trained this week got 10 or more hard sets.");
     if(once.length)add("tip","Train each muscle twice a week",`${once.join(", ")} ${once.length===1?"was":"were"} only trained once in the last 7 days. Research suggests hitting each muscle at least twice a week for better growth; split the same sets over two days.`)}
+  if(rhk){const A=rhAdvice();const W=wkCount("Biceps",t);const G=wkGoal("Biceps");const ps=rhPains();const lp=ps.length?ps[ps.length-1]:null;
+    const pain=lp?` Latest morning pain: ${lp.v}/10 (${short(lp.d)}).`:" Rate your elbow pain on the Log page each morning so the plan can adjust.";
+    const nxt=A&&A.t?" "+A.t:"";
+    if(rhk===1)add("tip","Biceps: recovery first (stage 1, Settle)",`Direct biceps training is on hold while the tendon settles. The daily isometric holds in the blue tendon section are your biceps work for now, and curls and chin-ups are swapped out.${pain}${nxt} Stage 2 brings back slow hammer curls.`);
+    else if(rhk===2)add(W.n>=G?"good":"tip","Biceps: rebuilding (stage 2, Build)",`Biceps work this stage is slow hammer curls (3 s up, 3 s down), up to ${G} hard sets a week. ${W.n} done this week${W.n>=G?", so that's the limit for now":""}. Regular curls and chin-ups stay paused.${pain}${nxt} Stage 3 brings back barbell curls and a target of ${wkGoal("Biceps")===4?8:G} sets a week.`);
+    else add(W.n>=G?"good":"tip","Biceps: strengthening (stage 3, Strengthen)",`Regular curls and chin-ups are back. Aim for ${G} hard biceps sets a week (${W.n} done so far) and build toward the usual 10 as pain allows. Keep the slow lowering on curls.${pain}${nxt}`)}
   // 5) stalled lifts
-  const stalled=[];const by={};for(const e of st.log)if(e.type!=="Cardio"&&!isTimed(e)&&hasWork(e))(by[e.exercise]=by[e.exercise]||[]).push(e);
+  const stalled=[];const by={};for(const e of st.log)if(e.type!=="Cardio"&&!isTimed(e)&&hasWork(e)&&!bHold(e.part||partOf(e.exercise))&&!(rhk&&(e.rh||RH_NAMES.has(e.exercise))))(by[e.exercise]=by[e.exercise]||[]).push(e);
   for(const[name,arr] of Object.entries(by)){arr.sort((a,b)=>a.date.localeCompare(b.date));if(arr.length<4)continue;const l4=arr.slice(-4);if(l4[0].date<addDays(t,-42))continue;
     const best=e=>Math.max(...(e.setList||[]).map(s=>conv(s.w,e.unit)*(1+s.r/30)));if(best(l4[3])<=best(l4[0])*1.005)stalled.push(name)}
   if(stalled.length)add("tip","Some lifts have stalled",`No progress over your last 4 sessions on: ${stalled.slice(0,4).join(", ")}. Try a deload (about 10% lighter for a week), then build back up; or swap to a similar exercise for 4–6 weeks. ${losing?"Some stalling is normal while eating below maintenance.":"Check you're eating enough and sleeping 7+ hours."}`);
