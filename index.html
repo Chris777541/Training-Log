@@ -735,6 +735,7 @@ nav.tabs a[data-v="schedule"]{color:#C2189B}nav.tabs a[data-v="schedule"][aria-c
 .fbbtn b{font-size:1rem}.fbbtn small{font-size:.76rem;opacity:.92;line-height:1.3}
 .fbbtn.sch{background:linear-gradient(120deg,#FF2BD6,#7B2FF7 55%,#00C2CB)}.fbbtn.wk{background:linear-gradient(120deg,#2B5BFF,#7B2FF7)}
 .fbbtn[disabled]{opacity:.45;cursor:default;box-shadow:none}
+.pvsum{border:1px solid color-mix(in srgb,#7B2FF7 30%,transparent);border-radius:14px;padding:10px 14px;margin:8px 0}.pvsum ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px;font-size:.88rem}
 .fbbtn:not(.on){background:var(--bg)!important;color:var(--fg);box-shadow:none;border:2px solid #7B2FF7;padding:8px 10px}.fbbtn.wk:not(.on){border-color:#2B5BFF}.fbbtn:not(.on) small{opacity:.8}
 .fbstate{grid-column:1/-1;font-size:.82rem;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#64748B 12%,transparent);color:var(--muted)}.fbstate.on{background:color-mix(in srgb,#FFD23F 22%,transparent);color:inherit}
 .fbbtn.on{outline:3px solid #FFD23F;outline-offset:2px;box-shadow:0 0 0 6px color-mix(in srgb,#FFD23F 30%,transparent),0 8px 20px rgba(60,0,80,.25)}
@@ -1147,9 +1148,9 @@ header.top .brand .b2:not(.b3)::after{content:" "}
     </div>
     <div class="panel">
       <div><div class="eyebrow">Save a copy</div><h2>Download your log</h2></div>
-      <p class="muted" style="margin:0;font-size:.85rem">The PDF opens with a colourful dashboard of charts (volume, muscles, calories, weight, strength, calendar, steps and macros), then a summary of each workout and every set. The spreadsheet has one row per set and opens in Excel, Numbers or Google Sheets.</p>
-      <label>Period<select id="xRange"><option value="week">This week</option><option value="4w" selected>Last 4 weeks</option><option value="12w">Last 12 weeks</option><option value="all">All time</option></select></label>
-      <div class="row"><button id="xPrev">Preview</button><button class="primary" id="xPdf">Download PDF</button><button id="xCsv">Download spreadsheet (.csv)</button></div>
+      <p class="muted" style="margin:0;font-size:.85rem">The PDF is a full report you can hand out at a meeting: a cover, a one-page summary, then your profile and goals, training charts for every muscle, tendon rehab, the road to 100 push-ups, body measurements, nutrition, daily activity and notes, and every set you logged. Tap Preview to see all the charts first. The spreadsheet has one row per set and opens in Excel, Numbers or Google Sheets.</p>
+      <label>Period<select id="xRange"><option value="week">This week</option><option value="4w">Last 4 weeks</option><option value="12w">Last 12 weeks</option><option value="all" selected>All time</option></select></label>
+      <div class="row"><button id="xPrev">Preview</button><button class="primary" id="xPdf">Download PDF report</button><button id="xCsv">Download spreadsheet (.csv)</button></div>
       <div class="backup"><div><b>Backup</b><span class="muted">Everything in one file: workouts, food, profile and your own exercises. Your log lives only on this phone, so back up now and then and keep the file in iCloud Drive or Files.</span></div>
         <div class="row"><button id="xBackup">Back up everything</button><label class="filebtn">Restore from backup<input type="file" id="xFile" accept=".json,application/json"></label><button class="primary" id="xRestore" hidden>Restore now</button></div></div>
       <div class="status" id="xStatus"></div>
@@ -3116,7 +3117,7 @@ document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("sheet").hidde
 /* ---------- EXPORT: PDF and spreadsheet ---------- */
 function loadScript(src){return new Promise((res,rej)=>{const ex=document.querySelector(`script[src="${src}"]`);if(ex&&ex.dataset.ok)return res();const s=ex||document.createElement("script");s.src=src;s.onload=()=>{s.dataset.ok="1";res()};s.onerror=()=>rej(new Error("load"));if(!ex)document.head.appendChild(s)})}
 function exportRange(){const v=$("xRange").value;const t=today();
-  const start=v==="week"?weekStart(t):v==="4w"?addDays(t,-27):v==="12w"?addDays(t,-83):"0000-00-00";
+  const start=v==="week"?weekStart(t):v==="4w"?addDays(t,-27):v==="12w"?addDays(t,-83):rpEarliest();
   const items=st.log.filter(e=>e.date>=start&&e.date<=t&&hasWork(e)).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));
   return{start:start==="0000-00-00"?(items[0]?items[0].date:t):start,end:t,items,label:$("xRange").selectedOptions[0].textContent}}
 const pdfTxt=s=>String(s??"").replace(/↓/g,"drop ").replace(/≈/g,"~").replace(/[▲▼↳]/g,"").replace(/[^\x20-\x7E -ÿ–—]/g,"");
@@ -3270,64 +3271,244 @@ function pvTable(head,rows,foot,numCols){
 }
 function renderPreview(R){
   R=R||exportRange();let body;
-  if(!R.items.length)body=`<div class="empty">No finished exercises in this period yet, so the files would be empty.</div>`;
-  else if(st.pvTab==="charts"){const cs=reportCharts(R),ms=reportMuscleCharts(R);const np=2+Math.ceil(ms.length/4);body=`<p class="muted pvnote">PDF pages 1–${np}: your dashboard${ms.length?`, then ${ms.length} chart${ms.length===1?"":"s"} for each muscle and cardio activity`:""}. The tables follow on the next pages.</p><div class="rcgrid">${cs.map((c,i)=>`<img class="rcimg${i===0?" rckpi":""}" alt="" src="${c.toDataURL("image/png")}">`).join("")}</div>${ms.length?`<h3 class="mch" style="margin-top:14px">Each muscle and cardio activity</h3><div class="rcgrid">${ms.map(c=>`<img class="rcimg" alt="" src="${c.toDataURL("image/png")}">`).join("")}</div>`:""}`}
+  if(!rpHasAny(R))body=`<div class="empty">Nothing logged in this period yet, so the report would be empty.</div>`;
+  else if(st.pvTab==="charts"){const G=rpChartGroups(R);const S=rpSummary(R);
+    body=`<p class="muted pvnote">Your PDF report: a cover, a summary page, then 8 sections (profile and goals, training, tendon rehab, push-ups, body, nutrition, daily activity and notes, and the complete workout log). Every chart below is in it.</p>
+    <div class="pvsum"><b>Highlights</b><ul>${S.hi.map(h=>`<li>${esc(h)}</li>`).join("")}</ul></div>`+
+    G.map(g=>{const c=g.c.filter(Boolean);return c.length?`<h3 class="mch" style="margin-top:14px">${esc(g.t)}</h3><div class="rcgrid">${c.map(cv=>`<img class="rcimg" alt="${esc(g.t)} chart" src="${cv.toDataURL("image/png")}">`).join("")}</div>`:""}).join("")}
+  else if(st.pvTab==="profile"){const fx=rows=>rows.map(r=>[r[0],String(r[1]).replace(/\n/g," · ")]);
+    body=`<p class="muted pvnote">Section 1 of the PDF.</p>`+pvTable(["Profile",""],fx(rpProfileRows()),null,[])+pvTable(["Goals",""],fx(rpGoalRows()),null,[])+pvTable(["This week","Session","Exercises"],rpSchedRows(),null,[])}
   else if(st.pvTab==="csv"){const out=csvRows(R);body=`<p class="muted pvnote">One row per set: ${out.length-1} rows. This is what opens in Excel, Numbers or Google Sheets.</p>`+pvTable(out[0],out.slice(1),null,[4,5,6,7,8])}
-  else{const P=pdfData(R);body=st.pvTab==="summary"?`<p class="muted pvnote">PDF page 1: one row per workout day, with totals.</p>`+pvTable(P.sumHead,P.dayRows,P.sumFoot,[1,2,3,4,5,6])
-    :`<p class="muted pvnote">PDF page 2 onward: every exercise, with warm-ups, working sets and drop sets.</p>`+pvTable(P.detHead,P.rows,null,[6,7])}
+  else{const P=pdfData(R);body=!R.items.length?`<div class="empty">No workouts in this period.</div>`:st.pvTab==="summary"?`<p class="muted pvnote">Section 8 of the PDF: one row per workout day, with totals.</p>`+pvTable(P.sumHead,P.dayRows,P.sumFoot,[1,2,3,4,5,6])
+    :`<p class="muted pvnote">Section 8 of the PDF: every exercise, with warm-ups, working sets and drop sets.</p>`+pvTable(P.detHead,P.rows,null,[6,7])}
   const tab=(k,l)=>`<button class="chip" data-pv="${k}" aria-pressed="${st.pvTab===k}">${l}</button>`;
-  $("shBody").innerHTML=`<div class="seg pvtabs" role="group" aria-label="Which file">${tab("charts","PDF: charts")}${tab("summary","PDF: summary")}${tab("details","PDF: details")}${tab("csv","Spreadsheet (.csv)")}</div>${body}
-    <div class="shact pvact"><button class="primary" data-pvdl="pdf">Download PDF</button><button data-pvdl="csv">Download spreadsheet</button></div>`;
+  $("shBody").innerHTML=`<div class="seg pvtabs" role="group" aria-label="What to preview">${tab("charts","Report charts")}${tab("profile","Profile & goals")}${tab("summary","Workout days")}${tab("details","Every set")}${tab("csv","Spreadsheet (.csv)")}</div>${body}
+    <div class="shact pvact"><button class="primary" data-pvdl="pdf">Download PDF report</button><button data-pvdl="csv">Download spreadsheet</button></div>`;
 }
 $("shBody").addEventListener("click",async ev=>{
   const t=ev.target.closest("[data-pv]");if(t){st.pvTab=t.dataset.pv;renderPreview();return}
   const d=ev.target.closest("[data-pvdl]");if(d){closeDetail();if(d.dataset.pvdl==="pdf")$("xPdf").click();else $("xCsv").click()}
 });
+/* ---------- FULL REPORT: a meeting-ready PDF of everything logged in the app ---------- */
+const RP={ink:[22,10,38],plum:[38,12,82],purple:[91,33,182],mag:[219,39,119],gold:[250,204,21],cyan:[8,145,178],lav:[246,243,255],line:[226,220,250],mute:[104,96,124],white:[255,255,255]};
+const rpY=d=>longD(d)+", "+parse(d).getFullYear();
+const rpIn=R=>d=>d>=R.start&&d<=R.end;
+const rpLab=d=>{const x=parse(d);return (x.getMonth()+1)+"/"+x.getDate()};
+const rpTimed=e=>isTimed(e)||ISO_HOLD(e.exercise)||/hold|isometric|wall sit/i.test(e.exercise||"");
+const rpCap=s=>s?String(s).charAt(0).toUpperCase()+String(s).slice(1):"";
+function rpSets(e){return (e.setList||[]).map(s=>(s.drop?"drop ":"")+(rpTimed(e)?(Number(s.w)?wTxt(s.w,e)+" x ":"")+(Number(s.r)||0)+" s":wTxt(s.w,e)+" x "+(Number(s.r)||0))).join(", ")}
+function rpRh(R){const f=rpIn(R);const seen=new Set();return (st.rh||[]).concat(st.log.filter(e=>RH_NAMES.has(e.exercise)))
+  .filter(e=>{if(seen.has(e.id))return false;seen.add(e.id);return f(e.date)&&hasWork(e)}).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0))}
+function rpPain(R){const f=rpIn(R);const P=(((st.settings||{}).plan||{}).rehab||{}).pain||{};return Object.keys(P).filter(f).sort().map(d=>({d,v:Number(P[d])})).filter(x=>!isNaN(x.v))}
+function rpPu(R){const f=rpIn(R);const P=pu();return{P,log:P.log.filter(e=>f(e.date)).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0)),notes:(P.notes||[]).filter(x=>f(x.date))}}
+function rpFoodDays(R){const f=rpIn(R);return Object.keys(st.food||{}).filter(d=>f(d)&&fdItems(d).length).sort()}
+function rpEarliest(){const c=[];for(const e of st.log)if(hasWork(e))c.push(e.date);for(const e of (st.rh||[]))if(hasWork(e))c.push(e.date);
+  for(const d of Object.keys(st.food||{}))if(fdItems(d).length)c.push(d);for(const d of Object.keys(st.body||{}))c.push(d);
+  for(const[d,D] of Object.entries(st.days||{}))if(D&&(D.daily||D.note||D.closed))c.push(d);const P=(st.settings||{}).pushups;if(P&&Array.isArray(P.log))for(const e of P.log)c.push(e.date);
+  const pn=(((st.settings||{}).plan||{}).rehab||{}).pain||{};c.push(...Object.keys(pn));return c.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0]||today()}
+function rpHasAny(R){return R.items.length||rpRh(R).length||rpFoodDays(R).length||rpPu(R).log.length||rpPain(R).length||Object.keys(st.body||{}).some(rpIn(R))}
+
+/* profile and goals, as label / value rows */
+function rpProfileRows(){const p=st.profile||{};const u=unit();const b=bmr(p);const act=ACTS.find(x=>x[0]===p.act);
+  const h=p.hCm?(u==="kg"?Math.round(p.hCm)+" cm":(()=>{const ti=p.hCm/2.54;let ft=Math.floor(ti/12),inch=Math.round(ti-ft*12);if(inch>=12){ft++;inch=0}return `${ft} ft ${inch} in`})()):"Not set";
+  const W=bodyPts("wKg"),Wa=bodyPts("waistCm");const wa=Wa.length?Wa[Wa.length-1]:null;
+  return[["Age",p.age?p.age+" years":"Not set"],["Sex",p.sex?rpCap(p.sex):"Not set"],["Height",h],
+    ["Body weight",p.wKg?`${Math.round(conv(p.wKg,"kg")*10)/10} ${u}${W.length?` (weigh-in ${rpY(W[W.length-1][0])})`:""}`:"Not set"],
+    ["Waist",wa?`${waistU()==="cm"?Math.round(wa[1]*10)/10:Math.round(wa[1]/2.54*10)/10} ${waistU()} (${rpY(wa[0])})`:"Not measured yet"],
+    ["Activity level",act?act[1]:"Not set"],["Calories a day at rest",b?Math.round(b).toLocaleString():"Needs age, sex and weight"],["Calories a day with activity",b&&act?Math.round(b*act[2]).toLocaleString():"—"]]}
+function rpGoalRows(){const u=unit();const P=plan();const SP=(st.settings&&st.settings.plan)||null;const out=[];
+  const gN=(PLAN_GOALS.find(x=>x[0]===P.goal)||PLAN_GOALS[0])[1],eN=(EXP.find(x=>x[0]===P.exp)||EXP[0])[1];
+  out.push(["Training for",gN+(SP&&(SP.savedAt||SP.goal)?"":" (default, not saved yet)")],["Lifting experience",eN]);
+  out.push(["Muscle goal",P.gainKg>0?`Add ${Math.round(conv(P.gainKg,"kg")*10)/10} ${u} over ${P.months} month${P.months===1?"":"s"}${P.start?` (from ${rpY(P.start)})`:""}`:"No muscle target set"]);
+  const LS=liftStats();const lg=liftGoals();
+  out.push(["Lift goals",lg.length?lg.map(L=>{const s=LS.find(x=>x.name===L.name);return `${L.name}: ${Math.round(conv(Number(L.target),L.unit||"lb"))} ${u} by ${rpY(L.by)}${s&&s.e1?` (best estimate now ${Math.round(s.e1)} ${u})`:""}`}).join("\n"):"None set"]);
+  const T=fdTarget();out.push(["Nutrition goal",T?`${T.goal[1]}: about ${T.kcal.toLocaleString()} calories a day, ${T.pLo}–${T.pHi} g protein`:"Needs age, sex, weight and activity on the Profile page"]);
+  {const Q=pu();let pr="";try{const J=puProject();pr=J.done?" · goal reached":J.date?` · on track for about ${rpY(J.date)}`:""}catch(_){}
+   out.push(["Push-up goal",`${Q.goal} in one set · best now ${Q.max} (started at ${Q.max0} on ${rpY(Q.start)})${pr}`])}
+  {const r=rhPlan();if(r){const k=rhStage();let rec="";try{const X=rhRecovery();rec=X?` · expected full recovery about ${rpY(X.date)}`:""}catch(_){}
+     const ps=rpPain({start:"0000-00-00",end:today()});out.push(["Tendon repair plan",`Biceps tendon, stage ${k} of 3 (${RH_STAGES[k].name}) · started ${r.start?rpY(r.start):"—"}${ps.length?` · latest pain ${ps[ps.length-1].v}/10`:""}${rec}`])}
+   else out.push(["Tendon repair plan","Not active"])}
+  {const m=schCfg().mode;const lbl={combo:"3 days a week",split:"4 days a week",bp5:"5 days a week",bp6:"6 days a week",ul4:"Upper/lower, 4 days a week",ul3:"Upper/lower, 3 days a week"}[m]||m;out.push(["Weekly schedule",lbl])}
+  return out}
+function rpSchedRows(){const W=schWeek(monOf(today()));const DN=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  return W.map((x,i)=>{const nm=x.k==="R"?"Rest":x.k==="C"?"Cardio":(SCH_KIND[x.k]?SCH_KIND[x.k][1]:x.k);let L=[];try{L=schList(x).map(i=>i.name)}catch(_){}return[DN[i]+" "+rpLab(x.date),nm,L.join(", ")||"—"]})}
+
+/* headline numbers and plain-language highlights */
+function rpSummary(R){const u=unit();const f=rpIn(R);const dates=[...new Set(R.items.map(e=>e.date))];
+  let kc=0,mins=0;for(const d of new Set(R.items.map(e=>e.date).concat(rpRh(R).map(e=>e.date)))){const D=st.days[d];const c=dayCalc(d,D&&D.closed?D.minutes:null);if(c.kcal)kc+=c.kcal;mins+=c.minutes||0}
+  const sets=R.items.reduce((a,e)=>a+mainSets(e).length,0),tv=R.items.reduce((a,e)=>a+vol(e),0);
+  const W=bodyPts("wKg").filter(p=>f(p[0]));const wc=v=>Math.round(conv(v,"kg")*10)/10;const wChg=W.length>1?Math.round((wc(W[W.length-1][1])-wc(W[0][1]))*10)/10:null;
+  const fd=rpFoodDays(R).filter(fdCounts);const avgK=fd.length?Math.round(fd.reduce((a,d)=>a+fdTot(d).kcal,0)/fd.length):null;const avgP=fd.length?Math.round(fd.reduce((a,d)=>a+fdTot(d).p,0)/fd.length):null;
+  const rh=rpRh(R);const ps=rpPain(R);const PU=rpPu(R);
+  const kpis=[{v:String(dates.length),l:"Workouts",s:`${R.items.length} exercises`,c:[67,56,202]},{v:nfmt(tv),l:`Volume (${u})`,s:"weight x reps",c:[190,24,93]},
+    {v:String(sets),l:"Working sets",s:dates.length?`${Math.round(sets/dates.length)} per workout`:"—",c:[194,65,12]},{v:nfmt(kc),l:"Calories burned",s:`${mins.toLocaleString()} min of training`,c:[4,120,87]},
+    {v:wChg==null?"—":(wChg>0?"+":"")+wChg.toFixed(1),l:`Weight (${u})`,s:wChg==null?"needs 2 weigh-ins":"change this period",c:[161,98,7]},
+    {v:String(new Set(rh.map(e=>e.date)).size),l:"Tendon days",s:ps.length?`pain ${ps[0].v} to ${ps[ps.length-1].v} /10`:"no pain check-ins",c:[3,105,161]},
+    {v:String(PU.P.max),l:"Push-up max",s:`goal ${PU.P.goal} · ${PU.log.length} sessions`,c:[134,25,143]},{v:avgK==null?"—":avgK.toLocaleString(),l:"Calories eaten",s:avgK==null?"no food logged":`daily average, ${fd.length} days`,c:[15,118,110]}];
+  const hi=[];
+  if(dates.length)hi.push(`${dates.length} workout${dates.length===1?"":"s"} logged between ${rpY(R.start)} and ${rpY(R.end)}, with ${sets.toLocaleString()} working sets and ${Math.round(tv).toLocaleString()} ${u} lifted in total.`);
+  {const ex={};for(const e of R.items){if(e.type==="Cardio"||rpTimed(e))continue;const v=e1rm(e);if(v>0)(ex[e.exercise]=ex[e.exercise]||[]).push([e.date,v])}
+   const g=Object.entries(ex).filter(([,a])=>a.length>=2).map(([n,a])=>{a.sort((x,y)=>x[0].localeCompare(y[0]));return[n,a[0][1],a[a.length-1][1]]}).filter(x=>x[2]>x[1]).sort((a,b)=>(b[2]/b[1])-(a[2]/a[1])).slice(0,3);
+   if(g.length)hi.push("Biggest strength gains (estimated one-rep max): "+g.map(([n,a,b])=>`${n} ${Math.round(a)} to ${Math.round(b)} ${u} (+${Math.round((b/a-1)*100)}%)`).join("; ")+".")}
+  {const best={};let n=0;st.log.filter(e=>e.type!=="Cardio"&&hasWork(e)).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0)).forEach(e=>{const w=conv(e.weight,e.unit);if(best[e.exercise]!==undefined&&w>best[e.exercise]&&f(e.date))n++;if(best[e.exercise]===undefined||w>best[e.exercise])best[e.exercise]=w});
+   if(n)hi.push(`${n} new personal best${n===1?"":"s"} on the heaviest weight used.`)}
+  if(wChg!=null)hi.push(`Body weight went from ${wc(W[0][1])} to ${wc(W[W.length-1][1])} ${u} (${wChg>0?"+":""}${wChg} ${u}).`);
+  if(rh.length)hi.push(`Tendon rehab: ${rh.length} exercise entr${rh.length===1?"y":"ies"} on ${new Set(rh.map(e=>e.date)).size} days${ps.length>1?`; morning pain moved from ${ps[0].v}/10 to ${ps[ps.length-1].v}/10`:""}.`);
+  if(PU.log.length){const t=PU.log.filter(e=>e.type==="test");hi.push(`Road to 100 push-ups: ${PU.log.length} session${PU.log.length===1?"":"s"}${t.length?`, latest max test ${Number(t[t.length-1].sets&&t[t.length-1].sets[0])||0}`:""}; best is now ${PU.P.max} of ${PU.P.goal}.`)}
+  if(avgK!=null){const T=fdTarget();hi.push(`Food logged on ${fd.length} day${fd.length===1?"":"s"}: about ${avgK.toLocaleString()} calories and ${avgP} g protein a day on average${T?` (target ${T.kcal.toLocaleString()} calories, ${T.pLo}–${T.pHi} g protein)`:""}.`)}
+  {const ds=Object.keys(st.days).filter(d=>f(d)&&st.days[d]&&st.days[d].daily&&st.days[d].daily.steps);if(ds.length){const a=Math.round(ds.reduce((x,d)=>x+Number(st.days[d].daily.steps),0)/ds.length);hi.push(`Steps recorded on ${ds.length} day${ds.length===1?"":"s"}, averaging ${a.toLocaleString()} a day.`)}}
+  if(!hi.length)hi.push("Nothing has been logged in this period yet.");
+  return{kpis,hi}}
+
+/* every chart in the report, grouped by section (used by both the preview and the PDF) */
+function rpTendonCharts(R){const out=[];const L=rpRh(R);const ps=rpPain(R);
+  if(ps.length)out.push(rcLines("Tendon pain","Elbow-crease pain at each morning check-in, 0 to 10 (lower is better)",ps.map(x=>rpLab(x.d)),[{name:"Pain /10",color:"#38BDF8",vals:ps.map(x=>x.v),fill:true}],{zero:true,empty:"Rate pain on two or more mornings to see the trend",fmt:v=>v.toFixed(0)}));
+  const names=[...new Set(L.map(e=>e.exercise))];const cols=["#22D3EE","#A78BFA","#F472B6","#34D399","#FACC15","#FB923C"];
+  names.forEach((n,i)=>{const E=L.filter(e=>e.exercise===n);const tm=rpTimed(E[0]);const m=new Map();
+    for(const e of E){const v=tm?Math.max(0,...(e.setList||[]).map(s=>Number(s.r)||0)):Math.max(0,...(e.setList||[]).map(s=>Number(s.w)?conv(s.w,e.unit):0));if(v>0)m.set(e.date,Math.max(m.get(e.date)||0,v))}
+    const p=[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]));if(!p.length)return;
+    out.push(rcLines(n,tm?`Longest hold each session (seconds) · ${p.length} session${p.length===1?"":"s"}`:`Top weight each session (${unit()}) · ${p.length} session${p.length===1?"":"s"}`,p.map(q=>rpLab(q[0])),[{name:tm?"Seconds":unit(),color:cols[i%cols.length],vals:p.map(q=>Math.round(q[1]*10)/10),fill:true}],{empty:"One session so far: the line appears after the second",fmt:v=>v.toFixed(0)}))});
+  return out}
+function rpPuCharts(R){const{P,log}=rpPu(R);const out=[];const tests=[[P.start,P.max0]].concat(log.filter(e=>e.type==="test").map(e=>[e.date,Number(e.sets&&e.sets[0])||0])).filter(x=>x[0]>=R.start&&x[0]<=R.end||x[0]===P.start);
+  if(log.length||tests.length>1){out.push(rcLines("Push-up max",`Best single set over time · goal ${P.goal}`,tests.map(t=>rpLab(t[0])),[{name:"Max",color:"#F472B6",vals:tests.map(t=>t[1]),fill:true},{name:`Goal ${P.goal}`,color:"#FACC15",vals:tests.map(()=>P.goal)}],{zero:true,empty:"Do a max test to start this chart"}));
+    const by=new Map();for(const e of log){const t=(e.sets||[]).map(Number).reduce((a,b)=>a+(b||0),0);by.set(e.date,(by.get(e.date)||0)+t)}const ds=[...by.keys()].sort();
+    if(ds.length)out.push(rcBars("Push-up sessions",`Total push-ups each session · ${ds.reduce((a,d)=>a+by.get(d),0).toLocaleString()} in this period`,ds.map(rpLab),ds.map(d=>by.get(d)),"#F472B6","#7C3AED"))}
+  return out}
+function rpBodyCharts(R,base){const out=[];const f=rpIn(R);if(base[4])out.push(base[4]);
+  const Wa=bodyPts("waistCm").filter(p=>f(p[0]));const cv=v=>waistU()==="cm"?Math.round(v*10)/10:Math.round(v/2.54*10)/10;
+  if(Wa.length)out.push(rcLines("Waist",Wa.length>1?`${cv(Wa[0][1])} to ${cv(Wa[Wa.length-1][1])} ${waistU()}`:"Your waist measurements",Wa.map(p=>rpLab(p[0])),[{name:`Waist (${waistU()})`,color:"#2DD4BF",vals:Wa.map(p=>cv(p[1])),fill:true}],{empty:"Measure your waist twice to see the trend",fmt:v=>v.toFixed(1)}));
+  return out}
+function rpFoodCharts(R,base){const out=[];if(base[3])out.push(base[3]);const fd=rpFoodDays(R).filter(fdCounts);const T=fdTarget();
+  if(fd.length){out.push(rcLines("Daily calories",T?`Calories eaten each day against your target of ${T.kcal.toLocaleString()}`:"Calories eaten each day",fd.map(rpLab),[{name:"Eaten",color:"#F472B6",vals:fd.map(d=>Math.round(fdTot(d).kcal)),fill:true}].concat(T?[{name:"Target",color:"#FACC15",vals:fd.map(()=>T.kcal)}]:[]),{zero:true}));
+    out.push(rcLines("Daily protein",T?`Grams of protein each day · target ${T.pLo}–${T.pHi} g`:"Grams of protein each day",fd.map(rpLab),[{name:"Protein (g)",color:"#22D3EE",vals:fd.map(d=>Math.round(fdTot(d).p)),fill:true}].concat(T?[{name:`Target ${T.pLo} g`,color:"#FACC15",vals:fd.map(()=>T.pLo)}]:[]),{zero:true}))}
+  if(base[8])out.push(base[8]);return out}
+function rpChartGroups(R){const base=reportCharts(R);
+  return[{k:"train",t:"Training",c:[base[1],base[2],base[5],base[6]]},{k:"muscle",t:"Each muscle and cardio activity",c:reportMuscleCharts(R)},
+    {k:"tendon",t:"Tendon rehab",c:rpTendonCharts(R)},{k:"pu",t:"Road to 100 push-ups",c:rpPuCharts(R)},{k:"body",t:"Body measurements",c:rpBodyCharts(R,base)},
+    {k:"food",t:"Nutrition",c:rpFoodCharts(R,base)},{k:"act",t:"Daily activity",c:[base[7]]}]}
+
+/* the cover, drawn on canvas so it can use the app's own fonts and gradients */
+async function rpCover(R,S){try{if(document.fonts){await Promise.race([Promise.all(["italic 900 80px Montserrat","800 40px 'Barlow Condensed'","600 20px Inter","700 20px Inter"].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))])}}catch(_){}
+  const Wd=1224,Ht=1584;const c=document.createElement("canvas");c.width=Wd;c.height=Ht;const x=c.getContext("2d");
+  const g=x.createLinearGradient(0,0,Wd,Ht);g.addColorStop(0,"#05010C");g.addColorStop(.45,"#1E0A3C");g.addColorStop(.78,"#3B0764");g.addColorStop(1,"#0A0014");x.fillStyle=g;x.fillRect(0,0,Wd,Ht);
+  const glow=(X,Y,r,col)=>{const q=x.createRadialGradient(X,Y,0,X,Y,r);q.addColorStop(0,col);q.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=q;x.fillRect(0,0,Wd,Ht)};
+  glow(Wd*.95,120,620,"rgba(219,39,119,.42)");glow(80,Ht*.7,560,"rgba(34,211,238,.22)");glow(Wd*.6,Ht*.55,500,"rgba(124,58,237,.30)");
+  x.save();x.translate(Wd/2,Ht*.47);x.rotate(-.32);[["#FACC15",.20,0],["#DB2777",.16,46],["#22D3EE",.12,92]].forEach(([col,a,o])=>{x.globalAlpha=a;x.fillStyle=col;x.fillRect(-1400,o,2800,26)});x.restore();x.globalAlpha=1;
+  const bar=x.createLinearGradient(0,0,Wd,0);bar.addColorStop(0,"#7C3AED");bar.addColorStop(.5,"#DB2777");bar.addColorStop(1,"#FACC15");x.fillStyle=bar;x.fillRect(0,0,Wd,14);
+  try{const sv=document.querySelector("svg.cross");if(sv){const s=new XMLSerializer().serializeToString(sv).replace("<svg",'<svg width="128" height="192"');const im=new Image();
+      await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)});x.drawImage(im,96,150,96,144)}}catch(_){}
+  x.fillStyle="#FACC15";x.font="800 30px 'Barlow Condensed','Arial Narrow',Arial,sans-serif";x.fillText("PERSONAL TRAINING REPORT",222,192);
+  x.fillStyle="#FFD966";x.font="italic 900 50px Montserrat,Arial Black,Arial,sans-serif";x.fillText("CHRIS WOOD'S",222,256);
+  x.fillStyle="#FFFFFF";x.font="italic 900 112px Montserrat,Arial Black,Arial,sans-serif";x.shadowColor="rgba(219,39,119,.7)";x.shadowBlur=34;x.fillText("TRAINING &",92,470);x.fillText("NUTRITION",92,590);
+  x.fillStyle="#FACC15";x.fillText("REPORT",92,710);x.shadowBlur=0;
+  x.fillStyle="#C4B5FD";x.font="600 30px Inter,Arial,sans-serif";x.fillText(`${R.label}  ·  ${rpY(R.start)} to ${rpY(R.end)}`,96,790);
+  x.fillStyle="rgba(255,255,255,.7)";x.font="600 24px Inter,Arial,sans-serif";x.fillText(`Prepared ${new Date().toLocaleDateString("en-CA",{weekday:"long",month:"long",day:"numeric",year:"numeric"})}`,96,836);
+  const tiles=S.kpis.slice(0,4);const tw=(Wd-192-3*24)/4;tiles.forEach((t,i)=>{const X=96+i*(tw+24),Y=930;const tg=x.createLinearGradient(X,Y,X+tw,Y+210);tg.addColorStop(0,`rgb(${t.c.join(",")})`);tg.addColorStop(1,"#1E0A3C");
+    x.save();x.shadowColor=`rgba(${t.c.join(",")},.8)`;x.shadowBlur=30;rrect(x,X,Y,tw,210,26);x.fillStyle=tg;x.fill();x.restore();x.strokeStyle="rgba(255,255,255,.18)";x.lineWidth=2;rrect(x,X,Y,tw,210,26);x.stroke();
+    x.fillStyle="#FFF";let fz=72;do{x.font=`800 ${fz}px 'Barlow Condensed','Arial Narrow',Arial,sans-serif`;fz-=4}while(x.measureText(t.v).width>tw-56&&fz>30);x.fillText(t.v,X+28,Y+100);x.font="800 26px 'Barlow Condensed','Arial Narrow',Arial,sans-serif";x.fillText(t.l.toUpperCase(),X+28,Y+146);
+    x.globalAlpha=.8;x.font="600 19px Inter,Arial,sans-serif";x.fillText(t.s,X+28,Y+180);x.globalAlpha=1});
+  x.fillStyle="rgba(255,255,255,.08)";rrect(x,96,1220,Wd-192,190,26);x.fill();
+  x.fillStyle="#FACC15";x.font="800 26px 'Barlow Condensed','Arial Narrow',Arial,sans-serif";x.fillText("INSIDE THIS REPORT",132,1268);
+  x.fillStyle="#FFFFFF";x.font="600 23px Inter,Arial,sans-serif";["Profile and goals  ·  Summary  ·  Training and every muscle","Tendon rehab  ·  Road to 100 push-ups  ·  Body measurements","Nutrition  ·  Daily activity and notes  ·  Complete workout log"].forEach((l,i)=>x.fillText(l,132,1314+i*36));
+  x.fillStyle="rgba(255,255,255,.45)";x.font="600 18px Inter,Arial,sans-serif";x.fillText("Calories and one-rep maxes are estimates. Not medical advice: see a doctor or physiotherapist about pain or injury.",96,Ht-60);
+  return c.toDataURL("image/jpeg",.92)}
+
 async function makePDF(){
-  const R=exportRange();if(!R.items.length){setStatus("xStatus","No finished exercises in that period yet.",true);return}
-  setStatus("xStatus","Building your PDF…");
+  const R=exportRange();if(!rpHasAny(R)){setStatus("xStatus","Nothing logged in that period yet.",true);return}
+  setStatus("xStatus","Building your report…");
   try{await loadScript("vendor/jspdf.umd.min.js");await loadScript("vendor/jspdf.plugin.autotable.min.js")}
   catch(_){setStatus("xStatus","Couldn't load the PDF tools. Check your connection and try again.",true);return}
-  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:"landscape",unit:"pt",format:"letter"});const u=unit();
-  const W=doc.internal.pageSize.getWidth();
-  doc.setFillColor(31,63,168);doc.rect(0,0,W,64,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(pdfTxt("Chris Wood's Training and Food Log"),36,40);
-  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(pdfTxt(`${R.label}: ${longD(R.start)}, ${parse(R.start).getFullYear()} to ${longD(R.end)}, ${parse(R.end).getFullYear()}`),W-36,40,{align:"right"});
-  const H=doc.internal.pageSize.getHeight();const cs=reportCharts(R).map(c=>{const o=document.createElement("canvas");o.width=c.width;o.height=c.height;const g=o.getContext("2d");g.fillStyle="#0B1020";g.fillRect(0,0,o.width,o.height);g.drawImage(c,0,0);return o.toDataURL("image/jpeg",0.88)});
-  const dark=()=>{doc.setFillColor(11,16,32);doc.rect(0,0,W,H,"F")};
-  // page 1: dark dashboard
-  doc.deletePage(1);doc.addPage();dark();
-  doc.setFillColor(37,99,235);doc.rect(0,0,W,6,"F");doc.setFillColor(219,39,119);doc.rect(W/3,0,W/3,6,"F");doc.setFillColor(250,204,21);doc.rect(W*2/3,0,W/3,6,"F");
-  doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(24);doc.text(pdfTxt("CHRIS WOOD'S TRAINING AND FOOD LOG"),36,42);
-  doc.setFont("helvetica","normal");doc.setFontSize(11);doc.setTextColor(165,180,252);doc.text(pdfTxt(`${R.label}  |  ${longD(R.start)}, ${parse(R.start).getFullYear()} to ${longD(R.end)}, ${parse(R.end).getFullYear()}`),36,60);
-  const cw=(W-72-14)/2,chh=cw*0.56;
-  doc.addImage(cs[0],"JPEG",36,74,W-72,(W-72)*230/2000);const y1=74+(W-72)*230/2000+12;
-  doc.addImage(cs[1],"JPEG",36,y1,cw,chh);doc.addImage(cs[2],"JPEG",36+cw+14,y1,cw,chh);
-  doc.addImage(cs[3],"JPEG",36,y1+chh+12,cw,chh);doc.addImage(cs[4],"JPEG",36+cw+14,y1+chh+12,cw,chh);
-  // page 2: more charts
-  doc.addPage();dark();doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(18);doc.text("MORE OF YOUR NUMBERS",36,36);
-  const y2=50,cw2=Math.min((W-72-14)/2,((H-y2-36-12)/2)/0.56),ch2=cw2*0.56;const x2=(W-cw2*2-14)/2;
-  doc.addImage(cs[5],"JPEG",x2,y2,cw2,ch2);doc.addImage(cs[6],"JPEG",x2+cw2+14,y2,cw2,ch2);doc.addImage(cs[7],"JPEG",x2,y2+ch2+12,cw2,ch2);doc.addImage(cs[8],"JPEG",x2+cw2+14,y2+ch2+12,cw2,ch2);
-  // muscle and cardio pages, four charts per page
-  {const toJ=c=>{const o=document.createElement("canvas");o.width=c.width;o.height=c.height;const g=o.getContext("2d");g.fillStyle="#0B1020";g.fillRect(0,0,o.width,o.height);g.drawImage(c,0,0);return o.toDataURL("image/jpeg",0.88)};
-   const ms=reportMuscleCharts(R).map(toJ);for(let i=0;i<ms.length;i+=4){doc.addPage();dark();doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(18);doc.text(i?"EACH MUSCLE AND CARDIO (CONTINUED)":"EACH MUSCLE AND CARDIO",36,36);
-     ms.slice(i,i+4).forEach((im,k)=>doc.addImage(im,"JPEG",x2+(k%2)*(cw2+14),y2+Math.floor(k/2)*(ch2+12),cw2,ch2))}}
-  // tables
-  doc.addPage();doc.setFillColor(31,63,168);doc.rect(0,0,W,64,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(pdfTxt("Chris Wood's Training and Food Log"),36,40);
-  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text(pdfTxt(`${R.label}: ${longD(R.start)}, ${parse(R.start).getFullYear()} to ${longD(R.end)}, ${parse(R.end).getFullYear()}`),W-36,40,{align:"right"});
-  const P=pdfData(R);const dayRows=P.dayRows;
-  doc.setTextColor(24,32,43);doc.setFont("helvetica","bold");doc.setFontSize(13);doc.text("Workout summary",36,92);
-  doc.autoTable({startY:100,head:[P.sumHead],body:dayRows.map(r=>r.map(pdfTxt)),
-    foot:[P.sumFoot.map(pdfTxt)],
-    styles:{fontSize:9,cellPadding:4},headStyles:{fillColor:[31,63,168]},footStyles:{fillColor:[232,236,240],textColor:[24,32,43]},alternateRowStyles:{fillColor:[245,247,250]},margin:{left:36,right:36}});
-  const rows=P.rows;
-  doc.addPage();doc.setFont("helvetica","bold");doc.setFontSize(13);doc.text("Exercise details",36,40);
-  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(93,104,119);doc.text(pdfTxt(`Weights in ${u}. "drop" marks a drop set. BW = body weight. Calories are estimates.`),36,54);
-  doc.autoTable({startY:62,head:[P.detHead],body:rows.map(r=>r.map(pdfTxt)),
-    styles:{fontSize:8.5,cellPadding:4,overflow:"linebreak"},headStyles:{fillColor:[91,47,194]},alternateRowStyles:{fillColor:[245,247,250]},
-    columnStyles:{0:{cellWidth:70},1:{cellWidth:110},2:{cellWidth:70},3:{cellWidth:100},4:{cellWidth:170},5:{cellWidth:55},6:{cellWidth:50,halign:"right"},7:{cellWidth:36,halign:"right"}},margin:{left:36,right:36}});
-  const n=doc.internal.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120,130,140);doc.text(`Page ${i} of ${n}`,W-36,doc.internal.pageSize.getHeight()-18,{align:"right"});doc.text(pdfTxt("Made with Chris Wood's Training and Food Log"),36,doc.internal.pageSize.getHeight()-18)}
-  await saveFile(`training-log-${R.end}.pdf`,doc.output("arraybuffer"));
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:"portrait",unit:"pt",format:"letter"});const u=unit();
+  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=40,CW=W-2*M,TOP=60,BOT=H-50;
+  const S=rpSummary(R);const groups=rpChartGroups(R);const G=k=>(groups.find(g=>g.k===k)||{c:[]}).c.filter(Boolean);
+  const toJ=cv=>{const o=document.createElement("canvas");o.width=cv.width;o.height=cv.height;const g=o.getContext("2d");g.fillStyle="#FFFFFF";g.fillRect(0,0,o.width,o.height);g.drawImage(cv,0,0);return o.toDataURL("image/jpeg",0.9)};
+  const T=s=>String(s??"").replace(/→/g,"to").replace(/×/g,"x").split("\n").map(pdfTxt).join("\n");
+  const fill=c=>doc.setFillColor(c[0],c[1],c[2]),ink=c=>doc.setTextColor(c[0],c[1],c[2]),font=(w,s)=>{doc.setFont("helvetica",w);doc.setFontSize(s)};
+  let y=TOP;const toc=[];
+  const newPage=()=>{doc.addPage();y=TOP};
+  const need=h=>{if(y+h>BOT)newPage()};
+  const section=(n,title,sub)=>{newPage();toc.push([n,title,doc.internal.getNumberOfPages()]);
+    fill(RP.plum);doc.roundedRect(M,y,CW,62,10,10,"F");fill(RP.purple);doc.roundedRect(M+CW-150,y,150,62,10,10,"F");fill(RP.plum);doc.rect(M+CW-150,y,30,62,"F");
+    fill(RP.gold);doc.rect(M+CW-104,y+18,26,5,"F");fill(RP.mag);doc.rect(M+CW-74,y+18,26,5,"F");fill([34,211,238]);doc.rect(M+CW-44,y+18,26,5,"F");
+    ink(RP.gold);font("bold",26);doc.text(String(n).padStart(2,"0"),M+18,y+40);ink(RP.white);font("bold",18);doc.text(T(title),M+64,y+30);
+    ink([196,181,253]);font("normal",9);doc.text(T(sub),M+64,y+46,{maxWidth:CW-230});y+=80};
+  const sub=t=>{need(40);ink(RP.purple);font("bold",11.5);doc.text(T(t).toUpperCase(),M,y+10);fill(RP.mag);doc.rect(M,y+15,34,2.5,"F");y+=28};
+  const para=(t,c)=>{font("normal",9.5);ink(c||RP.mute);const L=doc.splitTextToSize(T(t),CW);need(L.length*13+6);doc.text(L,M,y+9);y+=L.length*13+8};
+  const chart=cv=>{const h=CW*560/1000;need(h+12);doc.addImage(toJ(cv),"JPEG",M,y,CW,h);y+=h+14};
+  const kv=rows=>{doc.autoTable({startY:y,body:rows.map(r=>[T(r[0]),T(r[1])]),theme:"plain",margin:{left:M,right:M,top:TOP,bottom:H-BOT},
+      styles:{fontSize:9.5,cellPadding:{top:6,bottom:6,left:10,right:10},textColor:RP.ink,lineColor:RP.line,lineWidth:{bottom:.6}},
+      columnStyles:{0:{cellWidth:150,fontStyle:"bold",textColor:RP.purple,fillColor:RP.lav}},alternateRowStyles:{}});y=doc.lastAutoTable.finalY+16};
+  const table=(head,body,opt)=>{opt=opt||{};if(!body.length){para(opt.empty||"Nothing logged in this period.");return}need(60);
+    doc.autoTable(Object.assign({startY:y,head:[head.map(T)],body:body.map(r=>r.map(T)),foot:opt.foot?[opt.foot.map(T)]:undefined,showFoot:"lastPage",margin:{left:M,right:M,top:TOP,bottom:H-BOT},
+      styles:{fontSize:opt.fs||8.5,cellPadding:4.5,textColor:RP.ink,lineColor:RP.line,lineWidth:.4,overflow:"linebreak"},headStyles:{fillColor:opt.hc||RP.plum,textColor:255,fontStyle:"bold"},
+      footStyles:{fillColor:[237,233,254],textColor:RP.ink,fontStyle:"bold"},alternateRowStyles:{fillColor:RP.lav},columnStyles:opt.cols||{}},opt.extra||{}));y=doc.lastAutoTable.finalY+18};
+  const kpiGrid=tiles=>{const cols=4,gap=10,tw=(CW-gap*(cols-1))/cols,th=66;tiles.forEach((t,i)=>{const X=M+(i%cols)*(tw+gap),Y=y+Math.floor(i/cols)*(th+gap);
+      fill(t.c);doc.roundedRect(X,Y,tw,th,9,9,"F");fill([255,255,255]);doc.setGState&&doc.setGState(new doc.GState({opacity:.14}));doc.circle(X+tw-14,Y+12,24,"F");doc.setGState&&doc.setGState(new doc.GState({opacity:1}));
+      ink(RP.white);font("bold",19);doc.text(T(t.v),X+11,Y+27);font("bold",7.5);doc.text(T(t.l).toUpperCase(),X+11,Y+42);font("normal",7);doc.text(T(t.s),X+11,Y+55,{maxWidth:tw-18})});
+    y+=Math.ceil(tiles.length/cols)*(th+gap)+10};
+
+  /* cover */
+  doc.addImage(await rpCover(R,S),"JPEG",0,0,W,H);
+  /* summary + contents */
+  newPage();ink(RP.purple);font("bold",10);doc.text("AT A GLANCE",M,y+4);ink(RP.ink);font("bold",22);doc.text("Summary",M,y+28);y+=44;kpiGrid(S.kpis);
+  sub("Highlights");for(const h of S.hi){font("normal",10);const L=doc.splitTextToSize(T(h),CW-18);need(L.length*14+6);fill(RP.mag);doc.circle(M+4,y+5.5,2.6,"F");ink(RP.ink);doc.text(L,M+16,y+9);y+=L.length*14+6}
+  y+=6;const tocY=y;const tocPage=doc.internal.getNumberOfPages();
+  /* 1 profile and goals */
+  section(1,"Profile and goals","Who this report is about and what the training is working toward");sub("Profile");kv(rpProfileRows());sub("Goals");kv(rpGoalRows());
+  sub("This week's schedule");table(["Day","Session","Exercises"],rpSchedRows(),{cols:{0:{cellWidth:96},1:{cellWidth:110}}});
+  /* 2 training */
+  section(2,"Training","Volume, muscle balance, strength and consistency across the period");for(const c of G("train"))chart(c);
+  {const ms=G("muscle");if(ms.length){sub("Each muscle and cardio activity");para("Strength change is measured against the first week of the period, using sets of 12 reps or fewer.");ms.forEach(chart)}}
+  {const LS=liftStats().filter(l=>l.entries.some(e=>rpIn(R)(e.date)));if(LS.length){sub("Lifts at a glance");
+    table(["Exercise","Body part","Days","Heaviest",`Best est. 1RM`,"Latest"],LS.map(l=>{const ins=l.entries.filter(e=>rpIn(R)(e.date));const la=ins[ins.length-1];const ss=setsOf(la);const top=ss.length?ss.reduce((a,s)=>s.w>a.w||(s.w===a.w&&s.r>a.r)?s:a,ss[0]):null;
+      return[l.name,l.part,new Set(ins.map(e=>e.date)).size,fmtW(Math.max(...ins.map(e=>conv(e.weight,e.unit))))+" "+u,Math.round(Math.max(...ins.map(e1rm)))+" "+u,top?(top.w?fmtW(top.w):"BW")+" x "+top.r+" ("+short(la.date)+")":short(la.date)]}),{cols:{0:{cellWidth:140}}})}}
+  /* 3 tendon */
+  section(3,"Tendon rehab","Biceps tendon repair plan, morning pain check-ins and every tendon exercise");
+  {const r=rhPlan();if(r){const k=rhStage();para(`Stage ${k} of 3: ${RH_STAGES[k].name}. ${RH_STAGES[k].goal}`,RP.ink)}
+   const cs=G("tendon");cs.forEach(chart);const rh=rpRh(R);const ps=rpPain(R);
+   if(ps.length){sub("Morning pain check-ins");const rows=[];for(let i=0;i<ps.length;i+=3){const r=[];for(let j=0;j<3;j++){const p=ps[i+j];r.push(p?rpY(p.d):"",p?p.v+" / 10":"")}rows.push(r)}
+     table(["Date","Pain","Date","Pain","Date","Pain"],rows,{cols:{1:{cellWidth:50},3:{cellWidth:50},5:{cellWidth:50}}})}
+   sub("Tendon sessions");table(["Date","Exercise","Sets","Notes"],rh.map(e=>[rpY(e.date),e.exercise+(RH_NAMES.has(e.exercise)?" (repair plan)":""),rpSets(e)||"—",e.notes||""]),{cols:{0:{cellWidth:92},1:{cellWidth:160},2:{cellWidth:150}},hc:[3,105,161],empty:"No tendon exercises logged in this period."});
+   para("Most tendon problems like this take about 3 months of steady loading to settle, and some take longer. If pain isn't improving after 3 to 4 weeks, see a physiotherapist.")}
+  /* 4 push-ups */
+  section(4,"Road to 100 push-ups","Three sessions a week: volume, ladder and strength, with regular max tests");
+  {const{P,log,notes}=rpPu(R);kv([["Goal",`${P.goal} push-ups in one set`],["Best so far",`${P.max} (started at ${P.max0} on ${rpY(P.start)})`],["Session plan",`Volume ${P.vol.sets} x ${P.vol.reps} · Ladder ${P.lad.steps.join("-")} x ${P.lad.rounds} · Strength ${P.str.sets} x ${P.str.lo}-${P.str.hi} (${P.str.kind})`]]);
+   G("pu").forEach(chart);sub("Sessions");
+   table(["Date","Session","Reps per set","Total","Note"],log.map(e=>{const L=(e.sets||[]).map(Number);return[rpY(e.date),(PU_T[e.type]?PU_T[e.type].n:e.type)+(e.after?" (after chest)":"")+(e.ease?" (easing)":""),e.type==="test"?"one set":L.join(", "),L.reduce((a,b)=>a+(b||0),0),e.note||""]}),{cols:{0:{cellWidth:92},1:{cellWidth:110},3:{cellWidth:40,halign:"right"}},hc:[134,25,143],empty:"No push-up sessions in this period."});
+   if(notes.length){sub("Notes");table(["Date","Note"],notes.map(x=>[rpY(x.date),x.t]),{cols:{0:{cellWidth:92}},hc:[134,25,143]})}}
+  /* 5 body */
+  section(5,"Body measurements","Weigh-ins and waist measurements");G("body").forEach(chart);
+  {const f=rpIn(R);const ds=Object.keys(st.body||{}).filter(f).sort();table(["Date",`Weight (${u})`,`Waist (${waistU()})`],ds.map(d=>{const b=st.body[d]||{};return[rpY(d),Number(b.wKg)>0?String(Math.round(conv(b.wKg,"kg")*10)/10):"",Number(b.waistCm)>0?String(waistU()==="cm"?Math.round(b.waistCm*10)/10:Math.round(b.waistCm/2.54*10)/10):""]}),{cols:{1:{halign:"right"},2:{halign:"right"}},hc:[161,98,7],empty:"No weigh-ins or measurements in this period."})}
+  /* 6 nutrition */
+  section(6,"Nutrition","What was eaten, against the calorie and protein targets");
+  {const Tg=fdTarget();if(Tg)kv([["Daily target",`${Tg.kcal.toLocaleString()} calories (${Tg.goal[1]})`],["Protein",`${Tg.pLo}–${Tg.pHi} g a day`]]);G("food").forEach(chart);
+   const fd=rpFoodDays(R);sub("Daily totals");
+   table(["Date","Calories","Protein (g)","Carbs (g)","Fat (g)","Items"],fd.map(d=>{const t=fdTot(d);return[rpY(d),Math.round(t.kcal).toLocaleString(),Math.round(t.p),Math.round(t.c),Math.round(t.f),fdItems(d).length]}),{cols:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"}},hc:[15,118,110],empty:"No food logged in this period."});
+   if(fd.length){sub("Everything eaten");const ML=Object.fromEntries(MEALS);const rows=[];for(const d of fd)for(const i of fdItems(d)){const q=Number(i.qty)||1;rows.push([short(d),ML[i.meal]||rpCap(i.meal||""),i.name+(i.serv?` (${i.serv})`:""),Math.round(q*100)/100,Math.round((+i.kcal||0)*q),Math.round((+i.p||0)*q),Math.round((+i.c||0)*q),Math.round((+i.f||0)*q)])}
+     table(["Date","Meal","Food","Qty","Cal","P","C","F"],rows,{fs:7.5,cols:{0:{cellWidth:46},1:{cellWidth:50},3:{cellWidth:30,halign:"right"},4:{cellWidth:34,halign:"right"},5:{cellWidth:26,halign:"right"},6:{cellWidth:26,halign:"right"},7:{cellWidth:26,halign:"right"}},hc:[15,118,110]})}}
+  /* 7 activity and notes */
+  section(7,"Daily activity and notes","Workout time, calories, steps and the notes written each day");G("act").forEach(chart);
+  {const f=rpIn(R);const ds=[...new Set(Object.keys(st.days).filter(d=>f(d)&&st.days[d]&&(st.days[d].daily||st.days[d].closed)).concat(R.items.map(e=>e.date)))].sort();
+   table(["Date","Workout min","Calories burned","Steps","Active cal","Eaten"],ds.map(d=>{const D=st.days[d]||{};const c=dayCalc(d,D.closed?D.minutes:null);const dl=D.daily||{};const e=fdItems(d).length?Math.round(fdTot(d).kcal).toLocaleString():"";
+     return[rpY(d),c.minutes||"",c.kcal?c.kcal.toLocaleString():"",dl.steps?Number(dl.steps).toLocaleString():"",dl.active!=null?Math.round(dl.active).toLocaleString():"",e]}),{cols:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"}}});
+   const ns=Object.keys(st.days).filter(d=>f(d)&&st.days[d]&&st.days[d].note).sort();sub("Workout notes");table(["Date","Note"],ns.map(d=>[rpY(d),st.days[d].note]),{cols:{0:{cellWidth:92}},empty:"No workout notes in this period."})}
+  /* 8 workout log */
+  section(8,"Complete workout log","Every workout day and every set, warm-ups and drop sets included");
+  {const P=pdfData(R);sub("Workout days");table(P.sumHead,P.dayRows,{foot:P.sumFoot,cols:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"},6:{halign:"right"}},empty:"No workouts in this period."});
+   if(P.rows.length){sub("Every exercise");para(`Weights in ${u}. "drop" marks a drop set. BW = body weight. Cal. = estimated calories.`);
+     table(["Date","Exercise","Warm-up","Working sets","Top set","Volume","Cal.","Notes"],P.rows.map(r=>[r[0],r[1]+"\n"+r[2],r[3],r[4],r[5],r[6],r[7],r[8]]),{fs:7.5,cols:{0:{cellWidth:48},1:{cellWidth:92},2:{cellWidth:62},3:{cellWidth:128},4:{cellWidth:48},5:{cellWidth:40,halign:"right"},6:{cellWidth:28,halign:"right"}}})}}
+  /* contents, filled in now that page numbers are known */
+  doc.setPage(tocPage);y=tocY;need(40+toc.length*22);ink(RP.purple);font("bold",11.5);doc.text("CONTENTS",M,y+10);fill(RP.mag);doc.rect(M,y+15,34,2.5,"F");y+=30;
+  for(const[n,t,p] of toc){fill(RP.lav);doc.roundedRect(M,y,CW,18,4,4,"F");ink(RP.purple);font("bold",9.5);doc.text(String(n).padStart(2,"0"),M+10,y+12.5);ink(RP.ink);font("normal",9.5);doc.text(T(t),M+36,y+12.5);ink(RP.mute);doc.text("page "+p,M+CW-10,y+12.5,{align:"right"});y+=22}
+  /* page furniture on every page after the cover */
+  const n=doc.internal.getNumberOfPages();const prep="Prepared "+new Date().toLocaleDateString("en-CA",{month:"long",day:"numeric",year:"numeric"});
+  for(let i=2;i<=n;i++){doc.setPage(i);fill(RP.plum);doc.rect(0,0,W/3,5,"F");fill(RP.mag);doc.rect(W/3,0,W/3,5,"F");fill(RP.gold);doc.rect(W*2/3,0,W/3,5,"F");
+    ink(RP.purple);font("bold",7.5);doc.text("CHRIS WOOD  ·  TRAINING & NUTRITION REPORT",M,26);ink(RP.mute);font("normal",7.5);doc.text(T(`${rpY(R.start)} to ${rpY(R.end)}`),W-M,26,{align:"right"});
+    doc.setDrawColor(RP.line[0],RP.line[1],RP.line[2]);doc.setLineWidth(.6);doc.line(M,33,W-M,33);doc.line(M,H-34,W-M,H-34);
+    font("normal",7.5);doc.text(T(prep+"  ·  Calories and one-rep maxes are estimates"),M,H-22);ink(RP.purple);font("bold",7.5);doc.text(`${i} / ${n}`,W-M,H-22,{align:"right"})}
+  await saveFile(`training-report-${R.end}.pdf`,doc.output("arraybuffer"));
 }
+
 async function makeCSV(){
   const R=exportRange();if(!R.items.length){setStatus("xStatus","No finished exercises in that period yet.",true);return}
   const q=v=>{v=String(v??"");return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};const out=csvRows(R);
