@@ -1921,7 +1921,7 @@ const EXNOTE={"Thigh Adductor":{t:"Weight stack: 20–200 lb in 10 lb steps. Fli
 /* Your own setup photos (rack hooks, safety arms, seat settings) */
 const SETUP_PH=[
   {rx:/^(incline bench press|barbell incline bench press - medium grip|incline barbell bench press)$/i,pos:"Bar hooks: top of the hook bracket just under hole 14. Safety arms: top of the bracket just under hole 10.",short:"hooks under 14, safeties under 10",ph:[{src:"img/setup/incline-bench-press.jpg",cap:"Incline bench: hooks under 14, safety arms under 10"}]},
-  {rx:/^(bench press|barbell bench press - medium grip|bench press - powerlifting|close-?grip (barbell )?bench press|barbell guillotine bench press)$/i,pos:"Where the bar hooks (top) and safety arms (bottom) go on the upright.",short:"hook and safety positions",ph:[{src:"img/setup/bench-press-2.jpg",cap:"Flat bench: safety arm setting on the rack upright"}]}];
+  {rx:/^(bench press|barbell bench press - medium grip|bench press - powerlifting|close-?grip (barbell )?bench press|barbell guillotine bench press)$/i,pos:"Bar hooks: top of the hook bracket just under hole 9. Safety arms: top of the bracket just under hole 6.",short:"hooks under 9, safeties under 6",ph:[{src:"img/setup/bench-press-3.jpg",cap:"Flat bench: hooks under 9, safety arms under 6"}]}];
 const setupOf=n=>SETUP_PH.find(x=>x.rx.test(String(n||"")))||null;
 const setupFigs=S=>S.ph.map(f=>`<figure><img src="${f.src}" alt="${esc(f.cap)}" loading="lazy"><figcaption>${esc(f.cap)}</figcaption></figure>`).join("");
 const setupHTML=n=>{const S=setupOf(n);return S?`<details class="setupph"><summary>📷 Rack setup <span class="muted">· ${esc(S.short)}</span></summary><p class="setuppos">${esc(S.pos)}</p>${setupFigs(S)}</details>`:""};
