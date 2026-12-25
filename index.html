@@ -4016,7 +4016,7 @@ function renderFoodQuick(){
 function renderSavedList(){const L=$("fSavedL");if(!L)return;const q=($("fSavedQ").value||"").trim().toLowerCase();const w=q.split(/\s+/).filter(Boolean);
   if(!CHAINS)loadChains();
   const row=e=>{if(st.sedit===e.id)return sedForm(e.id);const pk=fpKey(e.id);const canEd=/^[sl]:/.test(e.id);return `<div class="fsrow${pk?" hasph":""}${canEd?" hased":""}"><button data-spick="${esc(e.id)}"><span>${esc(e.name)}</span><small>${esc(e.sub)}</small></button>${pk?`<button class="phbtn" data-fphoto="${esc(pk)}" aria-expanded="false" aria-label="Show photos of ${esc(e.name)}"><img class="fthumb" src="foodimg/${esc(pk)}-1.jpg" alt="" loading="lazy" onerror="this.replaceWith('📷')"></button>`:""}${canEd?`<button class="linkbtn" data-sedit="${esc(e.id)}" aria-label="Edit ${esc(e.name)}">Edit</button>`:""}<button class="linkbtn danger" data-sdel="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${st.confirm==="sd:"+e.id?"Tap again":"Delete"}</button></div>`};
-  const items=savedEntries().filter(e=>w.every(x=>e.name.toLowerCase().includes(x)));let h="",g="";
+  const items=savedEntries().filter(e=>!q||fHit(e.name,q));let h="",g="";
   for(const e of items){if(e.grp!==g){g=e.grp;h+=`<div class="fsrc">${g}</div>`}h+=row(e)}
   let n=items.length;
   for(const ch of ["t","m"]){const all=visChains().filter(x=>x.ch===ch);if(!all.length)continue;
@@ -4059,15 +4059,21 @@ const tidyM=t=>String(t).replace(/(\d)(ml|g|L)\b/g,"$1 $2");
 function cnfSearch(q){if(!CNF)return[];const w=q.split(/[\s,]+/).filter(Boolean);if(!w.length)return[];const out=[];
   for(let i=0;i<CNF.length;i++){const l=CNF[i].l;if(w.every(x=>l.includes(x))){const sc=(l.startsWith(q)?0:l.startsWith(w[0])?1:2)+(/\braw\b/.test(l)?-.3:0)+l.length/400;out.push([sc,i])}}
   return out.sort((a,b)=>a[0]-b[0]).slice(0,8).map(x=>x[1])}
+/* food search: every word typed must appear somewhere in the name, in any order (accents, apostrophes and "&" ignored) */
+const fNorm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’'`]/g,"").replace(/[^a-z0-9½.%]+/g," ").trim();
+const fWords=q=>fNorm(q).split(" ").filter(w=>w&&w!=="and"&&w!=="with");
+function fHit(name,q){const ws=fWords(q);if(!ws.length)return !fNorm(q);const n=" "+fNorm(name)+" ",c=n.replace(/ /g,"");return ws.every(w=>n.includes(w)||c.includes(w))}
+function fRank(name,q){const n=fNorm(name),qq=fNorm(q),w=fWords(q)[0]||"";return n.startsWith(qq)?0:n.includes(qq)?1:(" "+n).includes(" "+w)?2:3}
+const fSort=q=>(a,b)=>fRank(a,q)-fRank(b,q);
 function renderSug(){
   const q=$("fName").value.trim().toLowerCase();const box=$("fSug");
   if(!q){box.hidden=true;box.innerHTML="";return}
   if(!CNF)loadCNF();
-  const m=foodsSorted().filter(([,f])=>f.name.toLowerCase().includes(q)&&f.name.toLowerCase()!==q).sort((a,b)=>(b[1].name.toLowerCase().startsWith(q))-(a[1].name.toLowerCase().startsWith(q))).slice(0,4);
-  const rm=visRecipes().filter(r=>r.name.toLowerCase().includes(q));const lm=visLabels().filter(L=>q.split(/\s+/).every(w=>L.name.toLowerCase().includes(w)));
+  const m=foodsSorted().filter(([,f])=>fHit(f.name,q)&&f.name.toLowerCase()!==q).sort((a,b)=>fRank(a[1].name,q)-fRank(b[1].name,q)).slice(0,6);
+  const rm=visRecipes().filter(r=>fHit(r.name,q)).sort((a,b)=>fRank(a.name,q)-fRank(b.name,q));const lm=visLabels().filter(L=>fHit(L.name,q)).sort((a,b)=>fRank(a.name,q)-fRank(b.name,q));
   let h=(rm.length?`<div class="fsrc">Recipes</div>`+rm.map(r=>`<button data-rec="${r.key}">${FOODIMG[r.key]?`<img class="fthumb" src="foodimg/${r.key}-1.jpg" alt="" loading="lazy" onerror="this.remove()">`:""}<span>${esc(r.name)}</span><small>${fmtK(r.whole.k*r.parts[0][1])} cal a serving</small></button>`).join(""):"")+(lm.length?`<div class="fsrc">Your foods</div>`+lm.map(L=>`<button data-lab="${L.key}">${FOODIMG[L.key]?`<img class="fthumb" src="foodimg/${L.key}-1.jpg" alt="" loading="lazy" onerror="this.remove()">`:""}<span>${esc(L.name)} <small>${esc(L.serv)}</small></span><small>${fmtK(L.k)} cal</small></button>`).join(""):"")+(m.length?`<div class="fsrc">Your saved foods</div>`:"")+m.map(([k,f])=>`<button data-fk="${esc(k)}"><span>${esc(f.name)}${f.serv?` <small>${esc(f.serv)}</small>`:""}</span><small>${fmtK(f.kcal)} cal</small></button>`).join("");
   if(!CHAINS)loadChains();
-  if(q.length>=2&&CHAINS){const ws=q.split(/\s+/).filter(Boolean);for(const ch of ["t","m"]){const cm=visChains().filter(x=>x.ch===ch&&ws.every(t=>x.l.includes(t))).slice(0,5);if(cm.length)h+=`<div class="fsrc">${CHAIN_NAMES[ch]}</div>`+cm.map(x=>`<button data-chn="${esc(x.key)}"><span>${esc(x.name)}</span><small>${esc(chainSub(x))}</small></button>`).join("")}}
+  if(q.length>=2&&CHAINS){const ws=q.split(/\s+/).filter(Boolean);for(const ch of ["t","m"]){const cm=visChains().filter(x=>x.ch===ch&&fHit(x.name,q)).sort((a,b)=>fRank(a.name,q)-fRank(b.name,q)).slice(0,5);if(cm.length)h+=`<div class="fsrc">${CHAIN_NAMES[ch]}</div>`+cm.map(x=>`<button data-chn="${esc(x.key)}"><span>${esc(x.name)}</span><small>${esc(chainSub(x))}</small></button>`).join("")}}
   if(q.length>=2){const c=cnfSearch(q);if(c.length)h+=`<div class="fsrc">Canadian Nutrient File</div>`+c.map(i=>`<button data-cnf="${i}"><span>${esc(CNF[i].n)}</span><small>${fmtK(CNF[i].k)} cal / 100 g</small></button>`).join("");
     else if(!CNF)h+=`<div class="fsrc">Loading the food database…</div>`}
   if(ONLINE&&q.length>=3){
@@ -4242,7 +4248,7 @@ function renderFoodTarget(){
 }
 function renderFoodList(){const hid=hiddenF().size;
   const q=$("fdSearch").value.trim().toLowerCase();const all=Object.entries(st.foods).filter(([,f])=>f&&f.name).sort((a,b)=>a[1].name.localeCompare(b[1].name));
-  const list=all.filter(([,f])=>!q||f.name.toLowerCase().includes(q));
+  const list=all.filter(([,f])=>!q||fHit(f.name,q));
   $("fdFoods").innerHTML=!all.length?`<div class="empty">Foods you add are saved here, so next time you can pick them instead of typing everything again.</div>`:!list.length?`<p class="muted">No saved food matches "${esc(q)}".</p>`:
     `<p class="muted" style="margin:0 0 4px;font-size:.8rem">${all.length} saved food${all.length===1?"":"s"}. To change one, tap Use, edit the numbers and add it again: My foods keeps the latest values.</p>`+
     list.map(([k,f])=>`<div class="frow" data-fk2="${esc(k)}"><div><b>${esc(f.name)}</b><small>${f.serv?esc(f.serv)+" · ":""}${fmtK(f.kcal)} cal${macroTxt(f)?" · "+esc(macroTxt(f)):""}${f.uses?` · used ${f.uses} time${f.uses===1?"":"s"}`:""}</small></div><div class="fbtns"><button class="sm" data-fuse="1">Use</button><button class="ghost sm" data-fdel="1">${st.confirm==="fd:"+k?"Tap again":"Delete"}</button></div></div>`).join("");
