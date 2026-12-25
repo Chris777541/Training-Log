@@ -1587,12 +1587,20 @@ function summary(e){if(e.type==="Cardio")return `${e.minutes||0} min · ${lvName
 function normalizeUnit(e){if(e.type==="Cardio"||!e.unit||e.unit===unit())return;const f=x=>r2(conv(x,e.unit));
   e.setList=(e.setList||[]).map(s=>Object.assign({},s,{w:f(s.w)}));e.warmups=(e.warmups||[]).map(s=>Object.assign({},s,{w:f(s.w),done:!!s.done}));e.unit=unit()}
 function finalize(e){if(e.type==="Cardio")return;const all=e.setList||[];const ms=all.filter(x=>!x.drop);const s=ms.length?ms:all;e.sets=ms.length;let top=null;for(const x of s)if(!top||x.w>top.w||(x.w===top.w&&x.r>top.r))top=x;e.weight=top?top.w:0;e.reps=top?top.r:0;e.unit=e.unit||unit()}
+/* The recommended hold for a timed exercise: same rule as "Recommended today" (5 s more than last time's longest hold,
+   or the tendon plan's target and dumbbell), so the inputs start on the recommendation. */
+function recTimed(e){const rhd=rhStage()&&RH_DB_EX.has(e.exercise);const tgt=parseInt(e.target,10)||45;let last=null;try{last=lastFor(e.exercise,e)}catch(_){}
+  if(rhd){let w="";try{w=rhDbW(e.exercise).w}catch(_){}return{w,r:tgt}}
+  if(!last)return{w:"",r:tgt};const m=Math.max(0,...(last.setList||[]).map(x=>Number(x.r)||0));const mw=Math.max(0,...(last.setList||[]).map(x=>Number(x.w)||0));
+  return{w:mw?r2(conv(mw,last.unit)):"",r:m?(SECS.find(x=>x>m)||m):tgt}}
+/* Inputs start on the recommendation for every set: the coach's weight and reps, or the recommended hold.
+   With no recommendation yet (first time), later sets copy the set before. */
 function defaultNext(e,c){
   const s=e.setList||[];const k=s.length;
-  if(isTimed(e)){const l=s[k-1];let w="";if(l)w=Number(l.w)?r2(conv(l.w,e.unit)):"";else if(rhStage()&&RH_DB_EX.has(e.exercise)){try{w=rhDbW(e.exercise).w}catch(_){}}else{try{const p=lastFor(e.exercise,e);const pw=p?Math.max(0,...(p.setList||[]).map(x=>Number(x.w)||0)):0;if(pw)w=r2(conv(pw,p.unit))}catch(_){}}return{w,r:l?l.r:(parseInt(e.target,10)||45)}}
+  if(isTimed(e)){const R=recTimed(e);const l=s[k-1];return{w:R.w!==""?R.w:(l&&Number(l.w)?r2(conv(l.w,e.unit)):""),r:R.r||(l?l.r:45)}}
   const rr=repRange(e.target)||[10,10];
+  if(c&&!c.first&&c.w!==undefined&&c.w!==""&&Array.isArray(c.reps)&&c.reps.length)return{w:c.w,r:c.reps[Math.min(k,c.reps.length-1)]};
   if(k){const ms=s.filter(x=>!x.drop);const l=ms[ms.length-1]||s[k-1];return{w:r2(conv(l.w,e.unit)),r:l.r}}
-  if(c&&!c.first)return{w:c.w,r:c.reps[0]};
   return{w:"",r:rr[0]};
 }
 function uiOf(e,c){const u=st.ui[e.id]||(st.ui[e.id]={wuOpen:!(e.setList||[]).length});if(!u.next)u.next=defaultNext(e,c);return u}
