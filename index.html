@@ -654,6 +654,9 @@ html.pu-open #toast{z-index:80}
 #puWin .pubtng.sm{min-height:36px;padding:6px 10px;font-size:.85rem}
 #puWin .pubtng.danger{border-color:#F87171;color:#FCA5A5}
 #puWin .purow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#puWin .puwt{border:1px solid #6B3A8C;border-radius:14px;background:#1E0833;padding:10px 12px}#puWin .puwt summary{cursor:pointer;display:grid;gap:2px;list-style:none}#puWin .puwt summary::-webkit-details-marker{display:none}#puWin .puwt summary small{color:#D9B8E8}
+#puWin .puwtg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}#puWin .puwto{display:grid;gap:4px;align-content:start;padding:8px;border-radius:12px;background:#2E0F4A;border:1px solid #4A2266}
+#puWin .puwto svg{width:100%;height:auto;background:#14051F;border-radius:10px}#puWin .puwtw{color:#FFD60A;font-size:.8rem;font-weight:700}#puWin .puwto small{color:#E9D5F5;line-height:1.35}#puWin .puwt p{margin:6px 0;font-size:.85rem}
 #puWin .puset{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:#2E0F4A;border:1px solid #4A2266}
 #puWin .puset.next{border:2px solid #FFD60A;box-shadow:0 0 16px rgba(255,214,10,.3)}
 #puWin .puset.done{background:rgba(163,230,53,.10);border-color:#65A30D}
@@ -4736,6 +4739,25 @@ function migrateBuiltins(){if(st.ro||!ready.settings||!ready.log)return;const B=
   for(const e of st.log){const b=B[nameKey(e.exercise)];if(b&&b!==e.exercise){e.exercise=b;e.part=partOf(b);persist(e.id)}}}
 
 /* ---------- ROAD TO 100 PUSH-UPS: own window, own timer, own log (kept in settings/main.pushups) ---------- */
+/* ways to add weight on strength days, each with a simple side-view drawing */
+const PU_WT=[
+ {k:"vest",n:"Weighted vest",w:"Start with 10 lb, add 5–10 lb at a time",t:"The safest and easiest option. The weight sits evenly on your chest and back and can't slide off. Adjustable vests let you add small amounts.",use:"Weighted vest"},
+ {k:"pack",n:"Backpack with weight",w:"Start with 10 lb, add 5 lb at a time",t:"Put plates (wrapped in a towel) or books in a backpack. Tighten both straps and the chest strap so the load sits high between your shoulder blades and doesn't swing.",use:"Backpack"},
+ {k:"plate",n:"Plate on your upper back",w:"Start with a 10 lb plate; 25 lb next",t:"Have a helper place the plate across your shoulder blades once you're set at the top, and lift it off when you finish. Never on your lower back. Stop the set if it starts to slide.",use:"Plate on back"},
+ {k:"band",n:"Resistance band across your back",w:"Start with a light band; go up a band each step",t:"Loop the band behind your upper back and pin an end under each hand. It's easiest at the bottom and hardest at the top. Good when no helper or vest is around.",use:"Band across back"}];
+function puWtSvg(k){const B="#FFD1EC",L="#FF8AC4",Y="#FFD60A",C="#67E8F9";
+  const body=`<line x1="22" y1="86" x2="168" y2="58" stroke="${B}" stroke-width="11" stroke-linecap="round"/><circle cx="186" cy="52" r="10" fill="${B}"/><line x1="166" y1="60" x2="170" y2="92" stroke="${B}" stroke-width="7" stroke-linecap="round"/><rect x="160" y="90" width="22" height="5" rx="2.5" fill="${L}"/>`;
+  const floor=`<line x1="6" y1="96" x2="234" y2="96" stroke="#6B3A8C" stroke-width="3" stroke-linecap="round"/>`;
+  const rot="rotate(-10.9 130 66)";let x="";
+  if(k==="vest")x=`<g transform="${rot}"><rect x="104" y="53" width="64" height="24" rx="8" fill="${L}" stroke="#3B0764" stroke-width="2"/><rect x="114" y="57" width="10" height="16" rx="2" fill="#3B0764" opacity=".45"/><rect x="128" y="57" width="10" height="16" rx="2" fill="#3B0764" opacity=".45"/><rect x="142" y="57" width="10" height="16" rx="2" fill="#3B0764" opacity=".45"/></g>`;
+  else if(k==="pack")x=`<g transform="${rot}"><rect x="118" y="38" width="44" height="24" rx="7" fill="${Y}" stroke="#3B0764" stroke-width="2"/><rect x="126" y="44" width="28" height="8" rx="3" fill="#3B0764" opacity=".35"/><path d="M124 62 q6 14 14 14 M150 62 q6 14 12 14" stroke="${Y}" stroke-width="3" fill="none"/></g>`;
+  else if(k==="plate")x=`<g transform="${rot}"><rect x="114" y="49" width="52" height="9" rx="3" fill="#2A2A2A" stroke="${Y}" stroke-width="2"/><text x="140" y="46" text-anchor="middle" font-size="11" font-weight="800" fill="${Y}" font-family="system-ui,sans-serif">10 lb</text></g><text x="140" y="22" text-anchor="middle" font-size="9" fill="${C}" font-family="system-ui,sans-serif">helper places it</text>`;
+  else if(k==="band")x=`<path d="M160 93 C150 70 140 46 150 44 C162 42 176 40 176 93" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/><text x="150" y="24" text-anchor="middle" font-size="10" fill="${C}" font-family="system-ui,sans-serif">ends under your hands</text>`;
+  return `<svg viewBox="0 0 240 104" role="img" aria-label="${esc((PU_WT.find(o=>o.k===k)||{}).n||"")}: side view of a push-up">${floor}${body}${x}</svg>`}
+function puWtHTML(live){return `<details class="puwt"${live?"":" open"}><summary><b>🎒 How to add weight</b><small>Options and pictures for strength day</small></summary>
+  <p class="muted">Once you can do ${pu().str.hi} good reps on every set, add a little weight. Keep your body in one straight line, and load your upper back, never your lower back.</p>
+  <div class="puwtg">${PU_WT.map(o=>`<div class="puwto">${puWtSvg(o.k)}<b>${o.n}</b><span class="puwtw">${o.w}</span><small>${o.t}</small>${live?`<button type="button" class="pubtng sm" data-puwt="${o.k}">Use this</button>`:""}</div>`).join("")}</div>
+  <p class="muted">Wrists: with extra load, push-up handles or hex dumbbells keep your wrists straight, which helps if they've bothered you before.</p></details>`}
 const PU_T={vol:{n:"Volume",i:"🔥",d:"Sets at about 60% of your max"},lad:{n:"Ladder",i:"🪜",d:"Climb the steps, then repeat"},str:{n:"Strength",i:"🏋️",d:"Fewer, harder push-ups"},test:{n:"Max test",i:"🏆",d:"One all-out set, good form"}};
 const PU_ORDER=["vol","lad","str"];
 function puDef(){return{goal:100,max:45,max0:45,maxAt:today(),start:today(),testEvery:14,vol:{sets:5,pct:60,reps:27,rest:75},lad:{steps:[5,10,15,20],rounds:2,roundRest:120},str:{sets:4,lo:8,hi:12,kind:"Feet raised on a bench",rest:90},log:[],notes:[]}}
@@ -4833,10 +4855,11 @@ function puRender(){const B=$("puBody");if(!B)return;const P=pu();const T=today(
       <div class="putypes" role="group" aria-label="Session type">${["vol","lad","str","test"].map(k=>`<button type="button" class="putype${k===sel?" on":""}" data-putype="${k}" aria-pressed="${k===sel}">${k===n.type?`<span class="sug">Suggested</span>`:""}<b>${PU_T[k].i} ${PU_T[k].n}</b><small>${PU_T[k].d}</small></button>`).join("")}</div>
       <p class="muted">${esc(sel===n.type?n.why:(aft?`Chest day: targets are cut to about ${Math.round(PU_AFTER*100)}%.`:""))}${did.length?` You already did ${did.map(e=>PU_T[e.type].n.toLowerCase()).join(" and ")} today.`:yest?" You did push-ups yesterday: a rest day between sessions helps, so go easy if you feel worn.":""}</p>
       <p><b>Plan:</b> ${esc(puSummary(sel,aft,n.ease&&sel!=="test"))}</p>
+      ${sel==="str"?puWtHTML(false):""}
       <button type="button" class="pubtnp" data-pustart="${sel}">Start ${PU_T[sel].n.toLowerCase()} session</button>`}
   else{const A=puAct;const nx=A.sets.findIndex(x=>x.d==null);const done=A.sets.filter(x=>x.d!=null);const tot=done.reduce((a,x)=>a+x.d,0);
     h+=`<div class="spread" style="display:flex;justify-content:space-between;gap:8px;align-items:end;flex-wrap:wrap"><div><span class="pueye">In progress · started ${new Date(A.at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span><h3>${PU_T[A.type].i} ${PU_T[A.type].n}${A.after?` <small style="font-size:.8rem;color:#FF8AC4">after chest</small>`:""}${A.ease?` <small style="font-size:.8rem;color:#67E8F9">easing</small>`:""}</h3></div><b style="color:#FFD60A">${tot} rep${tot===1?"":"s"} so far</b></div>
-      ${A.type==="str"?`<label class="pufull" style="display:grid;gap:4px;font-size:.8rem;font-weight:700;color:#D9B8E8">Variation or weight used<input id="puKind" value="${esc(A.kind||P.str.kind)}" maxlength="60" style="font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid #6B3A8C;background:#14051F;color:#FFF3FB"></label>`:""}
+      ${A.type==="str"?`<label class="pufull" style="display:grid;gap:4px;font-size:.8rem;font-weight:700;color:#D9B8E8">Variation or weight used<input id="puKind" value="${esc(A.kind||P.str.kind)}" maxlength="60" style="font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid #6B3A8C;background:#14051F;color:#FFF3FB"></label>${puWtHTML(true)}`:""}
       <div style="display:grid;gap:8px">${A.sets.map((x,i)=>x.d!=null?`<div class="puset done"><div><b>${esc(x.lab)}</b><small>Target ${x.t}</small></div><span class="pudone">✓ ${x.d}</span><button type="button" class="pubtng sm" data-puundo="${i}" aria-label="Undo ${esc(x.lab)}">Undo</button></div>`
         :`<div class="puset${i===nx?" next":""}"><div><b>${esc(x.lab)}</b><small>${i===nx?"Up next · ":""}${A.type==="test"?"Enter how many you did":`Target ${x.t}`}${x.rest?` · then rest ${restFmt(x.rest)}`:""}</small></div><input type="number" inputmode="numeric" min="0" max="500" id="puIn${i}" value="${A.type==="test"?"":x.t}" aria-label="Reps done for ${esc(x.lab)}"><button type="button" class="puok" data-pudone="${i}">✓ Done</button></div>`).join("")}</div>
       <label class="punote">Session note<textarea id="puActNote" rows="2" maxlength="300" placeholder="How did your wrists, shoulders and elbows feel?">${esc(A.note||"")}</textarea></label>
@@ -4900,6 +4923,7 @@ $("puBody").addEventListener("input",ev=>{if(ev.target.id==="puActNote"&&puAct){
 $("puBody").addEventListener("toggle",ev=>{if(ev.target.matches&&ev.target.matches("details.puadj"))puAdjOpen=ev.target.open},true);
 $("puBody").addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t||t.matches("[data-chartdl]"))return;const P=pu();const d=t.dataset;
   if(d.putype){puPick=d.putype;puMsg=null;puRender();return}
+  if(d.puwt&&puAct&&$("puKind")){const o=PU_WT.find(x=>x.k===d.puwt);if(o){const inp=$("puKind");const m=String(inp.value).match(/(\d+(?:\.\d+)?)\s*(lb|kg)/i);inp.value=o.use+(m?`, ${m[1]} ${m[2]}`:", __ lb");puAct.kind=inp.value;inp.focus();const i=inp.value.indexOf("__");if(i>=0)inp.setSelectionRange(i,i+2)}return}
   if(d.pustart){if(!canEdit())return;const aft=d.pustart!=="test"&&puChest().today;const eas=d.pustart!=="test"&&puCoach().ease;puAct={type:d.pustart,date:today(),at:Date.now(),after:aft,ease:eas,note:"",sets:puPlan(d.pustart,aft,eas).map(x=>Object.assign({d:null},x)),kind:d.pustart==="str"?P.str.kind:""};puMsg=null;puDel=null;puTm=null;puWr("tlog-pu-tm",null);puWr("tlog-pu-act",puAct);puRender();puBtnPaint();
     setTimeout(()=>{const s=$("puSess");if(s)$("puWin").scrollTo({top:Math.max(0,s.offsetTop-150),behavior:"smooth"})},50);return}
   if(d.pudone!=null&&puAct){const i=Number(d.pudone);const inp=$("puIn"+i);const v=Math.round(Number(inp&&inp.value));if(!(v>=0)||inp.value===""){toast("Enter how many you did.",true);return}
