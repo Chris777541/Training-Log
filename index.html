@@ -324,6 +324,8 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .rhnote{display:grid;gap:1px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:.84rem}.rhnote .lbl{color:#0284C7}.rhnote.warn .lbl{color:#DC2626}
 .focusnote.fntmr{border-color:#7C3AED;background:linear-gradient(160deg,color-mix(in srgb,#7C3AED 12%,var(--surface)),var(--surface))}
 .fntomorrow{display:grid;gap:4px;margin-top:6px;padding-top:8px;border-top:1px dashed var(--line);font-size:.88rem}
+.fntd{display:grid;gap:6px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#0EA5E9 9%,transparent);border-left:4px solid #0EA5E9}.fntd ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.fntd li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;font-size:.88rem;line-height:1.4}
+.fntag{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:3px 7px;border-radius:99px;white-space:nowrap;color:#fff}.fntag.avoid{background:#DC2626}.fntag.light{background:#D97706}.fntag.care{background:#16A34A}
 .focusnote{display:grid;gap:8px;padding:14px 16px;border-radius:16px;border:2px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
 .focusnote .fnhead{display:grid;gap:2px}.focusnote .fnhead b{font-family:var(--display);font-size:1.15rem;line-height:1.25}
 .setupph{margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:8px 12px}.setupph summary{cursor:pointer;font-weight:700;font-size:.88rem}.setupph figure,.setupfig figure{margin:8px 0 0;display:grid;gap:4px}.setuppos{margin:6px 0 0;font-size:.86rem;font-weight:600}.setupph img,.setupfig img{width:100%;max-height:70vh;object-fit:contain;border-radius:10px;background:var(--sunk)}.setupph figcaption,.setupfig figcaption{font-size:.78rem;color:var(--muted)}
@@ -1718,9 +1720,28 @@ function groupedCards(items){
   return h?h+`</div></section>`:"";
 }
 /* ---------- BEFORE THE WORKOUT: which muscles to train, by rest and progress ---------- */
-function focusPicks(T){T=T||today();const since=isoMinus(T,90),wk=monStart(T);let G={};try{for(const g of muscleGains(42))G[g.part]=g.pct}catch(_){}
+/* what each tendon plan means for training the muscles around it, by severity, stage and morning pain.
+   level: avoid (left out of the focus), light (lighter work only), care (normal with care) */
+const TD_PARTS={patellar:[["Quads"],["Hamstrings & glutes"],"squats, lunges, leg press and leg extensions"],achilles:[["Calves"],[],"calf raises, running and jumping"],shoulder:[["Shoulders"],["Chest"],"overhead presses, lateral raises and wide-grip bench"],
+  tennis:[["Forearms"],["Back"],"wrist work and heavy overhand gripping (rows, deadlifts)"],golfer:[["Forearms"],["Biceps"],"wrist curls, curls and hard gripping"],gluteal:[["Hamstrings & glutes"],[],"hip thrusts, lunges and abductor work"],
+  hamstring:[["Hamstrings & glutes"],[],"leg curls, Romanian deadlifts and deep hip hinges"],triceps:[["Triceps"],["Chest"],"pushdowns, dips and close-grip pressing"]};
+function tdNotes(T){const out=[];T=T||today();
+  const lvlOf=(sev,k,pain)=>{let L=k===1?(sev==="mild"?1:0):k===2?(sev==="mild"?2:1):2;if(pain!=null&&pain>=6)L=0;else if(pain!=null&&pain>=4)L=Math.max(0,L-1);return["avoid","light","care"][L]};
+  const lastPain=ps=>{const x=ps.filter(q=>q.d<=T).slice(-1)[0];return x&&Math.round((parse(T)-parse(x.d))/864e5)<=2?x.v:null};
+  const rp=rhPlan();if(rp){const k=rhStage();const pain=lastPain(rhPains());const lv=pain!=null&&pain>=6?"avoid":k===3?(pain!=null&&pain>=4?"light":"care"):k===2?"light":"avoid";
+    out.push({name:"Biceps tendon",lv,parts:lv==="avoid"||k<3?["Biceps"]:[],k,pain,t:lv==="avoid"?`No direct biceps work${pain!=null&&pain>=6?` today: pain is ${pain}/10`:""}. The holds in the tendon section are your biceps training. Back and pulling days are fine, 2–3 reps short of failure, with no palms-up grips or drop sets.`
+      :lv==="light"?(k===2?"Biceps only through the plan's slow hammer curls. Regular curls and chin-ups wait for stage 3. Keep pulls 2–3 reps short of failure.":`Pain is ${pain}/10: keep curls light today and skip chin-ups.`)
+      :"Regular curls and chin-ups are back: about 8 hard sets a week, 1–2 reps short of failure, adding no more than 10% a week."})}
+  for(const p of tpActive()){if((p.start||T)>T)continue;const M=TD_PARTS[p.area];if(!M)continue;const k=tpK(p);const pain=lastPain(tpPains(p));const lv=lvlOf(p.lvl,k,pain);const pr=M[0].join(" and ").toLowerCase(),sc=M[1].join(" and ").toLowerCase();
+    out.push({name:tpName(p),lv,parts:lv==="avoid"?M[0]:[],k,pain,t:lv==="avoid"?`Skip ${pr} training${pain!=null&&pain>=6?` today: pain is ${pain}/10`:` for now (${p.lvl}, stage ${k})`}, including ${M[2]}. The plan's holds are your ${pr} work for now.${sc?` ${rpCap(sc)} can be trained lightly if it doesn't bring on the pain.`:""}`
+      :lv==="light"?`${rpCap(pr)}: lighter weights only, 3 reps short of failure, and stop if pain goes above 3/10.${pain!=null&&pain>=4?` Pain is ${pain}/10 today.`:""} Go easy on ${M[2]}.${sc?` ${rpCap(sc)}: normal, but watch the tendon.`:""}`
+      :`${rpCap(pr)} can be trained normally with care: build weights back gradually (no more than about 10% a week) and keep pain at 3/10 or less.`})}
+  return out}
+function tdNotesHTML(T,kind){const N=tdNotes(T);if(!N.length)return "";const tag={avoid:"Leave out",light:"Go light",care:"OK with care"};
+  return `<div class="fntd"><span class="eyebrow">Tendon plans${kind==="tomorrow"?" · tomorrow":""}</span><ul>${N.map(n=>`<li><span class="fntag ${n.lv}">${tag[n.lv]}</span><span><b>${esc(n.name)}</b> · ${esc(n.t)}</span></li>`).join("")}</ul></div>`}
+function focusPicks(T){T=T||today();let tdSkip=new Set();try{for(const n of tdNotes(T))for(const q of n.parts)tdSkip.add(q)}catch(_){}const since=isoMinus(T,90),wk=monStart(T);let G={};try{for(const g of muscleGains(42))G[g.part]=g.pct}catch(_){}
   const rows=[];for(const[p] of PARTS){if(p==="Cardio"||p==="Full body")continue;
-    if(p==="Biceps"&&rhStage()&&rhStage()<3)continue;
+    if(p==="Biceps"&&rhStage()&&rhStage()<3)continue;if(tdSkip.has(p))continue;
     const L=st.log.filter(e=>e.type!=="Cardio"&&e.date<T&&e.date>=since&&(e.part||partOf(e.exercise))===p&&mainSets(e).length);if(!L.length)continue;
     const last=L.reduce((a,e)=>e.date>a?e.date:a,"");const days=Math.round((parse(T)-parse(last))/864e5);
     let sets=0;const pct=G[p];
@@ -1730,21 +1751,21 @@ function focusPicks(T){T=T||today();const since=isoMinus(T,90),wk=monStart(T);le
 function focusWhy(r){return [`${r.days} day${r.days===1?"":"s"} since last`,r.sets<r.G?`${r.sets} of ${r.G} sets this week`:"",r.G===WK_SET_GOAL&&r.wdays<WK_DAY_GOAL?`${r.wdays} of ${WK_DAY_GOAL} days`:"",r.pct!=null&&r.pct<1?(r.pct<-0.5?"strength dipping":"strength flat"):""].filter(Boolean).join(" · ")}
 function focusSel(R){const ready=R.filter(r=>r.days>=2);return (ready.length?ready:R).slice(0,3)}
 /* Full focus note for a date. kind: "today" (before/during today's workout) or "tomorrow" (next day, counting everything logged through today) */
-function focusNoteFor(T,kind,sub){const R=focusPicks(T);if(!R.length)return "";const pick=focusSel(R);const t=today();
+function focusNoteFor(T,kind,sub){const R=focusPicks(T);if(!R.length)return tdNotes(T).length?`<div class="focusnote${kind==="tomorrow"?" fntmr":""}" id="focusNote"><div class="fnhead"><span class="eyebrow">${kind==="tomorrow"?"Tomorrow's focus":"Today's focus"}</span><b>Tendon plans</b></div>${tdNotesHTML(T,kind)}</div>`:"";const pick=focusSel(R);const t=today();
   const planned=new Set(st.log.filter(e=>e.date===T&&e.type!=="Cardio").map(e=>e.part||partOf(e.exercise)));
   const started=kind==="today"&&st.log.some(e=>e.date===T&&e.type!=="Cardio"&&mainSets(e).length);
   const rest=R.filter(r=>r.days<2).map(r=>r.p.toLowerCase());
   const eyebrow=kind==="tomorrow"?"Tomorrow's focus":started?"Today's focus":"Before you start";
   const title=kind==="tomorrow"?`Focus tomorrow: ${pick.map(r=>esc(r.p)).join(", ")}`:`Focus today: ${pick.map(r=>esc(r.p)).join(", ")}`;
   const tag=kind==="tomorrow"?"✓ in tomorrow's plan":"✓ in today's workout";
-  return `<div class="focusnote${kind==="tomorrow"?" fntmr":""}" id="focusNote"><div class="fnhead"><span class="eyebrow">${eyebrow}</span><b>${title}</b>${sub?`<small class="muted">${sub}</small>`:""}</div><ul>${pick.map(r=>`<li>${dotHTML(r.p)}<b>${esc(r.p)}</b><span>${focusWhy(r)}${planned.has(r.p)?` · <b class="fnin">${tag}</b>`:""}</span></li>`).join("")}</ul>${rest.length?`<small class="muted">Resting${kind==="tomorrow"?" tomorrow":""}: ${esc(rest.join(", "))} (trained ${kind==="tomorrow"?"today":"in the last day"}).</small>`:""}${rhStage()&&rhStage()<3?`<small class="muted">Biceps are left out: the blue rehab section covers them for now. Keep pulls 2–3 reps short of failure.</small>`:""}</div>`}
+  return `<div class="focusnote${kind==="tomorrow"?" fntmr":""}" id="focusNote"><div class="fnhead"><span class="eyebrow">${eyebrow}</span><b>${title}</b>${sub?`<small class="muted">${sub}</small>`:""}</div><ul>${pick.map(r=>`<li>${dotHTML(r.p)}<b>${esc(r.p)}</b><span>${focusWhy(r)}${planned.has(r.p)?` · <b class="fnin">${tag}</b>`:""}</span></li>`).join("")}</ul>${rest.length?`<small class="muted">Resting${kind==="tomorrow"?" tomorrow":""}: ${esc(rest.join(", "))} (trained ${kind==="tomorrow"?"today":"in the last day"}).</small>`:""}${tdNotesHTML(T,kind)}</div>`}
 function focusHTML(){const t=today(),tm=addDays(t,1);const D=st.days[t];if(st.ro)return "";
   const workedToday=st.log.some(e=>e.date===t&&e.type!=="Cardio"&&mainSets(e).length);
   if(st.day===tm)return focusNoteFor(tm,"tomorrow",workedToday?"Updated with today's workout.":"Based on everything logged so far. It updates as you log today's workout.");
   if(st.day!==t)return "";
   if(D&&D.closed)return focusNoteFor(tm,"tomorrow","Today's workout is done. Based on today's results:");
   let h=focusNoteFor(t,"today");
-  if(h&&workedToday){const R=focusPicks(tm);if(R.length){const pk=focusSel(R);h=h.replace(/<\/div>$/,`<div class="fntomorrow"><span class="eyebrow">Tomorrow, based on today so far</span><span>${pk.map(r=>`${dotHTML(r.p)}<b>${esc(r.p)}</b>`).join(" · ")}</span></div></div>`)}}
+  if(h&&workedToday){const R=focusPicks(tm);if(R.length){const pk=focusSel(R);const av=tdNotes(tm).filter(n=>n.lv==="avoid").flatMap(n=>n.parts);h=h.replace(/<\/div>$/,`<div class="fntomorrow"><span class="eyebrow">Tomorrow, based on today so far</span><span>${pk.map(r=>`${dotHTML(r.p)}<b>${esc(r.p)}</b>`).join(" · ")}</span>${av.length?`<small class="muted">Still left out for your tendons: ${esc([...new Set(av)].join(", ").toLowerCase())}.</small>`:""}</div></div>`)}}
   return h}
 function renderDay(){
   const t=today();$("dayLabel").textContent=st.day===t?"Today · "+longD(st.day):longD(st.day)+", "+parse(st.day).getFullYear();
@@ -2789,11 +2810,11 @@ const TP_AREAS={
     test:"Grip something firmly, or curl a light weight with your palm facing up.",
     s:[null,["Wrist flexion isometric hold"],["Eccentric wrist flexion (golfer's elbow)"],["Eccentric wrist flexion (golfer's elbow)","Slow reverse curl"]],
     avoid:"Go easy on heavy curls, chin-ups and hard gripping until stage 3.",s3x:"In stage 3, curls and chin-ups come back gradually."},
-  gluteal:{n:"Gluteal tendon (outer hip)",w:"outside of the hip",part:"Glutes",limb:"leg",
+  gluteal:{n:"Gluteal tendon (outer hip)",w:"outside of the hip",part:"Hamstrings & glutes",limb:"leg",
     test:"Stand on the sore leg only for 30 seconds.",
     s:[null,["Hip abduction isometric hold (machine)","Hamstring bridge isometric hold"],["Slow hip abduction (machine)","Slow heavy leg press"],["Slow hip abduction (machine)","Slow heavy Romanian deadlift"]],
     avoid:"Avoid crossing your legs, sleeping on the sore side and long stretches of the outer hip.",s3x:"In stage 3, single-leg work (step-ups, split squats) comes back gradually."},
-  hamstring:{n:"Hamstring tendon (sit bone)",w:"under the buttock, at the sit bone",part:"Hamstrings",limb:"leg",
+  hamstring:{n:"Hamstring tendon (sit bone)",w:"under the buttock, at the sit bone",part:"Hamstrings & glutes",limb:"leg",
     test:"Sit on a hard chair for 10 minutes, or do a slow single-leg bridge.",
     s:[null,["Hamstring bridge isometric hold"],["Slow leg curl","Slow heavy Romanian deadlift"],["Slow leg curl","Slow heavy Romanian deadlift"]],
     avoid:"Go easy on deep hamstring stretches, sprinting and long sitting on hard seats until stage 3.",s3x:"In stage 3, faster running comes back gradually."},
