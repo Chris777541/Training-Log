@@ -1456,7 +1456,7 @@ function wStep(){return unit()==="kg"?1.25:5}
 const LATSTACK={lb:[22,33,44,55,66,77,88,99,110,121,143,165,187,209,231,253,275,297],kg:[10,15,20,25,30,35,40,45,50,55,65,75,85,95,105,115,125,135]};
 const STACKS={"lat pulldown":LATSTACK,"lat pulldown, machine":LATSTACK,"v-bar pulldown":LATSTACK};
 const HLSTACK=(()=>{const lb=[];for(let w=20;w<=245;w+=5)lb.push(w);return{lb,kg:lb.map(w=>Math.round(w/2.20462*2)/2)}})(); /* 20–240 lb stack in 10s, plus the +5 lb add-on */
-STACKS["nautilus high leverage"]=HLSTACK;STACKS["leverage high row"]=HLSTACK;
+STACKS["nautilus high leverage row"]=HLSTACK;STACKS["nautilus high leverage"]=HLSTACK;STACKS["leverage high row"]=HLSTACK;
 /* Hip adductor / abductor machine at Chris's gym: 20–200 lb in 10 lb steps, plus a yellow +5 lb lever. */
 const HIPSTACK=(()=>{const lb=[];for(let w=20;w<=205;w+=5)lb.push(w);return{lb,kg:lb.map(w=>Math.round(w/2.20462*2)/2)}})();
 STACKS["thigh adductor"]=HIPSTACK;STACKS["thigh abductor"]=HIPSTACK;STACKS["hip abduction isometric hold (machine)"]=HIPSTACK;
@@ -1635,7 +1635,7 @@ function handleErr(err){const code=err&&err.code;
   if(code==="invalid_argument"&&st.db){st.ro=true;showBanner("You can view this log, but changes can't be saved from your account.")}
   toast(code==="quota_exceeded"?"Storage is full. Delete some old workouts and try again.":"Couldn't save. Check your connection and try again.",true)}
 /* Exercises that were renamed: old log entries move to the new name so history stays together */
-const EX_RENAME={"Leverage High Row":"Nautilus high leverage","Lat pulldown, machine":"Nautilus lat pulldown machine","Reverse Machine Flyes":"Reverse pec deck"};
+const EX_RENAME={"Leverage High Row":"Nautilus high leverage row","Nautilus high leverage":"Nautilus high leverage row","Lat pulldown, machine":"Nautilus lat pulldown machine","Reverse Machine Flyes":"Reverse pec deck"};
 function exRenameRun(){if(st.ro)return;for(const e of st.log){const n=EX_RENAME[e.exercise];if(n){e.exercise=n;persist(e.id)}}
   try{const P=st.settings&&st.settings.plan;if(P&&Array.isArray(P.lifts))for(const L of P.lifts)if(EX_RENAME[L.name])L.name=EX_RENAME[L.name]}catch(_){}}
 function persist(id){
