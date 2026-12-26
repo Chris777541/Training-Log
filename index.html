@@ -292,6 +292,9 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .rhgrp .nextrow>button{grid-column:1/-1}
 .rhgrp .nextrow select{min-width:4.2em}
 .rhrepair{border:3px solid var(--fg);background:var(--surface)}
+.rhprog{display:grid;gap:6px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#0EA5E9 10%,transparent)}.rhpt{display:grid;gap:1px}.rhpt b{font-size:1rem}.rhpt span{font-size:.8rem}
+.rhpbar{display:flex;gap:4px}.rhps{display:grid;gap:3px;min-width:0}.rhps::before{content:"";grid-area:1/1;height:10px;border-radius:99px;background:color-mix(in srgb,var(--fg) 14%,transparent)}
+.rhps i{grid-area:1/1;height:10px;border-radius:99px;background:#0EA5E9;display:block}.rhps.on i{background:linear-gradient(90deg,#0EA5E9,#22C55E)}.rhps small{font-size:.68rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rhps.on small{color:var(--fg);font-weight:700}
 .rhextra{border:2px dashed color-mix(in srgb,var(--fg) 55%,transparent);background:color-mix(in srgb,var(--surface) 70%,transparent)}
 .rhglab{display:grid;gap:2px}.rhglab b{font-size:1.02rem}.rhglab small{color:var(--muted);font-size:.8rem}
 .rhgtag{justify-self:start;font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:99px}
@@ -2742,6 +2745,15 @@ function renderRhProgress(){const pn=$("rhProg");if(!pn)return;const r=rhPlan();
   if(hp.length>1)lineChart(hc,hp,{color:"#0284C7",fmt:one,unitLbl:"s",label:"Longest hold each session"});else hc.innerHTML=`<div class="empty">${hp.length?"One hold session so far. The line appears after your second.":"Log your biceps holds in the tendon section on the Log page to see them here."}</div>`;dl(hc);
   for(const cc of B.querySelectorAll("[data-rhn]")){const L=byEx(cc.dataset.rhn);const cp=perDay(L,e=>topWt(e)||Math.max(0,...(e.setList||[]).map(x=>conv(x.w,e.unit))));
     if(cp.length>1)lineChart(cc,cp,{color:"#0369A1",fmt:one,unitLbl:unit(),label:cc.dataset.title});else cc.innerHTML=`<div class="empty">One session so far. The line appears after your second.</div>`;dl(cc)}}
+/* where you are in the repair plan: day X of Y in this stage, plus the whole plan */
+const RH_LEN=[0,14,28,42];
+function rhProgHTML(d){const r=rhPlan();if(!r)return "";const k=rhStage();const st0=r.stageAt||r.start||d;if(d<st0)return "";
+  const day=Math.round((parse(d)-parse(st0))/864e5)+1;const len=RH_LEN[k];const mn=RH_STAGES[k].min;
+  const before=RH_LEN.slice(1,k).reduce((a,b)=>a+b,0);const total=RH_LEN[1]+RH_LEN[2]+RH_LEN[3];
+  const seg=i=>{const f=i<k?1:i>k?0:Math.min(1,day/RH_LEN[i]);return `<span class="rhps${i===k?" on":""}" style="flex:${RH_LEN[i]}"><i style="width:${Math.round(f*100)}%"></i><small>${i}. ${RH_STAGES[i].name}</small></span>`};
+  const note=day<mn?`You can move on from day ${mn} once morning pain stays at 3/10 or less for 3 check-ins.`:day<=len?(k<3?`Ready to move on once morning pain stays at 3/10 or less for 3 check-ins.`:`Last stage: finish once pain stays at 2/10 or less.`):`Past the usual ${len} days. That's fine: the plan moves on when your pain allows.`;
+  let rec="";try{const X=rhRecovery();if(X&&X.date)rec=` · full recovery about ${short(X.date)}`}catch(_){}
+  return `<div class="rhprog" aria-label="Repair plan progress"><div class="rhpt"><b>Stage ${k} · ${esc(RH_STAGES[k].name)}: day ${day} of ${len}</b><span class="muted">Plan day ${Math.min(before+day,total+99)} of about ${total}${rec}</span></div><div class="rhpbar">${[1,2,3].map(seg).join("")}</div><small class="muted">${esc(note)}</small></div>`}
 function rhSectionHTML(){try{rhEnsure()}catch(err){console.error(err)}const d=st.day;const items=(st.rh||[]).filter(e=>e.date===d).sort((a,b)=>(a.ord||0)-(b.ord||0));const on=!!rhPlan();
   if(!items.length&&!(on&&d===today()))return "";const r=rhPlan();const v=r?(r.pain||{})[d]:null;const T=on?rhToday(d):null;const A=on?rhAdvice():null;const k=rhStage();
   const done=items.filter(e=>e.done).length;
@@ -2750,7 +2762,7 @@ function rhSectionHTML(){try{rhEnsure()}catch(err){console.error(err)}const d=st
    ${T&&T.why?`<div class="rhwhy">${esc(T.why)}${v==null&&d===today()?" Rate your pain and this updates.":""}</div>`:""}
    ${A&&v!=null&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-rhgo="${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}`;
   const R=items.filter(e=>RH_NAMES.has(e.exercise)),X=items.filter(e=>!RH_NAMES.has(e.exercise));
-  const grp=(on||R.length?`<div class="rhgrp rhrepair" role="group" aria-label="Tendon repair plan"><div class="rhglab"><span class="rhgtag">🩹 Repair plan</span><b>Biceps tendon repair</b><small>${k?`Stage ${k}: ${RH_STAGES[k].name} · `:""}set by your plan and your morning pain</small></div>${on?planW:""}${R.length?R.map(card).join(""):`<small class="muted">Nothing from the repair plan today.</small>`}</div>`:"")
+  const grp=(on||R.length?`<div class="rhgrp rhrepair" role="group" aria-label="Tendon repair plan"><div class="rhglab"><span class="rhgtag">🩹 Repair plan</span><b>Biceps tendon repair</b><small>${k?`Stage ${k}: ${RH_STAGES[k].name} · `:""}set by your plan and your morning pain</small></div>${on?rhProgHTML(d):""}${on?planW:""}${R.length?R.map(card).join(""):`<small class="muted">Nothing from the repair plan today.</small>`}</div>`:"")
     +(X.length?`<div class="rhgrp rhextra" role="group" aria-label="Tendon exercises"><div class="rhglab"><span class="rhgtag">💪 Tendon exercises</span><b>Extra tendon work</b><small>Added by you · not part of the repair plan</small></div>${X.map(card).join("")}</div>`:"");
   return `<section class="rhsec" aria-label="Biceps tendon rehab" data-rail="Tendon" data-rail-full="Biceps tendon rehab"><div class="rhhead"><div><span class="eyebrow">Separate from your workout</span><b>${items.some(e=>!RH_NAMES.has(e.exercise))?"Tendon rehab":"Biceps tendon rehab"}</b>${k?`<small>Stage ${k}: ${RH_STAGES[k].name}${items.length?` · ${done} of ${items.length} done`:""}</small>`:""}</div></div>
    ${grp}<small class="muted">These don't count toward your workout time or weekly sets. Their calories are added to the day's total.</small></section>`}
