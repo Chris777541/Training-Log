@@ -2997,7 +2997,12 @@ function rhAdvice(){const r=rhPlan();if(!r)return null;const k=rhStage();const p
   if(k===3&&days>=RH_STAGES[3].min&&last.length>=3&&last.every(x=>x.v<=2))return{kind:"done",t:"Pain has stayed low through the whole plan. You can finish it and keep one hold or slow curl session a week."};
   return{kind:"wait",t:k<3?`Day ${days+1} of stage ${k}. Move on after at least ${RH_STAGES[k].min} days once pain stays at 3/10 or less for 3 check-ins in a row.`:`Day ${days+1} of the last stage.`}}
 async function rhSave(patch){const P=Object.assign({},plan(),(st.settings.plan||{}));P.rehab=Object.assign({},P.rehab||{},patch);st.settings.plan=P;try{await saveSettings()}catch(_){toast("Couldn't save. Check your connection.",true)}reapplyPlan();renderAll()}
-function rhSeed(){try{if(localStorage.getItem("tlog-rh-seed")==="1")return}catch(_){}if(!canEdit()||!st.settings)return;
+function rhRestore(){try{if(localStorage.getItem("tlog-rh-restore1")==="1")return}catch(_){}if(!canEdit()||!st.settings||!ready.settings||!ready.log)return;
+  const P=Object.assign({},plan(),(st.settings.plan||{}));
+  if(!P.rehab){const ds=(st.rh||[]).concat(st.log).filter(e=>RH_NAMES.has(e.exercise)).map(e=>e.date).sort();const st0=ds[0]||"2026-12-20";
+    P.rehab={on:true,id:"distal-biceps",start:st0,stage:1,stageAt:st0,pain:{},sore:"left"};st.settings.plan=P;saveSettings().catch(()=>{});setTimeout(()=>{try{renderAll()}catch(_){}},0)}
+  try{localStorage.setItem("tlog-rh-restore1","1")}catch(_){}}
+function rhSeed(){try{rhRestore()}catch(err){console.error(err)}try{if(localStorage.getItem("tlog-rh-seed")==="1")return}catch(_){}if(!canEdit()||!st.settings)return;
   const P=Object.assign({},plan(),(st.settings.plan||{}));if(!P.rehab){P.rehab={on:true,id:"distal-biceps",start:today(),stage:1,stageAt:today(),pain:{}};st.settings.plan=P;saveSettings().catch(()=>{})}
   try{localStorage.setItem("tlog-rh-seed","1")}catch(_){}}
 /* Dumbbell loads for the tendon exercises: start light at 15 lb (from Dec 23, 2026) and add 5 lb only after two
@@ -4831,7 +4836,7 @@ $("plSave").onclick=async()=>{if(!canEdit())return;const u=unit();const av=$("pl
   const old=liftGoals();const pl=old.find(L=>L.name===ln)||{};let lifts=old.slice();
   if(ln){const g={name:ln,target:lw,unit:u,by:lb,start:(Number(pl.target)===lw&&pl.unit===u&&pl.start)?pl.start:today()};const i=lifts.findIndex(L=>L.name===ln);if(i>=0)lifts[i]=g;else lifts.push(g)}
   const lift=lifts[0]||null;
-  st.settings.plan={goal:$("plGoal").value,exp:$("plExp").value,gainKg,months,start:gainKg?((prev.gainKg!==gainKg||prev.months!==months||!prev.start)?today():prev.start):null,lift,lifts,savedAt:new Date().toISOString()};
+  st.settings.plan=Object.assign({},st.settings.plan||{},{goal:$("plGoal").value,exp:$("plExp").value,gainKg,months,start:gainKg?((prev.gainKg!==gainKg||prev.months!==months||!prev.start)?today():prev.start):null,lift,lifts,savedAt:new Date().toISOString()});
   const n=reapplyPlan();$("plSave").blur();await guard(saveSettings,"plStatus","Saved"+(n?` · ${n} exercise${n===1?"":"s"} updated`:""));renderAll()};
 
 /* ---------- REST TIMER (counts up from the last logged set) ---------- */
@@ -5200,6 +5205,7 @@ function isoRoute(){if(!ready.log||!canEdit())return;const T=today();const mv=st
   for(const e of mv){e.rh=true;e.rhUser=true;e.ord=100+(e.ord||0);st.log=st.log.filter(x=>x!==e);st.rh=(st.rh||[]).concat(e);persist(e.id)}
   if(st.day>=T)setTimeout(()=>toast(mv.length===1?`${mv[0].exercise} is in the tendon section, below your workout.`:`${mv.length} isometric holds moved to the tendon section, below your workout.`),60)}
 function renderAll(){
+  try{rhRestore()}catch(err){console.error(err)}
   try{isoRoute()}catch(err){console.error(err)}
   maybeSeed();migrateBuiltins();buildRail();
   $("unitSel").value=unit();
