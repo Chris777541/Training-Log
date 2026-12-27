@@ -292,6 +292,9 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .rhgrp .nextrow>button{grid-column:1/-1}
 .rhgrp .nextrow select{min-width:4.2em}
 .rhrepair{border:3px solid var(--fg);background:var(--surface)}
+.scres{display:grid;gap:8px;padding:12px;border-radius:14px;border:2px solid #16A34A;background:color-mix(in srgb,#16A34A 8%,transparent)}.scres.flare{border-color:#D97706;background:color-mix(in srgb,#D97706 10%,transparent)}
+.sclist{margin:0;padding:0;list-style:none;display:grid;gap:6px}.sclist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center}.sclist li small{grid-column:2}
+.sck{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:3px 7px;border-radius:99px;color:#fff;background:#0EA5E9}.sck.hsr{background:#7C3AED}.sck.ecc{background:#DB2777}
 .tpcard{display:grid;gap:8px;padding:12px;border-radius:14px;border:2px solid var(--fg);background:var(--surface)}.tpcard.off{border-style:dashed;opacity:.8}.tphead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
 .tplvl{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,#16A34A 18%,transparent)}.tplvl.moderate{background:color-mix(in srgb,#D97706 22%,transparent)}.tplvl.severe{background:color-mix(in srgb,#DC2626 22%,transparent)}
 .tpform{display:grid;gap:12px;padding:12px;border-radius:14px;border:2px solid #0EA5E9;background:color-mix(in srgb,#0EA5E9 6%,transparent)}.tpq{display:grid;gap:6px}.tparea{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
@@ -2731,14 +2734,17 @@ function rhSchedule(kind,L){const k=rhStage();if(!k||kind==="C"||kind==="R")retu
   return out.filter(x=>!RH_NAMES.has(x.name))}
 const RH_NAMES=new Set([RH_ISO,RH_HAM,RH_BAR,RH_ECC]);
 /* What today's rehab section holds: from the stage, the day of the week and this morning's pain */
-function rhToday(date){const k=rhStage();if(!k)return[];const r=rhPlan();const pain=(r.pain||{})[date];let x=null;try{x=schDay(date)}catch(_){}
+function rhCap(){const r=rhPlan();return (r&&r.cap)||2}
+function rhSel(){return scPick("biceps",rhStage()||1,rhCap())}
+function rhToday(date){const k=rhStage();if(!k)return[];const sel=rhSel();const has=n=>sel.includes(n);const r=rhPlan();const pain=(r.pain||{})[date];let x=null;try{x=schDay(date)}catch(_){}
   const H=RH_HSR[schCfg().mode]||RH_HSR.split;const hi=x?H.indexOf(x.k):-1;const I=(sets,t)=>({name:RH_ISO,sets,t});
   if(pain!=null&&pain>=6)return{list:[I(3,"30 sec")],why:`Pain ${pain}/10: light holds only today (3 × 30 s, easy effort). Skip anything that hurts more.`};
   if(pain!=null&&pain>=4)return{list:[I(k===1?5:4,"45 sec")],why:`Pain ${pain}/10: holds only today to settle it. ${k>1?"The curls wait until pain is 3/10 or less.":""}`};
   if(k===1)return{list:[I(5,"45 sec")],why:"Stage 1 Settle: 5 holds of 45 s every day."};
-  if(k===2)return hi>=0?{list:[I(3,"45 sec"),{name:RH_HAM,sets:4,t:"8–12"}],why:"Stage 2 Build: warm-up holds, then slow hammer curls."}:{list:[I(3,"45 sec")],why:"Stage 2 Build: holds only today. Slow hammer curls are on "+H.map(q=>SCH_KIND[q][1]).join(" and ")+" days."};
-  if(hi===0)return{list:[I(3,"45 sec"),{name:RH_BAR,sets:4,t:"8–12"}],why:"Stage 3 Strengthen: warm-up holds, then slow heavy barbell curls."};
-  if(hi===1)return{list:[I(3,"45 sec"),{name:RH_HAM,sets:3,t:"8–12"},{name:RH_ECC,sets:3,t:"12–15"}],why:"Stage 3 Strengthen: warm-up holds, slow hammer curls and slow-lowering curls."};
+  if(k===2)return hi>=0?{list:[I(3,"45 sec"),{name:RH_HAM,sets:4,t:"8–12"}].concat(has(RH_ECC)?[{name:RH_ECC,sets:2,t:"12–15"}]:[]),why:`Stage 2 Build: warm-up holds, then slow hammer curls${has(RH_ECC)?" and light slow-lowering curls (your check-in added them)":""}.`}:{list:[I(3,"45 sec")],why:"Stage 2 Build: holds only today. Slow hammer curls are on "+H.map(q=>SCH_KIND[q][1]).join(" and ")+" days."};
+  const W=has(RH_ISO)?[I(3,"45 sec")]:[];
+  if(hi===0)return has(RH_BAR)?{list:W.concat([{name:RH_BAR,sets:4,t:"8–12"}]),why:`Stage 3 Strengthen: ${W.length?"warm-up holds, then ":""}slow heavy barbell curls.`}:{list:W.concat([{name:RH_HAM,sets:4,t:"8–12"}]),why:"Stage 3 Strengthen: warm-up holds, then slow hammer curls (barbell curls join after a better check-in)."};
+  if(hi===1)return{list:W.concat([{name:RH_HAM,sets:3,t:"8–12"}]).concat(has(RH_ECC)?[{name:RH_ECC,sets:3,t:"12–15"}]:[]),why:`Stage 3 Strengthen: ${W.length?"warm-up holds, ":""}slow hammer curls${has(RH_ECC)?" and slow-lowering curls":""}.`};
   return{list:[],why:"Stage 3 Strengthen: rest day for the tendon. Your next tendon session is on "+H.map(q=>SCH_KIND[q][1]).join(" or ")+" day."}}
 let rhBusy=false;
 function rhEnsure(){const d=st.day;if(rhBusy||!rhPlan()||d!==today()||!canEdit()||!ready.log||!ready.settings)return;const T=rhToday(d);const want=T.list||[];
@@ -2883,14 +2889,16 @@ function tpHoldSec(p){const H=(st.rh||[]).filter(e=>e.tp===p.id&&TIMED.has(e.exe
   for(let i=1;i<byDay.length;i+=2){if(sec>=45)break;if(full(byDay[i])&&full(byDay[i-1]))sec+=5}
   if(now!=null&&now>=6)return Math.max(20,sec-10);return Math.min(45,sec)}
 /* today's list for one plan */
-function tpToday(p,date){const A=TP_AREAS[p.area];if(!A)return{list:[],why:""};const k=tpK(p);const pain=(p.pain||{})[date];const sec=tpHoldSec(p);const iso=A.s[1];
+function tpCap(p){return p.cap||(p.lvl==="severe"?1:2)}
+function tpToday(p,date){const A=TP_AREAS[p.area];if(!A)return{list:[],why:""};const k=tpK(p);const pain=(p.pain||{})[date];const sec=tpHoldSec(p);const sel=scPick(p.area,k,tpCap(p));const isoAll=(SC_POOL[p.area]||{}).iso||A.s[1];
+  const isoSel=sel.filter(n=>TDN[n]&&TDN[n].k==="iso");const iso=k===1?(isoSel.length?isoSel:isoAll.slice(0,1)):isoAll.slice(0,1);
   const H=(sets,s)=>iso.map((n,i)=>({name:n,sets:i===0?sets:Math.max(2,sets-2),t:`${s} sec`}));
   if(pain!=null&&pain>=6)return{list:H(3,Math.min(30,sec)),why:`Pain ${pain}/10: light holds only today, easy effort. Skip anything that hurts more.`};
   if(pain!=null&&pain>=4)return{list:H(p.hold.sets,sec),why:`Pain ${pain}/10: holds only today to settle it.`};
   if(k===1)return{list:H(p.hold.sets,sec),why:`Stage 1 Settle: ${p.hold.sets} holds of ${sec} s every day.`};
-  const load=tpDays(p,date)%2===0;const L=A.s[k].map(n=>({name:n,sets:k===2?4:3,t:TDN[n]?TDN[n].t:"8–12"}));
-  if(!load)return{list:H(3,sec),why:`Stage ${k} ${TP_STAGE_NAMES[k]}: holds only today. The slow loaded exercises are every other day.`};
-  return{list:H(3,sec).slice(0,1).concat(L.filter(x=>!iso.includes(x.name))),why:`Stage ${k} ${TP_STAGE_NAMES[k]}: warm-up holds, then slow loaded reps (3 s up, 3 s down).`}}
+  const load=tpDays(p,date)%2===0;const L=sel.filter(n=>!(TDN[n]&&TDN[n].k==="iso")).map(n=>({name:n,sets:TDN[n]&&TDN[n].k==="ecc"?3:(k===2?4:3),t:TDN[n]?TDN[n].t:"8–12"}));const warm=sel.some(n=>TDN[n]&&TDN[n].k==="iso")?H(3,sec).slice(0,1):[];
+  if(!load)return{list:H(3,sec).slice(0,1),why:`Stage ${k} ${TP_STAGE_NAMES[k]}: a short set of holds today. The slow loaded exercises are every other day.`};
+  return{list:warm.concat(L),why:`Stage ${k} ${TP_STAGE_NAMES[k]}: ${warm.length?"warm-up holds, then ":""}${L.length} loaded exercise${L.length===1?"":"s"} (${SC_CAPN[tpCap(p)]}). 3 s up, 3 s down.`}}
 let tpBusy=false;
 function tpEnsure(){const d=st.day;if(tpBusy||d!==today()||!canEdit()||!ready.log||!ready.settings)return;let ch=false;const skip=new Set((st.days[d]||{}).rhSkip||[]);
   for(const p of tpActive()){const want=tpToday(p,d).list;const A=TP_AREAS[p.area];
@@ -2911,7 +2919,7 @@ function tpGroupHTML(p,items,d){const A=TP_AREAS[p.area]||{};const k=tpK(p);cons
     ${tpProgHTML(p,d)}
     ${d===today()&&!st.ro?`<div class="rhq"><b>${esc(A.n||"Tendon")} pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: ${esc((A.test||"").replace(/\.$/,"").replace(/^./,c=>c.toLowerCase()))}.</span></div>${tpChips(p,v)}`:""}
     ${T.why?`<div class="rhwhy">${esc(T.why)}${v==null&&d===today()?" Rate your pain and this updates.":""}</div>`:""}
-    ${Ad&&v!=null&&Ad.kind!=="wait"?`<div class="rhadv ${Ad.kind}">${esc(Ad.t)}${Ad.kind==="ready"?` <button type="button" class="ghost sm" data-tpgo="${p.id}|${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}
+    ${Ad&&v!=null&&Ad.kind!=="wait"?`<div class="rhadv ${Ad.kind}">${esc(Ad.t)}${Ad.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="${p.id}|${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}
     ${items.length?items.map(card).join(""):`<small class="muted">Nothing from this plan today.</small>`}</div>`}
 function tpNote(e){const p=tpGet(e.tp);if(!p)return "";const k=tpK(p);const A=TP_AREAS[p.area]||{};const sec=parseInt(e.target)||45;const L=tpLoad(p,e.exercise,TIMED.has(e.exercise)?sec:e.target);
   const side=p.side&&p.side!=="both"?`<span>Do the ${p.side} ${A.limb||"side"} first and let it set the ${TIMED.has(e.exercise)?"hold time":"weight and reps"}; the other side just matches it.</span>`:"";
@@ -2936,13 +2944,13 @@ function tpCardHTML(p){const A=TP_AREAS[p.area]||{};const k=tpK(p);const Ad=tpAd
   if(!p.on)return `<div class="tpcard off"><div class="tphead"><b>${esc(tpName(p))}</b><span class="muted">Finished or stopped${p.endedAt?` on ${short(p.endedAt)}`:""}</span></div><div class="row"><button type="button" class="ghost sm" data-tprestart="${p.id}">Restart</button><button type="button" class="ghost sm" data-tpdel="${p.id}">Delete</button></div></div>`;
   return `<div class="tpcard"><div class="tphead"><b>${esc(tpName(p))}</b><span class="tplvl ${p.lvl}">${rpCap(p.lvl)} · score ${p.score}/48</span></div>
    <small class="muted">${esc(A.w?rpCap(A.w):"")} · started ${short(p.start)}${p.reactive?" · recent flare-up, so a longer settle stage":""}${p.chronic?" · long-standing, so a longer build stage":""}</small>
-   <ol class="rhsteps">${[1,2,3].map(i=>`<li class="${i<k?"done":i===k?"on":""}"><b>Stage ${i}: ${TP_STAGE_NAMES[i]}</b> <span class="muted">about ${p.len[i]} days</span><br><span>${TP_STAGE_GOAL[i]} ${esc(A.s?A.s[i].join(", "):"")}.</span></li>`).join("")}</ol>
+   <ol class="rhsteps">${[1,2,3].map(i=>`<li class="${i<k?"done":i===k?"on":""}"><b>Stage ${i}: ${TP_STAGE_NAMES[i]}</b> <span class="muted">about ${p.len[i]} days</span><br><span>${TP_STAGE_GOAL[i]} ${esc(scPick(p.area,i,i===k?tpCap(p):2).join(", "))}.</span></li>`).join("")}</ol><small class="muted">Stage ${k} uses ${SC_CAPN[tpCap(p)]}${(p.checks||[]).length?` from your check-in on ${short(p.checks.slice(-1)[0].date)}`:" (set from your answers)"}. Check in any time to adjust it.</small>
    <p style="margin:0"><b>Holds:</b> ${p.hold.sets} × ${p.hold.sec} s at about ${p.hold.eff}/10 effort to start${p.hold.sec<45?", growing 5 s at a time to 45 s as pain allows":""}. <b>Weights:</b> start light and go up one step after two complete sessions with pain at 3/10 or less. They appear on the Log page each day, adjusted to your morning pain.</p>
    <p style="margin:0" class="muted">${esc(A.avoid||"")} ${esc(A.s3x||"")}</p>
    <div class="rhadv ${Ad.kind}">${esc(Ad.t)}</div>
    <small class="muted">Expected full recovery about ${longD(R.date)}${R.now!=null&&R.now>=4?`, including extra time because pain is ${R.now}/10`:""}.</small>
    ${ps.length?`<div class="rhpain">${ps.map(x=>`<span title="${short(x.d)}: ${x.v}/10"><i style="height:${Math.max(4,x.v*10)}%;background:${x.v<=3?"var(--good)":x.v<=5?"var(--warn)":"#DC2626"}"></i><small>${x.v}</small></span>`).join("")}</div>`:`<small class="muted">Rate the pain on the Log page each morning to track it here.</small>`}
-   <div class="row">${k<3?`<button class="primary sm" type="button" data-tpgo="${p.id}|${k+1}">Move to stage ${k+1}</button>`:`<button class="primary sm" type="button" data-tpend="${p.id}">Finish the plan</button>`}${k>1?`<button class="ghost sm" type="button" data-tpgo="${p.id}|${k-1}">Back to stage ${k-1}</button>`:""}${k<3?`<button class="ghost sm" type="button" data-tpend="${p.id}">Stop</button>`:""}</div></div>`}
+   <div class="row">${k<3?`<button class="primary sm" type="button" data-scopen="${p.id}|${k+1}">Move to stage ${k+1}</button>`:`<button class="primary sm" type="button" data-tpend="${p.id}">Finish the plan</button>`}${k>1?`<button class="ghost sm" type="button" data-tpgo="${p.id}|${k-1}">Back to stage ${k-1}</button>`:""}<button class="ghost sm" type="button" data-scopen="${p.id}|${k}">Check in</button>${k<3?`<button class="ghost sm" type="button" data-tpend="${p.id}">Stop</button>`:""}</div></div>`}
 function renderTpPanel(){const b=$("tpBody");if(!b)return;const L=tpAll();
   b.innerHTML=(L.length?L.map(tpCardHTML).join(""):`<p class="muted" style="margin:0">Start a plan for any other sore tendon. A few questions set how long each stage lasts and how hard to start. Your biceps plan isn't affected.</p>`)
    +(tpDraft?tpFormHTML():`<div class="row"><button type="button" class="primary" data-tpnew="1">+ Start a new tendon plan</button></div>`)
@@ -2963,6 +2971,60 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("[data-tpnew],[
   if(D.tpend){const p=tpGet(D.tpend);if(!p)return;tpSave(D.tpend,{on:false,endedAt:today()});toast(`${tpName(p)} plan stopped`);return}
   if(D.tprestart){tpSave(D.tprestart,{on:true,stage:1,stageAt:today(),start:today()});return}
   if(D.tpdel){if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Tap again to delete";setTimeout(()=>{if(b.isConnected){b.dataset.armed="";b.textContent="Delete"}},4000);return}tpRemove(D.tpdel);toast("Plan deleted")}});
+
+/* ---------- STAGE CHECK-IN: a few questions before moving stage (or any time) that set how many different
+   tendon exercises the plan uses, picked from the tendon library. cap: 1 = fewer, 2 = standard, 3 = more ---------- */
+const SC_Q=[
+  {k:"pain",q:"Pain during the plan's exercises over the past week?",n:true},
+  {k:"morn",q:"The morning after a session, how does it feel?",o:["Better","About the same","Worse"]},
+  {k:"eff",q:"How hard did the last sets or holds feel?",o:["Easy","Moderate","Very hard"]},
+  {k:"daily",q:"Everyday use (carrying, stairs, gripping)?",o:["No pain","Mild pain","Painful"]},
+  {k:"done",q:"How many planned sessions did you finish last week?",o:["All of them","Most","Only a few"]},
+  {k:"test",q:"The morning test movement compared with when you started this stage?",o:["Much better","A bit better","Same or worse"]}];
+function scScore(a){const p=+a.pain;const pts=(p<=2?2:p<=4?1:0)+[2,1,0][a.morn|0]+[2,1,0][a.eff|0]+[2,1,0][a.daily|0]+[2,1,0][a.done|0]+[2,1,0][a.test|0];
+  const flare=p>=6||(a.morn|0)===2;const cap=flare?1:pts>=9?3:pts>=5?2:1;return{pts,cap,flare}}
+/* exercise pools per tendon, all from the tendon library */
+const SC_POOL={
+  biceps:{1:[[RH_ISO],[RH_ISO],[RH_ISO]],2:[[RH_ISO,RH_HAM],[RH_ISO,RH_HAM],[RH_ISO,RH_HAM,RH_ECC]],3:[[RH_ISO,RH_HAM],[RH_ISO,RH_HAM,RH_BAR],[RH_HAM,RH_BAR,RH_ECC]]},
+  patellar:{iso:["Spanish squat hold","Leg extension isometric hold","Wall sit"],hsr:["Slow heavy leg extension","Slow heavy leg press"],ecc:["Decline squat (eccentric)"]},
+  achilles:{iso:["Calf raise isometric hold"],hsr:["Slow heavy calf raise","Slow heavy seated calf raise"],ecc:["Eccentric heel drop, straight knee","Eccentric heel drop, bent knee"]},
+  shoulder:{iso:["External rotation isometric hold","Lateral raise isometric hold"],hsr:["Slow cable external rotation","Slow cable internal rotation"],ecc:[]},
+  tennis:{iso:["Wrist extension isometric hold"],hsr:["Slow reverse curl"],ecc:["Eccentric wrist extension (tennis elbow)"]},
+  golfer:{iso:["Wrist flexion isometric hold"],hsr:["Slow reverse curl"],ecc:["Eccentric wrist flexion (golfer's elbow)"]},
+  gluteal:{iso:["Hip abduction isometric hold (machine)","Hamstring bridge isometric hold"],hsr:["Slow hip abduction (machine)","Slow heavy leg press","Slow heavy Romanian deadlift"],ecc:[]},
+  hamstring:{iso:["Hamstring bridge isometric hold"],hsr:["Slow leg curl","Slow heavy Romanian deadlift"],ecc:[]},
+  triceps:{iso:["Triceps pushdown isometric hold","Wall push-up isometric hold (triceps)"],hsr:["Slow heavy triceps pushdown","Slow overhead triceps extension"],ecc:[]}};
+function scPick(area,k,cap){cap=Math.max(1,Math.min(3,cap||2));const P=SC_POOL[area];if(!P)return[];if(P[1])return P[k][cap-1].slice();
+  const iso=P.iso,hsr=P.hsr,ecc=P.ecc;let L;
+  if(k===1)L=iso.slice(0,cap>=2?2:1);
+  else if(k===2)L=[iso[0]].concat(hsr.slice(0,cap>=2?2:1)).concat(cap===3&&ecc.length&&hsr.length<2?[ecc[0]]:[]);
+  else L=(cap<3?[iso[0]]:[]).concat(hsr.slice(0,cap>=2?2:1)).concat(cap>=2&&ecc.length?[ecc[0]]:[]);
+  L=[...new Set(L.filter(Boolean))];if(k===3&&L.length<2&&iso[0]&&!L.includes(iso[0]))L.unshift(iso[0]);return L}
+const SC_CAPN=["","fewer exercises (gentle)","the standard set","a fuller set"];
+let scDraft=null;
+function scOpen(scope,to){const name=scope==="rh"?"Biceps tendon":tpName(tpGet(scope));const from=scope==="rh"?rhStage():tpK(tpGet(scope));
+  scDraft={scope,to:Number(to)||from,from,a:{}};lastFocus=document.activeElement;
+  $("shTitle").textContent=to&&Number(to)!==from?`Before stage ${to}: quick check-in`:"Tendon check-in";$("shAka").textContent=name;$("shPills").innerHTML=`<span class="pill">Tendon plan</span>`;
+  scRender();$("sheet").hidden=false;document.body.style.overflow="hidden";$("shBody").scrollTop=0}
+function scRender(){const D=scDraft;if(!D)return;const left=SC_Q.filter(q=>D.a[q.k]==null).length;const area=D.scope==="rh"?"biceps":(tpGet(D.scope)||{}).area;const up=D.to>D.from;
+  const opt=(k,o)=>`<div class="row" role="group">${o.map((x,i)=>`<button type="button" class="chip${D.a[k]===i?" on":""}" data-sca="${k}|${i}" aria-pressed="${D.a[k]===i}">${esc(x)}</button>`).join("")}</div>`;
+  const num=k=>`<div class="rhchips" role="group">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${D.a[k]===i?" on":""}" data-sca="${k}|${i}" aria-pressed="${D.a[k]===i}">${i}</button>`).join("")}</div>`;
+  let res="";if(!left){const S=scScore(D.a);const k=S.flare&&up?D.from:D.to;const L=scPick(area,k,S.cap);
+    res=`<div class="scres ${S.flare?"flare":""}"><b>${S.flare&&up?`Stay in stage ${D.from} for now`:up?`Ready for stage ${D.to}`:`Stage ${D.to}`} · ${SC_CAPN[S.cap]}</b>
+      <span>${S.flare?"Pain is high or worse the next morning, so the plan keeps to fewer exercises and stays where it is until that settles. If it doesn't settle within a week, see a physiotherapist.":S.cap===3?"Your answers show the tendon is coping well, so the plan adds another exercise from the library.":S.cap===2?"The tendon is coping. The plan uses the standard set of exercises for this stage.":"The tendon still needs a gentle approach, so the plan keeps to the fewest exercises."} Score ${S.pts}/12.</span>
+      <ul class="sclist">${L.map(n=>{const t=TDN[n]||{};return `<li><span class="sck ${t.k||""}">${t.k==="iso"?"Hold":t.k==="ecc"?"Slow lowering":"Slow reps"}</span><b>${esc(n)}</b><small class="muted">${esc(t.d||"")}</small></li>`}).join("")}</ul>
+      <button type="button" class="primary" data-scok="1">${S.flare&&up?`Stay in stage ${D.from} with these`:up?`Start stage ${D.to} with these`:"Use these exercises"}</button></div>`}
+  $("shBody").innerHTML=`<p class="muted" style="margin:0">A few questions about the past week set how many different tendon exercises your plan uses. Daily pain check-ins still adjust each day.</p>
+    ${SC_Q.map((q,i)=>`<div class="tpq"><b>${i+1}. ${esc(q.q)}</b>${q.n?`<small class="muted">0 = none, 10 = worst</small>`+num(q.k):opt(q.k,q.o)}</div>`).join("")}
+    ${left?`<small class="muted">Answer ${left} more question${left===1?"":"s"} to see your exercises.</small>`:res}`}
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-sca],[data-scok],[data-scopen]");if(!b)return;const D=b.dataset;
+  if(D.scopen){const[sc,to]=D.scopen.split("|");scOpen(sc,to);return}
+  if(!scDraft)return;
+  if(D.sca){const[k,v]=D.sca.split("|");scDraft.a[k]=Number(v);const y=$("shBody").scrollTop;scRender();$("shBody").scrollTop=y;if(SC_Q.every(q=>scDraft.a[q.k]!=null)){const r=$("shBody").querySelector(".scres");if(r)r.scrollIntoView({block:"nearest",behavior:"smooth"})}return}
+  if(D.scok&&canEdit()){const X=scDraft;const S=scScore(X.a);const k=S.flare&&X.to>X.from?X.from:X.to;const rec={date:today(),from:X.from,to:k,cap:S.cap,pts:S.pts,a:X.a};
+    if(X.scope==="rh"){const r=rhPlan()||{};const patch={cap:S.cap,checks:(r.checks||[]).concat(rec).slice(-20)};if(k!==X.from){patch.stage=k;patch.stageAt=today()}rhSave(patch)}
+    else{const p=tpGet(X.scope);const patch={cap:S.cap,checks:(p.checks||[]).concat(rec).slice(-20)};if(k!==X.from){patch.stage=k;patch.stageAt=today()}tpSave(X.scope,patch)}
+    scDraft=null;closeDetail();toast(k!==X.from?`Stage ${k} started with ${SC_CAPN[S.cap]}. Today's tendon exercises are on the Log page.`:`Check-in saved: ${SC_CAPN[S.cap]}.`)}});
 
 /* where you are in the repair plan: day X of Y in this stage, plus the whole plan */
 const RH_LEN=[0,14,28,42];
@@ -3031,19 +3093,19 @@ function rhNote(e){if(e.tp)return tpNote(e);const k=rhStage();if(!k||e.type==="C
   return ""}
 function renderRhCheck(){const box=$("rhCheck");if(!box)return;const r=rhPlan();if(!r||st.day!==today()||st.ro){box.hidden=true;return}
   const v=(r.pain||{})[today()];const A=rhAdvice();
-  box.innerHTML=`<div class="rhq"><b>Biceps tendons (elbow crease): pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up. Stage ${rhStage()}: ${RH_STAGES[rhStage()].name}</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>${v!=null&&A&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-rhgo="${rhStage()+1}">Start stage ${rhStage()+1}</button>`:""}</div>`:""}`;
+  box.innerHTML=`<div class="rhq"><b>Biceps tendons (elbow crease): pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up. Stage ${rhStage()}: ${RH_STAGES[rhStage()].name}</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>${v!=null&&A&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="rh|${rhStage()+1}">Start stage ${rhStage()+1}</button>`:""}</div>`:""}`;
   box.hidden=false}
 function renderRhPanel(){const pn=$("rhPanel");if(!pn)return;const r=rhPlan();const P=st.settings&&st.settings.plan;pn.hidden=!r&&!(P&&P.rehab);if(pn.hidden)return;
   if(!r){$("rhBody").innerHTML=`<p class="muted" style="margin:0">The plan is finished or paused.</p><div class="row"><button class="primary" type="button" data-rhstart="1">Restart the plan</button></div>`;return}
   const k=rhStage();const A=rhAdvice();const ps=rhPains().slice(-14);const mode=schCfg().mode;const H=(RH_HSR[mode]||RH_HSR.split).map(x=>SCH_KIND[x][1]);
   $("rhBody").innerHTML=`<ol class="rhsteps">${[1,2,3].map(i=>`<li class="${i<k?"done":i===k?"on":""}"><b>Stage ${i}: ${RH_STAGES[i].name}</b> <span class="muted">${RH_STAGES[i].weeks}</span><br><span>${RH_STAGES[i].goal}</span></li>`).join("")}</ol>
-   <p style="margin:0"><b>This week:</b> ${k===1?`${RH_ISO} (5 × 45 s) every day.`:k===2?`${RH_ISO} (3 × 45 s) daily, plus ${RH_HAM} on ${H.join(" and ")} days.`:`${RH_BAR} on ${H[0]} day; ${RH_HAM} and ${RH_ECC} on ${H[1]} day, each after 3 × 45 s holds.`} They appear in the blue <b>Biceps tendon rehab</b> section on the Log page each day, adjusted to your morning pain. ${k<3?"Curls and chin-ups are swapped out of your workouts for now.":""}</p>
+   <p style="margin:0"><b>This week:</b> ${(()=>{const sel=rhSel();const has=n=>sel.includes(n);return k===1?`${RH_ISO} (5 × 45 s) every day.`:k===2?`${RH_ISO} (3 × 45 s) daily, plus ${[RH_HAM].concat(has(RH_ECC)?[RH_ECC]:[]).join(" and ")} on ${H.join(" and ")} days.`:`${has(RH_BAR)?RH_BAR:RH_HAM} on ${H[0]} day; ${[RH_HAM].concat(has(RH_ECC)?[RH_ECC]:[]).join(" and ")} on ${H[1]} day${has(RH_ISO)?", each after 3 × 45 s holds":""}.`})()} <span class="muted">Using ${SC_CAPN[rhCap()]}${(rhPlan().checks||[]).length?` from your check-in on ${short(rhPlan().checks.slice(-1)[0].date)}`:""}.</span> They appear in the blue <b>Biceps tendon rehab</b> section on the Log page each day, adjusted to your morning pain. ${k<3?"Curls and chin-ups are swapped out of your workouts for now.":""}</p>
    ${rhGuideHTML(k)}
    <p style="margin:0"><b>Dumbbells:</b> start at ${fmtW(rhLb(RH_DB.w))} ${unit()} for holds, slow hammer curls and slow-lowering curls. ${fmtW(rhLb(RH_DB.step))} ${unit()} is added only after two complete sessions with morning pain at 3/10 or less, up to ${fmtW(rhLb(RH_DB.max))} ${unit()}.</p>
    <div class="row" role="group" aria-label="Sorer arm"><span class="muted">Sorer arm:</span>${["left","right","both"].map(x=>`<button type="button" class="chip${rhSore()===x?" on":""}" data-rhsore="${x}" aria-pressed="${rhSore()===x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>
    ${A?`<div class="rhadv ${A.kind}">${esc(A.t)}</div>`:""}
    ${ps.length?`<div class="rhpain" aria-label="Pain check-ins">${ps.map(x=>`<span title="${short(x.d)}: ${x.v}/10"><i style="height:${Math.max(4,x.v*10)}%;background:${x.v<=3?"var(--good)":x.v<=5?"var(--warn)":"#DC2626"}"></i><small>${x.v}</small></span>`).join("")}</div><small class="muted">Last ${ps.length} pain check-ins (from the Log page)</small>`:`<small class="muted">Rate your elbow pain on the Log page each morning to track it here.</small>`}
-   <div class="row">${k<3?`<button class="primary" type="button" data-rhgo="${k+1}">Move to stage ${k+1}</button>`:`<button class="primary" type="button" data-rhend="1">Finish the plan</button>`}${k>1?`<button class="ghost" type="button" data-rhgo="${k-1}">Back to stage ${k-1}</button>`:""}${k<3?`<button class="ghost" type="button" data-rhend="1">Stop the plan</button>`:""}</div>
+   <div class="row">${k<3?`<button class="primary" type="button" data-scopen="rh|${k+1}">Move to stage ${k+1}</button>`:`<button class="primary" type="button" data-rhend="1">Finish the plan</button>`}${k>1?`<button class="ghost" type="button" data-rhgo="${k-1}">Back to stage ${k-1}</button>`:""}<button class="ghost" type="button" data-scopen="rh|${k}">Check in</button>${k<3?`<button class="ghost" type="button" data-rhend="1">Stop the plan</button>`:""}</div>
    <p class="muted" style="margin:0;font-size:.78rem;line-height:1.5">Day to day, avoid twisting the palm up against resistance with the elbow bent (turning a stiff doorknob, a screwdriver, a jar lid), especially while it's sore. See a doctor promptly if you felt a pop at the elbow, see bruising, or the biceps muscle bunches up toward the shoulder, as those can mean a tear. If pain isn't improving after 3–4 weeks, a physiotherapist can check it and adjust the plan.</p>`}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-rhp],[data-rhgo],[data-rhend],[data-rhstart],[data-rhsore]");if(!b||!canEdit())return;
   if(b.dataset.rhsore){rhSave({sore:b.dataset.rhsore});toast(b.dataset.rhsore==="both"?"Both arms set as sore":`${b.dataset.rhsore[0].toUpperCase()+b.dataset.rhsore.slice(1)} arm set as the sorer one`);return}
