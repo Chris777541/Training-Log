@@ -3070,7 +3070,10 @@ function rhAdvice(){const r=rhPlan();if(!r)return null;const k=rhStage();const p
   if(k===3&&days>=RH_STAGES[3].min&&last.length>=3&&last.every(x=>x.v<=2))return{kind:"done",t:"Pain has stayed low through the whole plan. You can finish it and keep one hold or slow curl session a week."};
   return{kind:"wait",t:k<3?`Day ${days+1} of stage ${k}. The plan moves you to stage ${k+1} on its own after at least ${RH_STAGES[k].min} days, once pain stays at 3/10 or less for 3 check-ins in a row.`:`Day ${days+1} of the last stage.`}}
 async function rhSave(patch){const P=Object.assign({},plan(),(st.settings.plan||{}));P.rehab=Object.assign({},P.rehab||{},patch);st.settings.plan=P;try{await saveSettings()}catch(_){toast("Couldn't save. Check your connection.",true)}reapplyPlan();renderAll()}
-function rhRestore(){try{if(localStorage.getItem("tlog-rh-restore1")==="1")return}catch(_){}if(!canEdit()||!st.settings||!ready.settings||!ready.log)return;
+function rhFixDay7(){try{if(localStorage.getItem("tlog-rh-day7")==="1")return}catch(_){}if(!canEdit()||!st.settings||!ready.settings)return;const r=rhPlan();
+  if(r&&rhStage()===1&&(r.stageAt||r.start||"")!=="2026-12-21"&&today()<="2027-01-03"){const P=Object.assign({},plan(),(st.settings.plan||{}));P.rehab=Object.assign({},P.rehab,{start:"2026-12-21",stageAt:"2026-12-21"});st.settings.plan=P;saveSettings().catch(()=>{});setTimeout(()=>{try{renderAll()}catch(_){}},0)}
+  try{localStorage.setItem("tlog-rh-day7","1")}catch(_){}}
+function rhRestore(){try{rhFixDay7()}catch(err){console.error(err)}try{if(localStorage.getItem("tlog-rh-restore1")==="1")return}catch(_){}if(!canEdit()||!st.settings||!ready.settings||!ready.log)return;
   const P=Object.assign({},plan(),(st.settings.plan||{}));
   if(!P.rehab){const ds=(st.rh||[]).concat(st.log).filter(e=>RH_NAMES.has(e.exercise)).map(e=>e.date).sort();const st0=ds[0]||"2026-12-20";
     P.rehab={on:true,id:"distal-biceps",start:st0,stage:1,stageAt:st0,pain:{},sore:"left"};st.settings.plan=P;saveSettings().catch(()=>{});setTimeout(()=>{try{renderAll()}catch(_){}},0)}
