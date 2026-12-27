@@ -292,6 +292,17 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .rhgrp .nextrow>button{grid-column:1/-1}
 .rhgrp .nextrow select{min-width:4.2em}
 .rhrepair{border:3px solid var(--fg);background:var(--surface)}
+#celeb{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;overflow:auto;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at top,#3B0764,#0A0418 70%)}
+#celebC{position:absolute;inset:0;width:100%;height:100%}
+.celebCard{position:relative;max-width:440px;width:100%;box-sizing:border-box;min-width:0;text-align:center;display:grid;gap:10px;padding:26px 22px;border-radius:24px;color:#FFF7FD;background:linear-gradient(160deg,rgba(124,58,237,.55),rgba(219,39,119,.45));border:2px solid rgba(255,214,10,.7);box-shadow:0 0 60px rgba(255,79,184,.55),inset 0 0 40px rgba(255,255,255,.08);backdrop-filter:blur(6px);animation:celebPop .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes celebPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.celebCard h2{margin:0;font-family:var(--display);font-size:clamp(1.5rem,7.4vw,2.6rem);line-height:1.05;letter-spacing:0;overflow-wrap:anywhere;background:linear-gradient(90deg,#FFD60A,#FF4FB8,#7DF9FF,#FFD60A);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:celebShine 3s linear infinite;text-shadow:none}
+@keyframes celebShine{to{background-position:300% 0}}
+.celebStars{font-size:1.8rem;color:#FFD60A;letter-spacing:.4em;animation:celebTw 1.2s ease-in-out infinite alternate}@keyframes celebTw{to{opacity:.5;transform:scale(1.1)}}
+.celebEy{font-size:.78rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#FFD60A}.celebName{margin:0;font-size:1.25rem;font-weight:800}.celebCard p{margin:0;line-height:1.45}.celebTip{font-size:.85rem;opacity:.85}
+.celebStats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.celebStats span{display:grid;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.12);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}.celebStats b{font-size:1.3rem;letter-spacing:0;text-transform:none}
+.celebBtn{margin-top:6px;font:inherit;font-weight:800;font-size:1.1rem;padding:14px 18px;border-radius:16px;border:0;cursor:pointer;color:#1B0533;background:linear-gradient(90deg,#FFD60A,#FFB703);box-shadow:0 6px 24px rgba(255,214,10,.5)}
+@media (prefers-reduced-motion:reduce){.celebCard,.celebCard h2,.celebStars{animation:none}}
 .scres{display:grid;gap:8px;padding:12px;border-radius:14px;border:2px solid #16A34A;background:color-mix(in srgb,#16A34A 8%,transparent)}.scres.flare{border-color:#D97706;background:color-mix(in srgb,#D97706 10%,transparent)}
 .sclist{margin:0;padding:0;list-style:none;display:grid;gap:6px}.sclist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center}.sclist li small{grid-column:2}
 .sck{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:3px 7px;border-radius:99px;color:#fff;background:#0EA5E9}.sck.hsr{background:#7C3AED}.sck.ecc{background:#DB2777}
@@ -2950,7 +2961,7 @@ function tpCardHTML(p){const A=TP_AREAS[p.area]||{};const k=tpK(p);const Ad=tpAd
    <div class="rhadv ${Ad.kind}">${esc(Ad.t)}</div>
    <small class="muted">Expected full recovery about ${longD(R.date)}${R.now!=null&&R.now>=4?`, including extra time because pain is ${R.now}/10`:""}.</small>
    ${ps.length?`<div class="rhpain">${ps.map(x=>`<span title="${short(x.d)}: ${x.v}/10"><i style="height:${Math.max(4,x.v*10)}%;background:${x.v<=3?"var(--good)":x.v<=5?"var(--warn)":"#DC2626"}"></i><small>${x.v}</small></span>`).join("")}</div>`:`<small class="muted">Rate the pain on the Log page each morning to track it here.</small>`}
-   <div class="row">${k<3?`<button class="primary sm" type="button" data-scopen="${p.id}|${k+1}">Move to stage ${k+1}</button>`:`<button class="primary sm" type="button" data-tpend="${p.id}">Finish the plan</button>`}${k>1?`<button class="ghost sm" type="button" data-tpgo="${p.id}|${k-1}">Back to stage ${k-1}</button>`:""}<button class="ghost sm" type="button" data-scopen="${p.id}|${k}">Check in</button>${k<3?`<button class="ghost sm" type="button" data-tpend="${p.id}">Stop</button>`:""}</div></div>`}
+   <div class="row">${k<3?`<button class="primary sm" type="button" data-scopen="${p.id}|${k+1}">Move to stage ${k+1}</button>`:`<button class="primary sm" type="button" data-celebrate="${p.id}">Finish the plan</button>`}${k>1?`<button class="ghost sm" type="button" data-tpgo="${p.id}|${k-1}">Back to stage ${k-1}</button>`:""}<button class="ghost sm" type="button" data-scopen="${p.id}|${k}">Check in</button>${k<3?`<button class="ghost sm" type="button" data-tpend="${p.id}">Stop</button>`:""}</div></div>`}
 function renderTpPanel(){const b=$("tpBody");if(!b)return;const L=tpAll();
   b.innerHTML=(L.length?L.map(tpCardHTML).join(""):`<p class="muted" style="margin:0">Start a plan for any other sore tendon. A few questions set how long each stage lasts and how hard to start. Your biceps plan isn't affected.</p>`)
    +(tpDraft?tpFormHTML():`<div class="row"><button type="button" class="primary" data-tpnew="1">+ Start a new tendon plan</button></div>`)
@@ -3041,7 +3052,7 @@ function rhSectionHTML(){try{rhEnsure()}catch(err){console.error(err)}try{tpEnsu
   const planW=`${on&&d===today()&&!st.ro?`<div class="rhq"><b>Elbow-crease pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up.</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>`:""}
    ${on?rhGuideHTML(k):""}
    ${T&&T.why?`<div class="rhwhy">${esc(T.why)}${v==null&&d===today()?" Rate your pain and this updates.":""}</div>`:""}
-   ${A&&v!=null&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-rhgo="${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}`;
+   ${autoNoteHTML("rh",rhPlan(),rhStage(),RH_STAGES[rhStage()].name)}${A&&v!=null&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="rh|${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}`;
   const R=items.filter(e=>RH_NAMES.has(e.exercise)&&!e.tp),X=items.filter(e=>!RH_NAMES.has(e.exercise)&&!(e.tp&&tpGet(e.tp)));
   const tpIds=[...new Set(TPS.map(p=>p.id).concat(items.filter(e=>e.tp&&tpGet(e.tp)).map(e=>e.tp)))];
   const grp=(on||R.length?`<div class="rhgrp rhrepair" role="group" aria-label="Tendon repair plan"><div class="rhglab"><span class="rhgtag">🩹 Repair plan</span><b>Biceps tendon repair</b><small>${k?`Stage ${k}: ${RH_STAGES[k].name} · `:""}set by your plan and your morning pain</small></div>${on?rhProgHTML(d):""}${on?planW:""}${R.length?R.map(card).join(""):`<small class="muted">Nothing from the repair plan today.</small>`}</div>`:"")
@@ -3105,7 +3116,7 @@ function renderRhPanel(){const pn=$("rhPanel");if(!pn)return;const r=rhPlan();co
    <div class="row" role="group" aria-label="Sorer arm"><span class="muted">Sorer arm:</span>${["left","right","both"].map(x=>`<button type="button" class="chip${rhSore()===x?" on":""}" data-rhsore="${x}" aria-pressed="${rhSore()===x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>
    ${A?`<div class="rhadv ${A.kind}">${esc(A.t)}</div>`:""}
    ${ps.length?`<div class="rhpain" aria-label="Pain check-ins">${ps.map(x=>`<span title="${short(x.d)}: ${x.v}/10"><i style="height:${Math.max(4,x.v*10)}%;background:${x.v<=3?"var(--good)":x.v<=5?"var(--warn)":"#DC2626"}"></i><small>${x.v}</small></span>`).join("")}</div><small class="muted">Last ${ps.length} pain check-ins (from the Log page)</small>`:`<small class="muted">Rate your elbow pain on the Log page each morning to track it here.</small>`}
-   <div class="row">${k<3?`<button class="primary" type="button" data-scopen="rh|${k+1}">Move to stage ${k+1}</button>`:`<button class="primary" type="button" data-rhend="1">Finish the plan</button>`}${k>1?`<button class="ghost" type="button" data-rhgo="${k-1}">Back to stage ${k-1}</button>`:""}<button class="ghost" type="button" data-scopen="rh|${k}">Check in</button>${k<3?`<button class="ghost" type="button" data-rhend="1">Stop the plan</button>`:""}</div>
+   <div class="row">${k<3?`<button class="primary" type="button" data-scopen="rh|${k+1}">Move to stage ${k+1}</button>`:`<button class="primary" type="button" data-celebrate="rh">Finish the plan</button>`}${k>1?`<button class="ghost" type="button" data-rhgo="${k-1}">Back to stage ${k-1}</button>`:""}<button class="ghost" type="button" data-scopen="rh|${k}">Check in</button>${k<3?`<button class="ghost" type="button" data-rhend="1">Stop the plan</button>`:""}</div>
    <p class="muted" style="margin:0;font-size:.78rem;line-height:1.5">Day to day, avoid twisting the palm up against resistance with the elbow bent (turning a stiff doorknob, a screwdriver, a jar lid), especially while it's sore. See a doctor promptly if you felt a pop at the elbow, see bruising, or the biceps muscle bunches up toward the shoulder, as those can mean a tear. If pain isn't improving after 3–4 weeks, a physiotherapist can check it and adjust the plan.</p>`}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-rhp],[data-rhgo],[data-rhend],[data-rhstart],[data-rhsore]");if(!b||!canEdit())return;
   if(b.dataset.rhsore){rhSave({sore:b.dataset.rhsore});toast(b.dataset.rhsore==="both"?"Both arms set as sore":`${b.dataset.rhsore[0].toUpperCase()+b.dataset.rhsore.slice(1)} arm set as the sorer one`);return}
@@ -5266,16 +5277,62 @@ const ISO_HOLD=n=>!!n&&((TDN[n]&&TDN[n].k==="iso")||/isometric/i.test(n));
 function isoRoute(){if(!ready.log||!canEdit())return;const T=today();const mv=st.log.filter(e=>!e.rh&&e.type!=="Cardio"&&e.date>=T&&ISO_HOLD(e.exercise));if(!mv.length)return;
   for(const e of mv){e.rh=true;e.rhUser=true;e.ord=100+(e.ord||0);st.log=st.log.filter(x=>x!==e);st.rh=(st.rh||[]).concat(e);persist(e.id)}
   if(st.day>=T)setTimeout(()=>toast(mv.length===1?`${mv[0].exercise} is in the tendon section, below your workout.`:`${mv.length} isometric holds moved to the tendon section, below your workout.`),60)}
+/* ---------- Plan finished: a full-screen celebration with fireworks and shooting stars until "Completed" is pressed ---------- */
+let celebOpen=null,celebRaf=0;
+function celebStats(scope){const L=(st.rh||[]).filter(e=>hasWork(e)&&(scope==="rh"?(RH_NAMES.has(e.exercise)&&!e.tp):e.tp===scope));
+  const o=scope==="rh"?rhPlan():tpGet(scope);const start=(o&&o.start)||today();const days=Math.max(1,Math.round((parse(today())-parse(start))/864e5)+1);
+  const ps=scope==="rh"?rhPains():tpPains(o);return{days,sessions:new Set(L.map(e=>e.date)).size,first:ps.length?ps[0].v:null,last:ps.length?ps[ps.length-1].v:null}}
+function celebrate(scope){if(celebOpen)return;const name=scope==="rh"?"Biceps tendon":tpName(tpGet(scope)||{area:""});const S=celebStats(scope);celebOpen=scope;
+  const el=document.createElement("div");el.id="celeb";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-labelledby","celebT");
+  el.innerHTML=`<canvas id="celebC" aria-hidden="true"></canvas><div class="celebCard"><div class="celebStars" aria-hidden="true">★ ★ ★</div><div class="celebEy">Repair plan complete</div>
+    <h2 id="celebT">CONGRATULATIONS!</h2><p class="celebName">${esc(name)}</p><p>You worked through all three stages: Settle, Build and Strengthen.</p>
+    <div class="celebStats"><span><b>${S.days}</b>days</span><span><b>${S.sessions}</b>sessions</span>${S.first!=null?`<span><b>${S.first} → ${S.last}</b>pain /10</span>`:""}</div>
+    <p class="celebTip">Keep the tendon strong with one session of its exercises a week, and build back up gradually if it ever flares again.</p>
+    <button type="button" class="celebBtn" data-celebdone="${scope}">Completed 🎉</button></div>`;
+  document.body.appendChild(el);document.body.style.overflow="hidden";setTimeout(()=>{const b=el.querySelector(".celebBtn");b&&b.focus()},50);
+  const cv=el.querySelector("#celebC");const x=cv.getContext("2d");const R=()=>{cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio};R();addEventListener("resize",R);
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;const cols=["#FFD60A","#FF4FB8","#7DF9FF","#A3FF5A","#FF8A3D","#C084FC","#FFFFFF"];
+  const parts=[],rockets=[],stars=[],twinkles=[...Array(70)].map(()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.6+.4,p:Math.random()*6}));let last=0,tNext=0,sNext=0;
+  const W=()=>cv.width,H=()=>cv.height,d=devicePixelRatio;
+  const burst=(bx,by)=>{const c=cols[Math.random()*cols.length|0],c2=cols[Math.random()*cols.length|0];const n=70+Math.random()*40|0;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=(Math.random()*4+2)*d;parts.push({x:bx,y:by,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,c:i%3?c:c2,sz:(Math.random()*2+1.5)*d})}};
+  const frame=ts=>{const dt=Math.min(50,ts-(last||ts));last=ts;x.fillStyle="rgba(10,4,24,0.28)";x.fillRect(0,0,W(),H());
+    for(const t of twinkles){x.globalAlpha=.4+.4*Math.sin(ts/400+t.p);x.fillStyle="#fff";x.beginPath();x.arc(t.x*W(),t.y*H(),t.r*d,0,7);x.fill()}x.globalAlpha=1;
+    if(ts>tNext){rockets.push({x:W()*(.15+Math.random()*.7),y:H(),vy:-(9+Math.random()*4)*d,ty:H()*(.15+Math.random()*.35),c:cols[Math.random()*cols.length|0]});tNext=ts+450+Math.random()*500}
+    if(ts>sNext){stars.push({x:W()*(.2+Math.random()*.9),y:H()*Math.random()*.4,vx:-(10+Math.random()*6)*d,vy:(4+Math.random()*3)*d,life:1});sNext=ts+700+Math.random()*900}
+    for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];r.y+=r.vy;x.fillStyle=r.c;x.beginPath();x.arc(r.x,r.y,2.5*d,0,7);x.fill();if(r.y<=r.ty){burst(r.x,r.y);rockets.splice(i,1)}}
+    for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.06*d;p.vx*=.985;p.vy*=.985;p.life-=.012*dt/16;if(p.life<=0){parts.splice(i,1);continue}x.globalAlpha=Math.max(0,p.life);x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,p.sz,0,7);x.fill()}x.globalAlpha=1;
+    for(let i=stars.length-1;i>=0;i--){const s=stars[i];s.x+=s.vx;s.y+=s.vy;s.life-=.01*dt/16;if(s.life<=0||s.x<-50){stars.splice(i,1);continue}const g=x.createLinearGradient(s.x,s.y,s.x-s.vx*14,s.y-s.vy*14);g.addColorStop(0,"rgba(255,255,255,"+s.life+")");g.addColorStop(1,"rgba(255,214,10,0)");
+      x.strokeStyle=g;x.lineWidth=2.5*d;x.beginPath();x.moveTo(s.x,s.y);x.lineTo(s.x-s.vx*14,s.y-s.vy*14);x.stroke();x.fillStyle="#fff";x.beginPath();x.arc(s.x,s.y,2.8*d,0,7);x.fill()}
+    if(!reduce)celebRaf=requestAnimationFrame(frame)};
+  if(reduce){frame(0);for(let i=0;i<5;i++)burst(W()*(.2+i*.15),H()*(.2+(i%2)*.15));frame(16)}else celebRaf=requestAnimationFrame(frame);
+  el._off=()=>removeEventListener("resize",R)}
+function celebClose(){cancelAnimationFrame(celebRaf);const el=$("celeb");if(el){el._off&&el._off();el.remove()}document.body.style.overflow="";celebOpen=null}
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-celebdone],[data-celebrate]");if(!b)return;
+  if(b.dataset.celebrate){celebrate(b.dataset.celebrate);return}
+  const sc=b.dataset.celebdone;celebClose();if(!canEdit())return;
+  if(sc==="rh"){rhSave({on:false,endedAt:today(),done:true});toast("Biceps tendon plan completed. Curls and chin-ups are back in your schedule.")}
+  else{const p=tpGet(sc);if(p){tpSave(sc,{on:false,endedAt:today(),done:true});toast(`${tpName(p)} plan completed.`)}}});
+
 /* move a tendon plan to its next stage on its own once morning pain has stayed low long enough */
 let autoBusy=false;
 function autoAdvance(){if(autoBusy||!canEdit()||!st.settings||!ready.settings)return;const t=today();const capOf=ps=>{const L=ps.slice(-3);const a=L.reduce((x,q)=>x+q.v,0)/(L.length||1);return a<=1?3:2};const recent=ps=>ps.length&&Math.round((parse(t)-parse(ps[ps.length-1].d))/864e5)<=1;
-  const r=rhPlan();if(r){const A=rhAdvice();const ps=rhPains();if(A&&A.kind==="ready"&&recent(ps)){const k=rhStage();const cap=capOf(ps);autoBusy=true;
+  const bad=ps=>{const L=ps.slice(-3);return (L.length>=2&&L.slice(-2).every(q=>q.v>=6))||(L.length>=3&&L.every(q=>q.v>=5))};
+  const inStage=o=>Math.round((parse(t)-parse(o.stageAt||o.start||t))/864e5);
+  const r=rhPlan();if(r){const k0=rhStage();const ps0=rhPains();
+    if(k0>=2&&recent(ps0)&&bad(ps0)&&inStage(r)>=2){autoBusy=true;rhSave({stage:k0-1,stageAt:t,cap:1,autoBackAt:t,checks:(r.checks||[]).concat({date:t,from:k0,to:k0-1,cap:1,auto:true,back:true}).slice(-20)}).finally(()=>{autoBusy=false});
+      toast(`Biceps tendon plan moved back to stage ${k0-1} (${RH_STAGES[k0-1].name}) because pain has been high. It moves forward again once pain settles.`);return}
+    const A0=rhAdvice();if(A0&&A0.kind==="done"&&recent(ps0)&&!celebOpen){celebrate("rh");return}}
+  for(const p of tpActive()){const k0=tpK(p);const ps0=tpPains(p);
+    if(k0>=2&&recent(ps0)&&bad(ps0)&&inStage(p)>=2){autoBusy=true;tpSave(p.id,{stage:k0-1,stageAt:t,cap:1,autoBackAt:t,checks:(p.checks||[]).concat({date:t,from:k0,to:k0-1,cap:1,auto:true,back:true}).slice(-20)}).finally(()=>{autoBusy=false});
+      toast(`${tpName(p)} plan moved back to stage ${k0-1} (${TP_STAGE_NAMES[k0-1]}) because pain has been high. It moves forward again once pain settles.`);return}
+    if(tpAdvice(p).kind==="done"&&recent(ps0)&&!celebOpen){celebrate(p.id);return}}
+  if(r){const A=rhAdvice();const ps=rhPains();if(A&&A.kind==="ready"&&recent(ps)){const k=rhStage();const cap=capOf(ps);autoBusy=true;
     rhSave({stage:k+1,stageAt:t,cap,autoAt:t,checks:(r.checks||[]).concat({date:t,from:k,to:k+1,cap,auto:true}).slice(-20)}).finally(()=>{autoBusy=false});
     toast(`Biceps tendon plan moved to stage ${k+1} (${RH_STAGES[k+1].name}): your morning pain has stayed at 3/10 or less.`);return}}
   for(const p of tpActive()){const A=tpAdvice(p);const ps=tpPains(p);if(A.kind==="ready"&&recent(ps)){const k=tpK(p);const cap=capOf(ps);autoBusy=true;
     tpSave(p.id,{stage:k+1,stageAt:t,cap,autoAt:t,checks:(p.checks||[]).concat({date:t,from:k,to:k+1,cap,auto:true}).slice(-20)}).finally(()=>{autoBusy=false});
     toast(`${tpName(p)} plan moved to stage ${k+1} (${TP_STAGE_NAMES[k+1]}): your morning pain has stayed at 3/10 or less.`);return}}}
-function autoNoteHTML(scope,obj,k,name){if(!obj||obj.autoAt!==today())return "";
+function autoNoteHTML(scope,obj,k,name){if(obj&&obj.autoBackAt===today())return `<div class="rhadv flare">Moved back to stage ${k}: ${esc(name)} today, because morning pain has been high (5/10 or more for 3 check-ins, or 6/10 or more twice). The plan keeps to fewer exercises and moves forward again once pain stays at 3/10 or less. If it stays high for a week, see a physiotherapist.</div>`;if(!obj||obj.autoAt!==today())return "";
   return `<div class="rhadv ready">Moved to stage ${k}: ${esc(name)} automatically today, because your morning pain stayed at 3/10 or less for 3 check-ins. <button type="button" class="ghost sm" data-scopen="${scope}|${k}">Check in</button> to fine-tune how many exercises you do.</div>`}
 function renderAll(){
   try{rhRestore()}catch(err){console.error(err)}
