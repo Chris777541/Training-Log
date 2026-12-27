@@ -1729,7 +1729,7 @@ function tdNotes(T){const out=[];T=T||today();
   const lvlOf=(sev,k,pain)=>{let L=k===1?(sev==="mild"?1:0):k===2?(sev==="mild"?2:1):2;if(pain!=null&&pain>=6)L=0;else if(pain!=null&&pain>=4)L=Math.max(0,L-1);return["avoid","light","care"][L]};
   const lastPain=ps=>{const x=ps.filter(q=>q.d<=T).slice(-1)[0];return x&&Math.round((parse(T)-parse(x.d))/864e5)<=2?x.v:null};
   const rp=rhPlan();if(rp){const k=rhStage();const pain=lastPain(rhPains());const lv=pain!=null&&pain>=6?"avoid":k===3?(pain!=null&&pain>=4?"light":"care"):k===2?"light":"avoid";
-    out.push({name:"Biceps tendon",lv,parts:lv==="avoid"||k<3?["Biceps"]:[],k,pain,t:lv==="avoid"?`No direct biceps work${pain!=null&&pain>=6?` today: pain is ${pain}/10`:""}. The holds in the tendon section are your biceps training. Back and pulling days are fine, 2–3 reps short of failure, with no palms-up grips or drop sets.`
+    out.push({name:"Biceps tendon",lv,parts:lv==="avoid"?["Biceps"]:[],k,pain,t:lv==="avoid"?`No direct biceps work${pain!=null&&pain>=6?` today: pain is ${pain}/10`:""}. The holds in the tendon section are your biceps training. Back and pulling days are fine, 2–3 reps short of failure, with no palms-up grips or drop sets.`
       :lv==="light"?(k===2?"Biceps only through the plan's slow hammer curls. Regular curls and chin-ups wait for stage 3. Keep pulls 2–3 reps short of failure.":`Pain is ${pain}/10: keep curls light today and skip chin-ups.`)
       :"Regular curls and chin-ups are back: about 8 hard sets a week, 1–2 reps short of failure, adding no more than 10% a week."})}
   for(const p of tpActive()){if((p.start||T)>T)continue;const M=TD_PARTS[p.area];if(!M)continue;const k=tpK(p);const pain=lastPain(tpPains(p));const lv=lvlOf(p.lvl,k,pain);const pr=M[0].join(" and ").toLowerCase(),sc=M[1].join(" and ").toLowerCase();
@@ -1741,14 +1741,15 @@ function tdNotesHTML(T,kind){const N=tdNotes(T);if(!N.length)return "";const tag
   return `<div class="fntd"><span class="eyebrow">Tendon plans${kind==="tomorrow"?" · tomorrow":""}</span><ul>${N.map(n=>`<li><span class="fntag ${n.lv}">${tag[n.lv]}</span><span><b>${esc(n.name)}</b> · ${esc(n.t)}</span></li>`).join("")}</ul></div>`}
 function focusPicks(T){T=T||today();let tdSkip=new Set();try{for(const n of tdNotes(T))for(const q of n.parts)tdSkip.add(q)}catch(_){}const since=isoMinus(T,90),wk=monStart(T);let G={};try{for(const g of muscleGains(42))G[g.part]=g.pct}catch(_){}
   const rows=[];for(const[p] of PARTS){if(p==="Cardio"||p==="Full body")continue;
-    if(p==="Biceps"&&rhStage()&&rhStage()<3)continue;if(tdSkip.has(p))continue;
-    const L=st.log.filter(e=>e.type!=="Cardio"&&e.date<T&&e.date>=since&&(e.part||partOf(e.exercise))===p&&mainSets(e).length);if(!L.length)continue;
+    const rk=/bicep/i.test(p)?rhStage():0;if(rk===1||tdSkip.has(p))continue;
+    const rhB=rk===2?(st.rh||[]).filter(e=>e.exercise===RH_HAM&&e.date<T&&e.date>=since&&mainSets(e).length):[];
+    const L=st.log.filter(e=>e.type!=="Cardio"&&e.date<T&&e.date>=since&&(e.part||partOf(e.exercise))===p&&mainSets(e).length).concat(rhB);if(!L.length)continue;
     const last=L.reduce((a,e)=>e.date>a?e.date:a,"");const days=Math.round((parse(T)-parse(last))/864e5);
     let sets=0;const pct=G[p];
-    const WG=wkGoal(p);const WC=wkCount(p,T);const wdays=WC.days;sets=WC.n;let sc=Math.min(days,14)+(sets<WG?(WG-sets)*0.25:0)+(WG===WK_SET_GOAL&&wdays<WK_DAY_GOAL?(WK_DAY_GOAL-wdays)*1:0)+(pct!=null&&pct<1?1.5:0);if(days<2)sc-=20;
-    rows.push({p,days,sets,pct,sc,G:WG,wdays})}
+    const WG=wkGoal(p);const WC=wkCount(p,T);const wdays=WC.days;sets=WC.n+rhB.filter(e=>e.date>=wk).reduce((a,e)=>a+mainSets(e).length,0);let sc=Math.min(days,14)+(sets<WG?(WG-sets)*0.25:0)+(WG===WK_SET_GOAL&&wdays<WK_DAY_GOAL?(WK_DAY_GOAL-wdays)*1:0)+(pct!=null&&pct<1?1.5:0);if(days<2)sc-=20;
+    rows.push({p,days,sets,pct,sc,G:WG,wdays,rk})}
   return rows.sort((a,b)=>b.sc-a.sc)}
-function focusWhy(r){return [`${r.days} day${r.days===1?"":"s"} since last`,r.sets<r.G?`${r.sets} of ${r.G} sets this week`:"",r.G===WK_SET_GOAL&&r.wdays<WK_DAY_GOAL?`${r.wdays} of ${WK_DAY_GOAL} days`:"",r.pct!=null&&r.pct<1?(r.pct<-0.5?"strength dipping":"strength flat"):""].filter(Boolean).join(" · ")}
+function focusWhy(r){return [r.rk===2?"tendon plan: slow hammer curls only":r.rk===3?"tendon plan: curls are back, build up gradually":"",`${r.days} day${r.days===1?"":"s"} since last`,r.sets<r.G?`${r.sets} of ${r.G} sets this week`:"",r.G===WK_SET_GOAL&&r.wdays<WK_DAY_GOAL?`${r.wdays} of ${WK_DAY_GOAL} days`:"",r.pct!=null&&r.pct<1?(r.pct<-0.5?"strength dipping":"strength flat"):""].filter(Boolean).join(" · ")}
 function focusSel(R){const ready=R.filter(r=>r.days>=2);return (ready.length?ready:R).slice(0,3)}
 /* Full focus note for a date. kind: "today" (before/during today's workout) or "tomorrow" (next day, counting everything logged through today) */
 function focusNoteFor(T,kind,sub){const R=focusPicks(T);if(!R.length)return tdNotes(T).length?`<div class="focusnote${kind==="tomorrow"?" fntmr":""}" id="focusNote"><div class="fnhead"><span class="eyebrow">${kind==="tomorrow"?"Tomorrow's focus":"Today's focus"}</span><b>Tendon plans</b></div>${tdNotesHTML(T,kind)}</div>`:"";const pick=focusSel(R);const t=today();
