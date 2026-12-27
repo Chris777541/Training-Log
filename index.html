@@ -2863,7 +2863,7 @@ function tpAdvice(p){const k=tpK(p);const ps=tpPains(p);const last=ps.slice(-3);
   const calm=last.length>=3&&last.every(x=>x.v<=3);
   if(k<3&&days>=tpMin(p,k)&&calm)return{kind:"ready",t:`Pain has stayed at 3/10 or less. You're ready for stage ${k+1}: ${TP_STAGE_NAMES[k+1]}.`};
   if(k===3&&days>=tpMin(p,3)&&last.length>=3&&last.every(x=>x.v<=2))return{kind:"done",t:"Pain has stayed low through the whole plan. You can finish it and keep one session a week to look after the tendon."};
-  return{kind:"wait",t:`Day ${days+1} of stage ${k}. Move on after at least ${tpMin(p,k)} days once pain stays at 3/10 or less for 3 check-ins in a row.`}}
+  return{kind:"wait",t:`Day ${days+1} of stage ${k}. The plan moves you to stage ${k+1} on its own after at least ${tpMin(p,k)} days, once pain stays at 3/10 or less for 3 check-ins in a row.`}}
 function tpRecovery(p){const k=tpK(p);let left=Math.max(0,tpMin(p,k)-tpDays(p));for(let i=k+1;i<=3;i++)left+=tpMin(p,i);
   const ps=tpPains(p);const now=ps.length?ps[ps.length-1].v:null;if(now!=null&&now>=6)left+=14;else if(now!=null&&now>=4)left+=7;return{date:addDays(today(),left),left,now}}
 /* loads: holds grow 5 s at a time to 45 s; weights go up one step after two complete sessions with calm pain */
@@ -2910,7 +2910,7 @@ function tpEnsure(){const d=st.day;if(tpBusy||d!==today()||!canEdit()||!ready.lo
 function tpProgHTML(p,d){const k=tpK(p);const st0=p.stageAt||p.start||d;if(d<st0)return "";const day=tpDays(p,d)+1;const len=p.len[k];const mn=tpMin(p,k);
   const total=p.len[1]+p.len[2]+p.len[3];const before=p.len.slice(1,k).reduce((a,b)=>a+b,0);
   const seg=i=>{const f=i<k?1:i>k?0:Math.min(1,day/p.len[i]);return `<span class="rhps${i===k?" on":""}" style="flex:${p.len[i]}"><i style="width:${Math.round(f*100)}%"></i><small>${i}. ${TP_STAGE_NAMES[i]}</small></span>`};
-  const note=day<mn?`You can move on from day ${mn} once morning pain stays at 3/10 or less for 3 check-ins.`:day<=len?(k<3?"Ready to move on once morning pain stays at 3/10 or less for 3 check-ins.":"Last stage: finish once pain stays at 2/10 or less."):`Past the usual ${len} days. That's fine: the plan moves on when your pain allows.`;
+  const note=day<mn?`The plan moves you on automatically from day ${mn}, once morning pain stays at 3/10 or less for 3 check-ins.`:day<=len?(k<3?"The plan moves you on automatically once morning pain stays at 3/10 or less for 3 check-ins.":"Last stage: finish once pain stays at 2/10 or less."):`Past the usual ${len} days. That's fine: the plan moves on when your pain allows.`;
   const R=tpRecovery(p);
   return `<div class="rhstg"><div class="rhpt"><b>Stage ${k} · ${TP_STAGE_NAMES[k]}: day ${day} of ${len}</b><span class="muted">Plan day ${before+day} of about ${total} · full recovery about ${short(R.date)}</span></div><div class="rhpbar">${[1,2,3].map(seg).join("")}</div><small class="muted">${esc(note)}</small></div>`}
 function tpChips(p,v){return `<div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-tpp="${p.id}|${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>`}
@@ -2919,7 +2919,7 @@ function tpGroupHTML(p,items,d){const A=TP_AREAS[p.area]||{};const k=tpK(p);cons
     ${tpProgHTML(p,d)}
     ${d===today()&&!st.ro?`<div class="rhq"><b>${esc(A.n||"Tendon")} pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: ${esc((A.test||"").replace(/\.$/,"").replace(/^./,c=>c.toLowerCase()))}.</span></div>${tpChips(p,v)}`:""}
     ${T.why?`<div class="rhwhy">${esc(T.why)}${v==null&&d===today()?" Rate your pain and this updates.":""}</div>`:""}
-    ${Ad&&v!=null&&Ad.kind!=="wait"?`<div class="rhadv ${Ad.kind}">${esc(Ad.t)}${Ad.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="${p.id}|${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}
+    ${autoNoteHTML(p.id,p,k,TP_STAGE_NAMES[k])}${Ad&&v!=null&&Ad.kind!=="wait"?`<div class="rhadv ${Ad.kind}">${esc(Ad.t)}${Ad.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="${p.id}|${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}
     ${items.length?items.map(card).join(""):`<small class="muted">Nothing from this plan today.</small>`}</div>`}
 function tpNote(e){const p=tpGet(e.tp);if(!p)return "";const k=tpK(p);const A=TP_AREAS[p.area]||{};const sec=parseInt(e.target)||45;const L=tpLoad(p,e.exercise,TIMED.has(e.exercise)?sec:e.target);
   const side=p.side&&p.side!=="both"?`<span>Do the ${p.side} ${A.limb||"side"} first and let it set the ${TIMED.has(e.exercise)?"hold time":"weight and reps"}; the other side just matches it.</span>`:"";
@@ -3032,7 +3032,7 @@ function rhProgHTML(d){const r=rhPlan();if(!r)return "";const k=rhStage();const 
   const day=Math.round((parse(d)-parse(st0))/864e5)+1;const len=RH_LEN[k];const mn=RH_STAGES[k].min;
   const before=RH_LEN.slice(1,k).reduce((a,b)=>a+b,0);const total=RH_LEN[1]+RH_LEN[2]+RH_LEN[3];
   const seg=i=>{const f=i<k?1:i>k?0:Math.min(1,day/RH_LEN[i]);return `<span class="rhps${i===k?" on":""}" style="flex:${RH_LEN[i]}"><i style="width:${Math.round(f*100)}%"></i><small>${i}. ${RH_STAGES[i].name}</small></span>`};
-  const note=day<mn?`You can move on from day ${mn} once morning pain stays at 3/10 or less for 3 check-ins.`:day<=len?(k<3?`Ready to move on once morning pain stays at 3/10 or less for 3 check-ins.`:`Last stage: finish once pain stays at 2/10 or less.`):`Past the usual ${len} days. That's fine: the plan moves on when your pain allows.`;
+  const note=day<mn?`The plan moves you on automatically from day ${mn}, once morning pain stays at 3/10 or less for 3 check-ins.`:day<=len?(k<3?`Ready to move on once morning pain stays at 3/10 or less for 3 check-ins.`:`Last stage: finish once pain stays at 2/10 or less.`):`Past the usual ${len} days. That's fine: the plan moves on when your pain allows.`;
   let rec="";try{const X=rhRecovery();if(X&&X.date)rec=` · full recovery about ${short(X.date)}`}catch(_){}
   return `<div class="rhstg" aria-label="Repair plan progress"><div class="rhpt"><b>Stage ${k} · ${esc(RH_STAGES[k].name)}: day ${day} of ${len}</b><span class="muted">Plan day ${Math.min(before+day,total+99)} of about ${total}${rec}</span></div><div class="rhpbar">${[1,2,3].map(seg).join("")}</div><small class="muted">${esc(note)}</small></div>`}
 function rhSectionHTML(){try{rhEnsure()}catch(err){console.error(err)}try{tpEnsure()}catch(err){console.error(err)}const d=st.day;const items=(st.rh||[]).filter(e=>e.date===d).sort((a,b)=>(a.ord||0)-(b.ord||0));const on=!!rhPlan();const TPS=tpActive().filter(p=>(p.start||d)<=d);
@@ -3057,7 +3057,7 @@ function rhAdvice(){const r=rhPlan();if(!r)return null;const k=rhStage();const p
   const calm=last.length>=3&&last.every(x=>x.v<=3);
   if(k<3&&days>=RH_STAGES[k].min&&calm)return{kind:"ready",t:`Pain has stayed at 3/10 or less. You're ready for stage ${k+1}: ${RH_STAGES[k+1].name}.`};
   if(k===3&&days>=RH_STAGES[3].min&&last.length>=3&&last.every(x=>x.v<=2))return{kind:"done",t:"Pain has stayed low through the whole plan. You can finish it and keep one hold or slow curl session a week."};
-  return{kind:"wait",t:k<3?`Day ${days+1} of stage ${k}. Move on after at least ${RH_STAGES[k].min} days once pain stays at 3/10 or less for 3 check-ins in a row.`:`Day ${days+1} of the last stage.`}}
+  return{kind:"wait",t:k<3?`Day ${days+1} of stage ${k}. The plan moves you to stage ${k+1} on its own after at least ${RH_STAGES[k].min} days, once pain stays at 3/10 or less for 3 check-ins in a row.`:`Day ${days+1} of the last stage.`}}
 async function rhSave(patch){const P=Object.assign({},plan(),(st.settings.plan||{}));P.rehab=Object.assign({},P.rehab||{},patch);st.settings.plan=P;try{await saveSettings()}catch(_){toast("Couldn't save. Check your connection.",true)}reapplyPlan();renderAll()}
 function rhRestore(){try{if(localStorage.getItem("tlog-rh-restore1")==="1")return}catch(_){}if(!canEdit()||!st.settings||!ready.settings||!ready.log)return;
   const P=Object.assign({},plan(),(st.settings.plan||{}));
@@ -3093,7 +3093,7 @@ function rhNote(e){if(e.tp)return tpNote(e);const k=rhStage();if(!k||e.type==="C
   return ""}
 function renderRhCheck(){const box=$("rhCheck");if(!box)return;const r=rhPlan();if(!r||st.day!==today()||st.ro){box.hidden=true;return}
   const v=(r.pain||{})[today()];const A=rhAdvice();
-  box.innerHTML=`<div class="rhq"><b>Biceps tendons (elbow crease): pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up. Stage ${rhStage()}: ${RH_STAGES[rhStage()].name}</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>${v!=null&&A&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="rh|${rhStage()+1}">Start stage ${rhStage()+1}</button>`:""}</div>`:""}`;
+  box.innerHTML=`<div class="rhq"><b>Biceps tendons (elbow crease): pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up. Stage ${rhStage()}: ${RH_STAGES[rhStage()].name}</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>${autoNoteHTML("rh",rhPlan(),rhStage(),RH_STAGES[rhStage()].name)}${v!=null&&A&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="rh|${rhStage()+1}">Start stage ${rhStage()+1}</button>`:""}</div>`:""}`;
   box.hidden=false}
 function renderRhPanel(){const pn=$("rhPanel");if(!pn)return;const r=rhPlan();const P=st.settings&&st.settings.plan;pn.hidden=!r&&!(P&&P.rehab);if(pn.hidden)return;
   if(!r){$("rhBody").innerHTML=`<p class="muted" style="margin:0">The plan is finished or paused.</p><div class="row"><button class="primary" type="button" data-rhstart="1">Restart the plan</button></div>`;return}
@@ -5266,8 +5266,20 @@ const ISO_HOLD=n=>!!n&&((TDN[n]&&TDN[n].k==="iso")||/isometric/i.test(n));
 function isoRoute(){if(!ready.log||!canEdit())return;const T=today();const mv=st.log.filter(e=>!e.rh&&e.type!=="Cardio"&&e.date>=T&&ISO_HOLD(e.exercise));if(!mv.length)return;
   for(const e of mv){e.rh=true;e.rhUser=true;e.ord=100+(e.ord||0);st.log=st.log.filter(x=>x!==e);st.rh=(st.rh||[]).concat(e);persist(e.id)}
   if(st.day>=T)setTimeout(()=>toast(mv.length===1?`${mv[0].exercise} is in the tendon section, below your workout.`:`${mv.length} isometric holds moved to the tendon section, below your workout.`),60)}
+/* move a tendon plan to its next stage on its own once morning pain has stayed low long enough */
+let autoBusy=false;
+function autoAdvance(){if(autoBusy||!canEdit()||!st.settings||!ready.settings)return;const t=today();const capOf=ps=>{const L=ps.slice(-3);const a=L.reduce((x,q)=>x+q.v,0)/(L.length||1);return a<=1?3:2};const recent=ps=>ps.length&&Math.round((parse(t)-parse(ps[ps.length-1].d))/864e5)<=1;
+  const r=rhPlan();if(r){const A=rhAdvice();const ps=rhPains();if(A&&A.kind==="ready"&&recent(ps)){const k=rhStage();const cap=capOf(ps);autoBusy=true;
+    rhSave({stage:k+1,stageAt:t,cap,autoAt:t,checks:(r.checks||[]).concat({date:t,from:k,to:k+1,cap,auto:true}).slice(-20)}).finally(()=>{autoBusy=false});
+    toast(`Biceps tendon plan moved to stage ${k+1} (${RH_STAGES[k+1].name}): your morning pain has stayed at 3/10 or less.`);return}}
+  for(const p of tpActive()){const A=tpAdvice(p);const ps=tpPains(p);if(A.kind==="ready"&&recent(ps)){const k=tpK(p);const cap=capOf(ps);autoBusy=true;
+    tpSave(p.id,{stage:k+1,stageAt:t,cap,autoAt:t,checks:(p.checks||[]).concat({date:t,from:k,to:k+1,cap,auto:true}).slice(-20)}).finally(()=>{autoBusy=false});
+    toast(`${tpName(p)} plan moved to stage ${k+1} (${TP_STAGE_NAMES[k+1]}): your morning pain has stayed at 3/10 or less.`);return}}}
+function autoNoteHTML(scope,obj,k,name){if(!obj||obj.autoAt!==today())return "";
+  return `<div class="rhadv ready">Moved to stage ${k}: ${esc(name)} automatically today, because your morning pain stayed at 3/10 or less for 3 check-ins. <button type="button" class="ghost sm" data-scopen="${scope}|${k}">Check in</button> to fine-tune how many exercises you do.</div>`}
 function renderAll(){
   try{rhRestore()}catch(err){console.error(err)}
+  try{autoAdvance()}catch(err){console.error(err)}
   try{isoRoute()}catch(err){console.error(err)}
   maybeSeed();migrateBuiltins();buildRail();
   $("unitSel").value=unit();
