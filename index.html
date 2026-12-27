@@ -303,7 +303,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .celebStats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.celebStats span{display:grid;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.12);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}.celebStats b{font-size:1.3rem;letter-spacing:0;text-transform:none}
 .celebBtn{margin-top:6px;font:inherit;font-weight:800;font-size:1.1rem;padding:14px 18px;border-radius:16px;border:0;cursor:pointer;color:#1B0533;background:linear-gradient(90deg,#FFD60A,#FFB703);box-shadow:0 6px 24px rgba(255,214,10,.5)}
 @media (prefers-reduced-motion:reduce){.celebCard,.celebCard h2,.celebStars{animation:none}}
-.tcsvg{overflow:visible}.tcsvg .tcst{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.tcsvg .tcv{font-size:11px;font-weight:700;fill:var(--fg)}.tcsvg .tcch{font-size:13px;font-weight:800}
+.tcsvg{overflow:visible}.tcsvg .vbstar{font-size:13px;fill:#F59E0B}.tcsvg .tcst{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.tcsvg .tcv{font-size:11px;font-weight:700;fill:var(--fg)}.tcsvg .tcch{font-size:13px;font-weight:800}
 .tcpulse{animation:tcp 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes tcp{50%{transform:scale(1.5);opacity:.05}}@media (prefers-reduced-motion:reduce){.tcpulse{animation:none}}
 .chart .tcleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px;font-size:11px!important;line-height:1.3;color:var(--muted);font-weight:600}.chart .tcleg span{display:inline-flex;align-items:center;gap:5px;font-size:11px}.chart .tcleg i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .scres{display:grid;gap:8px;padding:12px;border-radius:14px;border:2px solid #16A34A;background:color-mix(in srgb,#16A34A 8%,transparent)}.scres.flare{border-color:#D97706;background:color-mix(in srgb,#D97706 10%,transparent)}
@@ -2463,47 +2463,55 @@ function niceStep(r){if(r<=0)return 5;const p=Math.pow(10,Math.floor(Math.log10(
 function drawChart(s){
   const byDate=new Map(),oneRM=new Map();for(const e of s.entries){const w=conv(e.weight,e.unit);if(!byDate.has(e.date)||w>byDate.get(e.date))byDate.set(e.date,w);const r=e1rm(e);if(!oneRM.has(e.date)||r>oneRM.get(e.date))oneRM.set(e.date,r)}
   const pts=[...byDate.entries()].sort((a,b)=>a[0].localeCompare(b[0]));const pts2=pts.map(p=>[p[0],oneRM.get(p[0])||0]);
-  const W=640,H=230,L=48,R=16,T=14,B=30;
   if(pts.every(p=>p[1]===0)){$("pChart").innerHTML=`<div class="empty">This is a body-weight exercise, so there's no weight to chart. Reps are in Past workouts on the Log tab.</div>`;return}
+  const W=660,H=280,L=48,R=14,T=34,B=46;const id="dc"+(++tcN);
   let lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]),...pts2.map(p=>p[1]));if(lo===hi){lo=Math.max(0,lo-10);hi=hi+10}
   const step=niceStep((hi-lo)/4);lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
-  const t0=parse(pts[0][0]).getTime(),t1=parse(pts[pts.length-1][0]).getTime();
-  const x=d=>pts.length===1?(L+W-R)/2:L+(parse(d).getTime()-t0)/(t1-t0)*(W-L-R);
-  const y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
-  let g="";for(let v=lo;v<=hi+1e-9;v+=step){g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text class="axis" x="${L-8}" y="${y(v)+4}" text-anchor="end">${fmtW(v)}</text>`}
-  const line=pts.map(p=>`${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
-  const area=pts.length>1?`<polygon points="${x(pts[0][0])},${H-B} ${line} ${x(pts[pts.length-1][0])},${H-B}" fill="var(--accent)" opacity=".12"/>`:"";
-  const dots=pts.map((p,i)=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="${i===pts.length-1?5:3}" fill="${i===pts.length-1?"var(--accent)":"var(--surface)"}" stroke="var(--accent)" stroke-width="2"><title>${short(p[0])}: ${fmtW(p[1])} ${unit()}</title></circle>`).join("");
-  const xl=`<text class="axis" x="${pts.length===1?x(pts[0][0]):L}" y="${H-8}" text-anchor="${pts.length===1?"middle":"start"}">${short(pts[0][0])}</text>`+(pts.length>1?`<text class="axis" x="${W-R}" y="${H-8}" text-anchor="end">${short(pts[pts.length-1][0])}</text>`:"");
-  const line2=pts2.map(p=>`${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
-  const l2=pts2.length>1?`<polyline points="${line2}" fill="none" stroke="var(--p-hams)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>`:"";
-  const d2=pts2.map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4" fill="var(--surface)" stroke="var(--p-hams)" stroke-width="2"><title>${short(p[0])}: est. 1-rep max ${fmtW(p[1])} ${unit()}</title></circle>`).join("");
-  $("pChart").innerHTML=`<div class="legend"><span><i style="background:var(--accent)"></i>Heaviest weight lifted</span><span><i class="dash" style="background:var(--p-hams)"></i>Estimated 1-rep max</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Heaviest ${esc(s.name)} weight by day">${g}${area}${l2}<polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${d2}${dots}${xl}</svg>`;
+  const t0=parse(pts[0][0]).getTime(),t1=Math.max(parse(pts[pts.length-1][0]).getTime(),t0+864e5);
+  const x=d=>pts.length===1?(L+W-R)/2:L+(parse(d).getTime()-t0)/(t1-t0)*(W-L-R);const y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+  let g="";for(let v=lo;v<=hi+1e-9;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 4"/><text class="axis" x="${L-8}" y="${(y(v)+4).toFixed(1)}" text-anchor="end">${fmtW(v)}</text>`;
+  const ds=pts.map(p=>p[0]);const cand=ds.length<=10?ds:(()=>{const n=Math.max(2,Math.floor((W-L-R)/62));const o=[];for(let i=0;i<n;i++)o.push(new Date(t0+(t1-t0)*i/(n-1)).toISOString().slice(0,10));return o})();
+  let ticks=[],lastX=-1e9;for(const d of cand){const xx=x(d);if(xx-lastX>=(ticks.length===1?72:58)&&xx<=W-R+1){ticks.push(d);lastX=xx}}
+  const xl=ticks.map(d=>{const dd=parse(d);return `<line x1="${x(d).toFixed(1)}" x2="${x(d).toFixed(1)}" y1="${H-B}" y2="${H-B+5}" stroke="var(--muted)"/><text class="axis" x="${x(d).toFixed(1)}" y="${H-B+18}" text-anchor="${x(d)>W-R-30?"end":x(d)<L+20?"start":"middle"}">${dd.toLocaleDateString("en-CA",{month:"short"})} ${dd.getDate()}</text>`}).join("")+`<text class="axis" x="${W-R}" y="${H-6}" text-anchor="end" opacity=".7">${pts.length} session${pts.length===1?"":"s"}</text>`;
+  const P=pts.map(p=>[x(p[0]),y(p[1])]),P2=pts2.map(p=>[x(p[0]),y(p[1])]);const ln=A=>A.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ");
+  const area=pts.length>1?`<polygon points="${P[0][0].toFixed(1)},${H-B} ${ln(P)} ${P[P.length-1][0].toFixed(1)},${H-B}" fill="url(#${id}a)"/>`:"";
+  const showV=pts.length<=12;
+  const dots=pts.map((p,i)=>{const last=i===pts.length-1;return `${last?`<circle cx="${P[i][0].toFixed(1)}" cy="${P[i][1].toFixed(1)}" r="12" style="fill:var(--accent)" opacity=".25" class="tcpulse"/>`:""}<circle cx="${P[i][0].toFixed(1)}" cy="${P[i][1].toFixed(1)}" r="${last?7:5}" style="fill:${last?"var(--accent)":"var(--surface)"};stroke:var(--accent)" stroke-width="3"><title>${short(p[0])}: ${fmtW(p[1])} ${unit()}</title></circle>${showV?`<text x="${P[i][0].toFixed(1)}" y="${(P[i][1]+20).toFixed(1)}" text-anchor="middle" class="tcv">${fmtW(p[1])}</text>`:""}`}).join("");
+  const d2=pts2.map((p,i)=>`<circle cx="${P2[i][0].toFixed(1)}" cy="${P2[i][1].toFixed(1)}" r="4" style="fill:var(--surface);stroke:var(--p-hams)" stroke-width="2.5"><title>${short(p[0])}: est. 1-rep max ${fmtW(p[1])} ${unit()}</title></circle>`).join("");
+  const f=pts[0][1],l=pts[pts.length-1][1];const ch=pts.length>1?`<text x="${W-R}" y="${T-14}" text-anchor="end" class="tcch" fill="${l>f?"#16A34A":l<f?"#DC2626":"#64748B"}">${l===f?"No change":(l>f?"▲ ":"▼ ")+fmtW(Math.abs(l-f))+" "+unit()+(l>f?" · getting stronger":"")}</text>`:"";
+  $("pChart").innerHTML=`<div class="legend"><span><i style="background:var(--accent)"></i>Heaviest weight lifted</span><span><i class="dash" style="background:var(--p-hams)"></i>Estimated 1-rep max</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Heaviest ${esc(s.name)} weight by day" class="tcsvg"><defs>
+    <linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.35"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient>
+    <filter id="${id}g" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    ${g}${area}${pts2.length>1?`<polyline points="${ln(P2)}" fill="none" style="stroke:var(--p-hams)" stroke-width="2.5" stroke-dasharray="6 5" stroke-linejoin="round"/>`:""}${pts.length>1?`<polyline points="${ln(P)}" fill="none" style="stroke:var(--accent)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" filter="url(#${id}g)"/>`:""}${d2}${dots}${xl}${ch}</svg>`;
 }
 function emptyChart(el,msg){el.innerHTML=`<div class="empty">${esc(msg)}</div>`}
 function barPath(x,y,w,h){const r=Math.min(4,w/2,h);if(h<=0)return"";return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`}
 function vbars(el,{labels,series,fmt,emptyMsg,target}){
   const all=series.flatMap(s=>s.values);const max=Math.max(0,...all,target?target[1]:0);
   if(!all.some(v=>v>0)){emptyChart(el,emptyMsg);return}
-  const W=640,H=230,L=46,R=12,T=18,B=30,n=labels.length,k=series.length;
+  const W=660,H=260,L=46,R=12,T=26,B=34,n=labels.length,k=series.length;const id="vb"+(++tcN);
   let step=niceStep(max/4);if(all.every(Number.isInteger))step=Math.max(1,Math.round(step));const top=Math.ceil(max/step)*step||step;const y=v=>T+(1-v/top)*(H-T-B);
-  const gw=(W-L-R)/n,bw=Math.max(6,Math.min(30,(gw-10-(k-1)*2)/k));
+  const gw=(W-L-R)/n,bw=Math.max(6,Math.min(34,(gw-10-(k-1)*2)/k));
   let g="";for(let v=0;v<=top+1e-9;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"${v===0?"":' stroke-dasharray="2 4"'}/><text class="axis" x="${L-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+  const defs=series.map((s,j)=>`<linearGradient id="${id}s${j}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${s.color}"/><stop offset="1" style="stop-color:${s.color};stop-opacity:.55"/></linearGradient>`).join("")+`<filter id="${id}g" x="-50%" y="-30%" width="200%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+  const best=series.map(s=>{let m=-1,bi=-1;s.values.forEach((v,i)=>{if((v||0)>m){m=v||0;bi=i}});return m>0&&s.values.some(v=>(v||0)!==m)?bi:-1});
+  const showV=k===1?n<=16:n<=8;const every=n<=16?1:Math.ceil(n/14);
   let bars="";labels.forEach((lab,i)=>{const gx=L+gw*i+(gw-(k*bw+(k-1)*2))/2;
-    series.forEach((s,j)=>{const v=s.values[i]||0;const x=gx+j*(bw+2);const yy=y(v);
-      bars+=`<g class="mark"><rect x="${L+gw*i}" y="${T}" width="${gw}" height="${H-T-B}" fill="transparent"/><path d="${barPath(x,yy,bw,y(0)-yy)}" fill="${s.color}"/><title>${esc(lab)}: ${esc(s.name?s.name+" ":"")}${fmt(v)}</title></g>`});
-    if(n<=9||i%2===0)bars+=`<text class="axis" x="${L+gw*i+gw/2}" y="${H-10}" text-anchor="middle">${esc(lab)}</text>`});
+    series.forEach((s,j)=>{const v=s.values[i]||0;const x=gx+j*(bw+2);const yy=y(v);const isB=best[j]===i&&v>0;
+      bars+=`<g class="mark"><rect x="${L+gw*i}" y="${T}" width="${gw}" height="${H-T-B}" fill="transparent"/><path d="${barPath(x,yy,bw,y(0)-yy)}" fill="url(#${id}s${j})"${isB?` filter="url(#${id}g)"`:""}/>${isB&&k===1?`<text x="${x+bw/2}" y="${yy-(showV?20:6)}" text-anchor="middle" class="vbstar">★</text>`:""}${showV&&v>0?`<text x="${x+bw/2}" y="${yy-5}" text-anchor="middle" class="tcv">${fmt(v)}</text>`:""}<title>${esc(lab)}: ${esc(s.name?s.name+" ":"")}${fmt(v)}</title></g>`});
+    if(i%every===0)bars+=`<text class="axis" x="${L+gw*i+gw/2}" y="${H-12}" text-anchor="middle"${n>10?' style="font-size:11px"':""}>${esc(lab)}</text>`});
   let tb="";if(target&&all.some(v=>v>0)){const y1=y(target[1]),y0=y(target[0]);tb=`<rect x="${L}" y="${y1}" width="${W-L-R}" height="${Math.max(2,y0-y1)}" fill="#10B981" opacity=".16"/><line x1="${L}" x2="${W-R}" y1="${y0}" y2="${y0}" stroke="#059669" stroke-width="1.5" stroke-dasharray="6 4"/>${target[1]!==target[0]?`<line x1="${L}" x2="${W-R}" y1="${y1}" y2="${y1}" stroke="#059669" stroke-width="1.5" stroke-dasharray="6 4"/>`:""}<text class="axis" x="${W-R-4}" y="${y1-5}" text-anchor="end" fill="#059669" style="fill:#059669;font-weight:700">${esc(target[2]||"Target")}</text>`}
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img">${g}${tb}${bars}</svg>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" class="tcsvg"><defs>${defs}</defs>${g}${tb}${bars}</svg>`;
 }
 function hbars(el,{rows,target,emptyMsg,fmt}){
   if(!rows.some(r=>r.value>0)){emptyChart(el,emptyMsg);return}
-  const W=640,rh=30,L=140,R=56,T=22,H=T+rows.length*rh+8;const max=Math.max(target||0,...rows.map(r=>r.value));
+  const W=640,rh=30,L=140,R=64,T=22,H=T+rows.length*rh+8;const max=Math.max(target||0,...rows.map(r=>r.value));const id="hb"+(++tcN);
   const x=v=>L+(v/max)*(W-L-R);
   let s=rows.map((r,i)=>{const yy=T+i*rh+6,h=rh-12,w=x(r.value)-L;
-    return `<g class="mark"><rect x="0" y="${T+i*rh}" width="${W}" height="${rh}" fill="transparent"/><text class="axis lab" x="${L-10}" y="${yy+h/2+4}" text-anchor="end">${esc(r.label)}</text>${w>0?`<path d="M${L},${yy}H${L+w-4}Q${L+w},${yy} ${L+w},${yy+4}V${yy+h-4}Q${L+w},${yy+h} ${L+w-4},${yy+h}H${L}Z" fill="${r.color}"/>`:""}<text class="axis val" x="${L+Math.max(w,0)+6}" y="${yy+h/2+4}">${fmt(r.value)}</text><title>${esc(r.label)}: ${fmt(r.value)}</title></g>`}).join("");
+    return `<g class="mark"><rect x="0" y="${T+i*rh}" width="${W}" height="${rh}" fill="transparent"/><rect x="${L}" y="${yy}" width="${W-L-R}" height="${h}" rx="4" fill="var(--line)" opacity=".35"/><text class="axis lab" x="${L-10}" y="${yy+h/2+4}" text-anchor="end">${esc(r.label)}</text>${w>0?`<path d="M${L},${yy}H${L+w-4}Q${L+w},${yy} ${L+w},${yy+4}V${yy+h-4}Q${L+w},${yy+h} ${L+w-4},${yy+h}H${L}Z" fill="url(#${id}h${i})"${target&&r.value>=target?` filter="url(#${id}g)"`:""}/>`:""}<text class="axis val" x="${L+Math.max(w,0)+6}" y="${yy+h/2+4}" style="font-weight:800">${fmt(r.value)}${target&&r.value>=target?" ✓":""}</text><title>${esc(r.label)}: ${fmt(r.value)}</title></g>`}).join("");
+  const defs=rows.map((r,i)=>`<linearGradient id="${id}h${i}" x1="0" x2="1"><stop offset="0" style="stop-color:${r.color};stop-opacity:.55"/><stop offset="1" style="stop-color:${r.color}"/></linearGradient>`).join("")+`<filter id="${id}g" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
   if(target)s+=`<line x1="${x(target)}" x2="${x(target)}" y1="${T-6}" y2="${H-4}" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4"/><text class="axis" x="${x(target)}" y="${T-10}" text-anchor="middle">${fmt(target)}-set target</text>`;
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" class="tcsvg"><defs>${defs}</defs>${s}</svg>`;
 }
 function weekList(n){const end=weekStart(today());return Array.from({length:n},(_,k)=>addDays(end,-7*(n-1-k)))}
 const inWeek=(d,w)=>d>=w&&d<addDays(w,7);
@@ -3344,9 +3352,9 @@ function renderMuscleCharts(){const pm=$("mcMuscles");if(!pm)return;const r=st.m
     const x3=M?{cap:`Top set weight: ${M.name} (${unit()})`,list:`<ul class="mclbs">${L.slice(0,5).map(q=>`<li><span>${esc(q.name)}</span><span class="muted">${fmtW(q.from)} → ${fmtW(q.to)} ${unit()}</span><b class="${q.d>0?"up":q.d<0?"down":""}">${lbFmt(q.d)}</b></li>`).join("")}</ul>`}:null;
     return mcCard("mcm"+i,x.p,`var(${x.c})`,`${x.S.n} lift${x.S.n===1?"":"s"} tracked · ${x.S.sets.reduce((a,v)=>a+v,0)} hard sets${lbSub}`,chg,"Strength change since first week (%)","Hard sets per week",x3)}).join(""):`<div class="empty">Log some lifts to see a chart for each muscle.</div>`;
   parts.forEach((x,i)=>{const el=$("mcm"+i),eb=$("mcm"+i+"b");const col=getComputedStyle(document.documentElement).getPropertyValue(x.c).trim()||"#2563EB";
-    if(x.S.pts.length)lineChart(el,x.S.pts,{color:col,fmt:v=>(v>0?"+":"")+Math.round(v)+"%",unitLbl:"vs first week",label:`${x.p} strength change`});else el.innerHTML=`<div class="empty">Not enough sets of 12 reps or fewer yet.</div>`;
+    if(x.S.pts.length)lineChart(el,x.S.pts,{color:col,lowGood:false,fmt:v=>(v>0?"+":"")+Math.round(v)+"%",unitLbl:"vs first week",label:`${x.p} strength change`});else el.innerHTML=`<div class="empty">Not enough sets of 12 reps or fewer yet.</div>`;
     vbars(eb,{labels:thin,series:[{name:"Hard sets",values:x.S.sets,color:col}],fmt:v=>String(Math.round(v)),emptyMsg:"No sets in this period."});
-    const M=x.L[0];if(M&&$("mcm"+i+"c")){if(M.pts.length>1)lineChart($("mcm"+i+"c"),M.pts,{color:col,fmt:v=>fmtW(v),unitLbl:unit(),label:`${M.name} top set weight`});else $("mcm"+i+"c").innerHTML=`<div class="empty">Only one week of ${esc(M.name)} so far.</div>`}});
+    const M=x.L[0];if(M&&$("mcm"+i+"c")){if(M.pts.length>1)lineChart($("mcm"+i+"c"),M.pts,{color:col,lowGood:false,fmt:v=>fmtW(v),unitLbl:unit(),label:`${M.name} top set weight`});else $("mcm"+i+"c").innerHTML=`<div class="empty">Only one week of ${esc(M.name)} so far.</div>`}});
   const card=st.log.filter(e=>e.type==="Cardio"&&(Number(e.minutes)>0||Number(e.distance)>0));const names=[...new Set(card.map(e=>e.exercise))];
   const cRows=[{name:"All cardio",list:card}].concat(names.map(n=>({name:n,list:card.filter(e=>e.exercise===n)})));
   const inW=(e,w)=>e.date>=w&&e.date<=addDays(w,6);
@@ -4735,12 +4743,12 @@ function stageSpans(o,names){if(!o)return[];const ev=[{d:o.start||o.stageAt||tod
   const m=new Map();for(const e of ev.sort((a,b)=>a.d.localeCompare(b.d)))m.set(e.d,e.k);const L=[...m.entries()].map(([d,k])=>({d,k,name:names[k]}));
   return L.filter((e,i)=>i===0||e.k!==L[i-1].k)}
 function stageAt(spans,d){let k=0;for(const s of spans)if(s.d<=d)k=s.k;return k}
-let tcN=0;
-function tendonChart(el,pts,{fmt,unitLbl,label,spans,names,lo0,hi0,lowGood}){if(!pts.length){el.innerHTML=`<div class="empty">No entries yet.</div>`;return}
+var tcN=0;
+function tendonChart(el,pts,{fmt,unitLbl,label,spans,names,lo0,hi0,lowGood,col,toToday}){if(!pts.length){el.innerHTML=`<div class="empty">No entries yet.</div>`;return}
   spans=spans||[];const id="tc"+(++tcN);const W=660,H=280,L=44,R=14,T=34,B=46;
   let lo=lo0!=null?lo0:Math.min(...pts.map(p=>p[1])),hi=hi0!=null?hi0:Math.max(...pts.map(p=>p[1]));if(hi-lo<2){lo=Math.max(0,lo-1);hi+=1}
   const step=niceStep((hi-lo)/4);lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
-  const d0=[pts[0][0]].concat(spans.length?[spans[0].d]:[]).sort()[0];const d1=[pts[pts.length-1][0],today()].sort().pop();
+  const d0=[pts[0][0]].concat(spans.length?[spans[0].d]:[]).sort()[0];const d1=toToday===false?pts[pts.length-1][0]:[pts[pts.length-1][0],today()].sort().pop();
   const t0=parse(d0).getTime(),t1=Math.max(parse(d1).getTime(),t0+864e5);const x=d=>L+(parse(d).getTime()-t0)/(t1-t0)*(W-L-R);const y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
   /* stage bands */
   let bands="";spans.forEach((s,i)=>{const a=Math.max(L,x(s.d)),b=i<spans.length-1?x(spans[i+1].d):W-R;if(b-a<1)return;const c=STG_COL[s.k]||"#64748B";
@@ -4757,26 +4765,19 @@ function tendonChart(el,pts,{fmt,unitLbl,label,spans,names,lo0,hi0,lowGood}){if(
   const pp=pts.map(p=>[x(p[0]),y(p[1])]);const line=pp.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ");
   const area=pts.length>1?`<polygon points="${pp[0][0].toFixed(1)},${H-B} ${line} ${pp[pp.length-1][0].toFixed(1)},${H-B}" fill="url(#${id}a)"/>`:"";
   const showV=pts.length<=14;
-  const dots=pts.map((p,i)=>{const k=stageAt(spans,p[0]);const c=STG_COL[k]||"#64748B";const last=i===pts.length-1;
-    return `${last?`<circle cx="${pp[i][0].toFixed(1)}" cy="${pp[i][1].toFixed(1)}" r="12" fill="${c}" opacity=".25" class="tcpulse"/>`:""}<circle cx="${pp[i][0].toFixed(1)}" cy="${pp[i][1].toFixed(1)}" r="${last?7:5}" fill="${last?c:"var(--surface)"}" stroke="${c}" stroke-width="3"><title>${short(p[0])}${k?` · stage ${k} (${names[k]})`:" · before the plan"}: ${fmt(p[1])} ${unitLbl}</title></circle>`
+  const dots=pts.map((p,i)=>{const k=stageAt(spans,p[0]);const c=col&&!spans.length?col:(STG_COL[k]||"#64748B");const last=i===pts.length-1;
+    return `${last?`<circle cx="${pp[i][0].toFixed(1)}" cy="${pp[i][1].toFixed(1)}" r="12" fill="${c}" opacity=".25" class="tcpulse"/>`:""}<circle cx="${pp[i][0].toFixed(1)}" cy="${pp[i][1].toFixed(1)}" r="${last?7:5}" fill="${last?c:"var(--surface)"}" stroke="${c}" stroke-width="3"><title>${short(p[0])}${spans.length?(k?` · stage ${k} (${names[k]})`:" · before the plan"):""}: ${fmt(p[1])} ${unitLbl}</title></circle>`
       +(showV?`<text x="${pp[i][0].toFixed(1)}" y="${(pp[i][1]-11).toFixed(1)}" text-anchor="middle" class="tcv">${fmt(p[1])}</text>`:"")}).join("");
-  const f=pts[0][1],l=pts[pts.length-1][1];const better=lowGood?l<f:l>f;const ch=pts.length>1?`<text x="${W-R}" y="${T-14}" text-anchor="end" class="tcch" fill="${l===f?"#64748B":better?"#16A34A":"#DC2626"}">${l===f?"No change":(l>f?"▲ ":"▼ ")+fmt(Math.abs(l-f))+" "+unitLbl+(better?" · improving":"")}</text>`:"";
+  const f=pts[0][1],l=pts[pts.length-1][1];const neutral=lowGood==null;const better=lowGood?l<f:l>f;const ch=pts.length>1?`<text x="${W-R}" y="${T-14}" text-anchor="end" class="tcch" fill="${l===f||neutral?(neutral&&l!==f?(col||"#7C3AED"):"#64748B"):better?"#16A34A":"#DC2626"}">${l===f?"No change":(l>f?"▲ ":"▼ ")+fmt(Math.abs(l-f)).replace(/^[+−-]/,"")+" "+unitLbl+(!neutral&&better?" · improving":"")}</text>`:"";
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" class="tcsvg"><defs>
-    <linearGradient id="${id}l" x1="0" x2="1"><stop offset="0" stop-color="#F472B6"/><stop offset=".5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
-    <linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8B5CF6" stop-opacity=".35"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></linearGradient>
+    ${col?`<linearGradient id="${id}l" x1="0" x2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.55"/><stop offset=".6" style="stop-color:${col}"/><stop offset="1" style="stop-color:${col}"/></linearGradient><linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.38"/><stop offset="1" style="stop-color:${col};stop-opacity:0"/></linearGradient>`:`<linearGradient id="${id}l" x1="0" x2="1"><stop offset="0" stop-color="#F472B6"/><stop offset=".5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+    <linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8B5CF6" stop-opacity=".35"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></linearGradient>`}
     <filter id="${id}g" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     ${bands}${g}${area}${pts.length>1?`<polyline points="${line}" fill="none" stroke="url(#${id}l)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" filter="url(#${id}g)"/>`:""}${dots}${xl}${ch}</svg>
     ${spans.length?`<div class="tcleg">${[...new Set(spans.map(s=>s.k))].sort().map(k=>`<span><i style="background:${STG_COL[k]}"></i>Stage ${k} · ${esc(names[k])}</span>`).join("")}</div>`:""}`}
-function lineChart(el,pts,{color,fmt,unitLbl,label}){if(!pts.length){el.innerHTML=`<div class="empty">No entries yet. Add one on the <a href="#profile" data-go="profile">Profile</a> tab.</div>`;return}
-  const W=640,H=230,L=52,R=16,T=14,B=30;let lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]));if(hi-lo<2){lo-=1;hi+=1}
-  const step=niceStep((hi-lo)/4);lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
-  const t0=parse(pts[0][0]).getTime(),t1=parse(pts[pts.length-1][0]).getTime();const x=d=>pts.length===1?(L+W-R)/2:L+(parse(d).getTime()-t0)/(t1-t0)*(W-L-R);const y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
-  let g="";for(let v=lo;v<=hi+1e-9;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text class="axis" x="${L-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
-  const line=pts.map(p=>`${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
-  const area=pts.length>1?`<polygon points="${x(pts[0][0])},${H-B} ${line} ${x(pts[pts.length-1][0])},${H-B}" fill="${color}" opacity=".15"/>`:"";
-  const dots=pts.map((p,i)=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="${i===pts.length-1?6:4}" fill="${i===pts.length-1?color:"var(--surface)"}" stroke="${color}" stroke-width="2.5"><title>${short(p[0])}: ${fmt(p[1])} ${unitLbl}</title></circle>`).join("");
-  const xl=`<text class="axis" x="${pts.length===1?x(pts[0][0]):L}" y="${H-8}" text-anchor="${pts.length===1?"middle":"start"}">${short(pts[0][0])}</text>`+(pts.length>1?`<text class="axis" x="${W-R}" y="${H-8}" text-anchor="end">${short(pts[pts.length-1][0])}</text>`:"");
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${g}${area}<polyline points="${line}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${dots}${xl}</svg>`}
+function lineChart(el,pts,{color,fmt,unitLbl,label,lowGood}){if(!pts.length){el.innerHTML=`<div class="empty">No entries yet. Add one on the <a href="#profile" data-go="profile">Profile</a> tab.</div>`;return}
+  if(pts.length===1){el.innerHTML=`<div class="empty">One entry so far (${esc(fmt(pts[0][1]))} ${esc(unitLbl||"")} on ${short(pts[0][0])}). The line appears after the second.</div>`;return}
+  tendonChart(el,pts,{fmt,unitLbl,label,spans:[],names:[],col:color||"#7C3AED",lowGood,toToday:false})}
 function trendTiles(pts,fmtv,u){const tile=(v,l,c)=>`<div class="stat"${c?` style="--c:${c}"`:""}><b>${v}</b><span>${l}</span></div>`;if(!pts.length)return "";
   const f=pts[0],l=pts[pts.length-1];const ch=l[1]-f[1];const days=(parse(l[0])-parse(f[0]))/864e5;const wk=days>=6?ch/(days/7):null;const sg=v=>(v>0?"+":v<0?"−":"")+fmtv(Math.abs(v));
   return tile(fmtv(l[1])+" "+u,"Now · "+short(l[0]),"#2563EB")+tile(fmtv(f[1])+" "+u,"Start · "+short(f[0]),"#475569")+tile(sg(ch)+" "+u,"Change",ch<0?"#16A34A":ch>0?"#DC2626":"#475569")+tile(wk!=null?sg(wk)+" "+u:"—","Per week, average",wk!=null&&wk<0?"#0E9F6E":"#7C3AED")}
@@ -5261,9 +5262,9 @@ function puRender(){const B=$("puBody");if(!B)return;const P=pu();const T=today(
   B.innerHTML=h;
   const one=v=>String(Math.round(v));
   const mp=[[P.start,P.max0]].concat(tests.map(e=>[e.date,Number(e.sets&&e.sets[0])||0]));const mm=new Map();for(const[d,v] of mp)mm.set(d,Math.max(mm.get(d)||0,v));const mpts=[...mm.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
-  const mc=$("puMaxChart");if(mpts.length>1)lineChart(mc,mpts,{color:"#FF2E93",fmt:one,unitLbl:"reps",label:"Max push-ups over time"});else mc.innerHTML=`<div class="empty">Starting at ${P.max0}. Your line appears after your first max test.</div>`;
+  const mc=$("puMaxChart");if(mpts.length>1)lineChart(mc,mpts,{color:"#FF2E93",lowGood:false,fmt:one,unitLbl:"reps",label:"Max push-ups over time"});else mc.innerHTML=`<div class="empty">Starting at ${P.max0}. Your line appears after your first max test.</div>`;
   const vm=new Map();for(const e of sess){vm.set(e.date,(vm.get(e.date)||0)+(e.sets||[]).reduce((a,b)=>a+(Number(b)||0),0))}const vpts=[...vm.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
-  const vc=$("puVolChart");if(vpts.length>1)lineChart(vc,vpts,{color:"#FF8A00",fmt:one,unitLbl:"reps",label:"Push-ups per training day"});else vc.innerHTML=`<div class="empty">${vpts.length?"One session so far. The line appears after your second.":"Log a session to start this chart."}</div>`;
+  const vc=$("puVolChart");if(vpts.length>1)lineChart(vc,vpts,{color:"#FF8A00",lowGood:false,fmt:one,unitLbl:"reps",label:"Push-ups per training day"});else vc.innerHTML=`<div class="empty">${vpts.length?"One session so far. The line appears after your second.":"Log a session to start this chart."}</div>`;
   puTmPaint(true)}
 function puTmPaint(full){const box=$("puTimer");if(!box||$("puWin").hidden)return;const lab=$("puTmLab"),tt=$("puTmTime"),aim=$("puTmAim"),bar=$("puTmBar");
   if(!puTm){if(full||!box.classList.contains("idle")){box.className="putimer idle";lab.textContent="Rest timer";tt.textContent="00:00";aim.textContent=puAct?"Starts when you finish a set":"Starts when you finish a set in a session";bar.style.width="0";$("puTmStop").hidden=true}return}
