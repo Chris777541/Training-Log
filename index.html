@@ -303,6 +303,9 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .celebStats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.celebStats span{display:grid;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.12);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}.celebStats b{font-size:1.3rem;letter-spacing:0;text-transform:none}
 .celebBtn{margin-top:6px;font:inherit;font-weight:800;font-size:1.1rem;padding:14px 18px;border-radius:16px;border:0;cursor:pointer;color:#1B0533;background:linear-gradient(90deg,#FFD60A,#FFB703);box-shadow:0 6px 24px rgba(255,214,10,.5)}
 @media (prefers-reduced-motion:reduce){.celebCard,.celebCard h2,.celebStars{animation:none}}
+.tcsvg{overflow:visible}.tcsvg .tcst{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.tcsvg .tcv{font-size:11px;font-weight:700;fill:var(--fg)}.tcsvg .tcch{font-size:13px;font-weight:800}
+.tcpulse{animation:tcp 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes tcp{50%{transform:scale(1.5);opacity:.05}}@media (prefers-reduced-motion:reduce){.tcpulse{animation:none}}
+.chart .tcleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px;font-size:11px!important;line-height:1.3;color:var(--muted);font-weight:600}.chart .tcleg span{display:inline-flex;align-items:center;gap:5px;font-size:11px}.chart .tcleg i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .scres{display:grid;gap:8px;padding:12px;border-radius:14px;border:2px solid #16A34A;background:color-mix(in srgb,#16A34A 8%,transparent)}.scres.flare{border-color:#D97706;background:color-mix(in srgb,#D97706 10%,transparent)}
 .sclist{margin:0;padding:0;list-style:none;display:grid;gap:6px}.sclist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center}.sclist li small{grid-column:2}
 .sck{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:3px 7px;border-radius:99px;color:#fff;background:#0EA5E9}.sck.hsr{background:#7C3AED}.sck.ecc{background:#DB2777}
@@ -2789,21 +2792,21 @@ function renderRhProgress(){const pn=$("rhProg");if(!pn)return;const r=rhPlan();
     <small class="mccap">Longest hold each session (seconds)</small><div class="chart" id="rhHoldChart" data-title="Biceps tendon hold time"></div>
     ${[RH_HAM,RH_BAR,RH_ECC].filter(n=>byEx(n).length).map((n,i)=>`<small class="mccap">${esc(n)}: top weight each session (${unit()})</small><div class="chart" id="rhCurlChart${i}" data-rhn="${esc(n)}" data-title="${esc(n)} weight"></div>`).join("")}
     <small class="muted">Most tendon problems like this take about 3 months of steady loading to settle fully, and some take longer. If pain isn't improving after 3–4 weeks, see a physiotherapist.</small>`;
-  const pc=$("rhPainChart");if(ps.length>1)lineChart(pc,ps.map(x=>[x.d,x.v]),{color:"#0EA5E9",fmt:v=>Math.abs(v-Math.round(v))<0.05?String(Math.round(v)):v.toFixed(1),unitLbl:"/10",label:"Pain"});else pc.innerHTML=`<div class="empty">${ps.length?"One check-in so far. The line appears after your second.":"Rate your pain each morning on the Log page to see it here."}</div>`;
+  const RHN=[null,RH_STAGES[1].name,RH_STAGES[2].name,RH_STAGES[3].name];const SP=stageSpans(rhPlan()||(st.settings.plan||{}).rehab,RHN);const pc=$("rhPainChart");if(ps.length>1)tendonChart(pc,ps.map(x=>[x.d,x.v]),{fmt:v=>Math.abs(v-Math.round(v))<0.05?String(Math.round(v)):v.toFixed(1),unitLbl:"/10",label:"Pain",spans:SP,names:RHN,lo0:0,hi0:10,lowGood:true});else pc.innerHTML=`<div class="empty">${ps.length?"One check-in so far. The line appears after your second.":"Rate your pain each morning on the Log page to see it here."}</div>`;
   const dl=el=>{if(!el.nextElementSibling||!el.nextElementSibling.classList.contains("chartdl"))el.insertAdjacentHTML("afterend",`<button class="ghost sm chartdl" type="button" data-chartdl="${el.id}">⬇ Save chart</button>`)};dl(pc);
   const perDay=(L,f)=>{const m=new Map();for(const e of L){const v=f(e);if(v>0)m.set(e.date,Math.max(m.get(e.date)||0,v))}return [...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]))};
   const one=v=>Math.abs(v-Math.round(v))<0.05?String(Math.round(v)):v.toFixed(1);
   const hc=$("rhHoldChart"),hp=perDay(iso,isoTop);
-  if(hp.length>1)lineChart(hc,hp,{color:"#0284C7",fmt:one,unitLbl:"s",label:"Longest hold each session"});else hc.innerHTML=`<div class="empty">${hp.length?"One hold session so far. The line appears after your second.":"Log your biceps holds in the tendon section on the Log page to see them here."}</div>`;dl(hc);
+  if(hp.length>1)tendonChart(hc,hp,{fmt:one,unitLbl:"s",label:"Longest hold each session",spans:SP,names:RHN,lo0:0});else hc.innerHTML=`<div class="empty">${hp.length?"One hold session so far. The line appears after your second.":"Log your biceps holds in the tendon section on the Log page to see them here."}</div>`;dl(hc);
   for(const cc of B.querySelectorAll("[data-rhn]")){const L=byEx(cc.dataset.rhn);const cp=perDay(L,e=>topWt(e)||Math.max(0,...(e.setList||[]).map(x=>conv(x.w,e.unit))));
-    if(cp.length>1)lineChart(cc,cp,{color:"#0369A1",fmt:one,unitLbl:unit(),label:cc.dataset.title});else cc.innerHTML=`<div class="empty">One session so far. The line appears after your second.</div>`;dl(cc)}
+    if(cp.length>1)tendonChart(cc,cp,{fmt:one,unitLbl:unit(),label:cc.dataset.title,spans:SP,names:RHN});else cc.innerHTML=`<div class="empty">One session so far. The line appears after your second.</div>`;dl(cc)}
   /* the other tendon plans */
   for(const p of tpAll()){const k=tpK(p);const ps=tpPains(p);const R=tpRecovery(p);const L=(st.rh||[]).filter(e=>e.tp===p.id&&hasWork(e));const names=[...new Set(L.map(e=>e.exercise))];
     const rows=names.map(n=>{const E=L.filter(e=>e.exercise===n).sort((a,b)=>a.date.localeCompare(b.date));const tm=TIMED.has(n);const f=e=>tm?Math.max(0,...(e.setList||[]).map(x=>Number(x.r)||0)):Math.max(0,...(e.setList||[]).map(x=>Number(x.w)?conv(x.w,e.unit):0));
       return `<li><span>${esc(n)}</span><span class="muted">${E.length} session${E.length===1?"":"s"}</span><b>${fmtW(f(E[0]))} → ${fmtW(f(E[E.length-1]))} ${tm?"s":unit()}</b></li>`});
     const id="tpPain_"+p.id;B.insertAdjacentHTML("beforeend",`<div class="tpprog"><h3 style="margin:14px 0 4px">${esc(tpName(p))}</h3><div class="stats"><div class="stat"><b>${p.on?k+"/3":"—"}</b><span>${p.on?`Stage · day ${tpDays(p)+1}`:"Stopped"}</span></div><div class="stat"><b>${ps.length?ps[ps.length-1].v+"/10":"—"}</b><span>Latest pain</span></div><div class="stat"><b>${p.on?short(R.date):"—"}</b><span>Expected recovery</span></div></div>
       <small class="mccap">Pain (0–10) at each morning check-in</small><div class="chart" id="${id}" data-title="${esc(tpName(p))} pain"></div>${rows.length?`<ul class="mclbs rhlist">${rows.join("")}</ul>`:`<small class="muted">Hold times and weights show here once you log this plan's exercises.</small>`}</div>`);
-    const c=$(id);if(ps.length>1)lineChart(c,ps.map(x=>[x.d,x.v]),{color:"#0EA5E9",fmt:one,unitLbl:"/10",label:"Pain"});else c.innerHTML=`<div class="empty">${ps.length?"One check-in so far. The line appears after your second.":"Rate the pain on the Log page each morning to see it here."}</div>`;dl(c)}}
+    const c=$(id);if(ps.length>1)tendonChart(c,ps.map(x=>[x.d,x.v]),{fmt:one,unitLbl:"/10",label:"Pain",spans:stageSpans(p,TP_STAGE_NAMES),names:TP_STAGE_NAMES,lo0:0,hi0:10,lowGood:true});else c.innerHTML=`<div class="empty">${ps.length?"One check-in so far. The line appears after your second.":"Rate the pain on the Log page each morning to see it here."}</div>`;dl(c)}}
 /* ---------- MORE TENDON PLANS: any number of extra plans, each set up from a short questionnaire ----------
    Same shape as the biceps plan (Settle → Build → Strengthen, morning pain check-ins, loads that follow your pain),
    but the stage lengths, hold times and starting loads come from your answers. The biceps plan is not touched. */
@@ -2978,7 +2981,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("[data-tpnew],[
     const S=tpScore(T.a);const p={id:"tp"+Date.now().toString(36),area:T.area,side:T.side,on:true,start:today(),stage:1,stageAt:today(),pain:{[today()]:T.a.test},answers:T.a,flags:Object.keys(T.flags).filter(k=>T.flags[k]),score:S.s,lvl:S.lvl,reactive:S.reactive,chronic:S.chronic,len:S.len,hold:S.hold};
     tpDraft=null;tpAdd(p);toast(`${tpName(p)} plan created: ${S.lvl}, about ${S.len[1]+S.len[2]+S.len[3]} days. Today's holds are on the Log page.`);return}
   if(D.tpp){const[id,v]=D.tpp.split("|");const p=tpGet(id);if(!p)return;tpSave(id,{pain:Object.assign({},p.pain||{},{[today()]:Number(v)})});toast(`${tpName(p)}: pain ${v}/10 saved`);return}
-  if(D.tpgo){const[id,k]=D.tpgo.split("|");const p=tpGet(id);if(!p)return;tpSave(id,{stage:Number(k),stageAt:today()});toast(`${tpName(p)}: stage ${k} (${TP_STAGE_NAMES[k]})`);return}
+  if(D.tpgo){const[id,k]=D.tpgo.split("|");const p=tpGet(id);if(!p)return;tpSave(id,{stage:Number(k),stageAt:today(),checks:(p.checks||[]).concat({date:today(),from:tpK(p),to:Number(k),manual:true}).slice(-20)});toast(`${tpName(p)}: stage ${k} (${TP_STAGE_NAMES[k]})`);return}
   if(D.tpend){const p=tpGet(D.tpend);if(!p)return;tpSave(D.tpend,{on:false,endedAt:today()});toast(`${tpName(p)} plan stopped`);return}
   if(D.tprestart){tpSave(D.tprestart,{on:true,stage:1,stageAt:today(),start:today()});return}
   if(D.tpdel){if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Tap again to delete";setTimeout(()=>{if(b.isConnected){b.dataset.armed="";b.textContent="Delete"}},4000);return}tpRemove(D.tpdel);toast("Plan deleted")}});
@@ -3124,7 +3127,7 @@ function renderRhPanel(){const pn=$("rhPanel");if(!pn)return;const r=rhPlan();co
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-rhp],[data-rhgo],[data-rhend],[data-rhstart],[data-rhsore]");if(!b||!canEdit())return;
   if(b.dataset.rhsore){rhSave({sore:b.dataset.rhsore});toast(b.dataset.rhsore==="both"?"Both arms set as sore":`${b.dataset.rhsore[0].toUpperCase()+b.dataset.rhsore.slice(1)} arm set as the sorer one`);return}
   if(b.dataset.rhp!=null){const r=rhPlan();if(!r)return;const pain=Object.assign({},r.pain||{});pain[today()]=Number(b.dataset.rhp);rhSave({pain});toast(`Elbow pain ${b.dataset.rhp}/10 saved`)}
-  else if(b.dataset.rhgo){rhSave({stage:Number(b.dataset.rhgo),stageAt:today()});toast(`Biceps tendon plan: stage ${b.dataset.rhgo} (${RH_STAGES[b.dataset.rhgo].name}). Your schedule is updated.`)}
+  else if(b.dataset.rhgo){const r0=rhPlan()||{};rhSave({stage:Number(b.dataset.rhgo),stageAt:today(),checks:(r0.checks||[]).concat({date:today(),from:rhStage(),to:Number(b.dataset.rhgo),manual:true}).slice(-20)});toast(`Biceps tendon plan: stage ${b.dataset.rhgo} (${RH_STAGES[b.dataset.rhgo].name}). Your schedule is updated.`)}
   else if(b.dataset.rhend){rhSave({on:false,endedAt:today()});toast("Biceps tendon plan stopped. Curls and chin-ups are back in your schedule.")}
   else if(b.dataset.rhstart){rhSave({on:true,stage:1,start:today(),stageAt:today()})}});
 const SCH_KIND={BB:["back","Back & biceps"],CT:["chest","Chest & triceps"],SH:["shoulders","Shoulders"],LG:["legs","Legs"],SL:["legs","Shoulders & legs"],UA:["upper","Upper body A"],UB:["upper","Upper body B"],LA:["lower","Lower body A"],LB:["lower","Lower body B"],CH:["chest","Chest"],BK:["back","Back"],SC:["shoulders","Shoulders & calves"],AR:["arms","Arms"],LGA:["legs","Legs & abs"],
@@ -4724,6 +4727,46 @@ function renderBodyForm(){const el=$("bmDate");if(!el)return;if(!el.value)el.val
   const ds=Object.keys(st.body).sort().reverse();
   $("bmList").innerHTML=ds.length?`<div class="tablewrap"><table class="klist"><thead><tr><th>Date</th><th class="n">Weight (${unit()})</th><th class="n">Waist (${waistU()})</th><th></th></tr></thead><tbody>${ds.slice(0,st.bmAll?ds.length:8).map(d=>{const e=st.body[d];
     return `<tr><td>${esc(longD(d))}</td><td class="n">${e.wKg?fmtW(conv(e.wKg,"kg")):"—"}</td><td class="n">${e.waistCm?(waistU()==="cm"?r2(Math.round(e.waistCm*10)/10):r2(Math.round(e.waistCm/2.54*10)/10)):"—"}</td><td><button class="ghost sm" data-bmdel="${d}">${st.confirm==="bm:"+d?"Tap again":"Delete"}</button></td></tr>`}).join("")}</tbody></table></div>${ds.length>8?`<button class="ghost" data-bmall="1">${st.bmAll?"Show fewer":`Show all ${ds.length}`}</button>`:""}`:""}
+/* ---------- tendon charts: stage bands, glowing line, dates along the bottom ---------- */
+const STG_COL=[null,"#0EA5E9","#8B5CF6","#22C55E"];
+function stageSpans(o,names){if(!o)return[];const ev=[{d:o.start||o.stageAt||today(),k:1}];
+  for(const c of (o.checks||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)))if(c.to!==c.from&&c.date>=ev[0].d)ev.push({d:c.date,k:c.to});
+  const cur=Number(o.stage)||1;const sa=o.stageAt||o.start;if(sa&&!(ev[ev.length-1].k===cur&&ev[ev.length-1].d<=sa))ev.push({d:sa,k:cur});
+  const m=new Map();for(const e of ev.sort((a,b)=>a.d.localeCompare(b.d)))m.set(e.d,e.k);const L=[...m.entries()].map(([d,k])=>({d,k,name:names[k]}));
+  return L.filter((e,i)=>i===0||e.k!==L[i-1].k)}
+function stageAt(spans,d){let k=0;for(const s of spans)if(s.d<=d)k=s.k;return k}
+let tcN=0;
+function tendonChart(el,pts,{fmt,unitLbl,label,spans,names,lo0,hi0,lowGood}){if(!pts.length){el.innerHTML=`<div class="empty">No entries yet.</div>`;return}
+  spans=spans||[];const id="tc"+(++tcN);const W=660,H=280,L=44,R=14,T=34,B=46;
+  let lo=lo0!=null?lo0:Math.min(...pts.map(p=>p[1])),hi=hi0!=null?hi0:Math.max(...pts.map(p=>p[1]));if(hi-lo<2){lo=Math.max(0,lo-1);hi+=1}
+  const step=niceStep((hi-lo)/4);lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+  const d0=[pts[0][0]].concat(spans.length?[spans[0].d]:[]).sort()[0];const d1=[pts[pts.length-1][0],today()].sort().pop();
+  const t0=parse(d0).getTime(),t1=Math.max(parse(d1).getTime(),t0+864e5);const x=d=>L+(parse(d).getTime()-t0)/(t1-t0)*(W-L-R);const y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+  /* stage bands */
+  let bands="";spans.forEach((s,i)=>{const a=Math.max(L,x(s.d)),b=i<spans.length-1?x(spans[i+1].d):W-R;if(b-a<1)return;const c=STG_COL[s.k]||"#64748B";
+    bands+=`<rect x="${a.toFixed(1)}" y="${T-6}" width="${(b-a).toFixed(1)}" height="${H-B-T+6}" fill="${c}" opacity=".13"/><rect x="${a.toFixed(1)}" y="${T-6}" width="${(b-a).toFixed(1)}" height="4" fill="${c}"/>`
+      +(i>0?`<line x1="${a.toFixed(1)}" x2="${a.toFixed(1)}" y1="${T-6}" y2="${H-B}" stroke="${c}" stroke-width="2" stroke-dasharray="4 3"/>`:"")
+      +(b-a>54?`<text x="${(a+6).toFixed(1)}" y="${T+9}" class="tcst" fill="${c}">${b-a>110?`Stage ${s.k} · ${esc(names[s.k])}`:`${s.k} · ${esc(names[s.k])}`}</text>`:"")});
+  if(spans.length&&x(spans[0].d)>L+2)bands=`<rect x="${L}" y="${T-6}" width="${(x(spans[0].d)-L).toFixed(1)}" height="${H-B-T+6}" fill="#94A3B8" opacity=".12"/>`+(x(spans[0].d)-L>70?`<text x="${L+6}" y="${T+9}" class="tcst" fill="#64748B">Before plan</text>`:"")+bands;
+  let g="";for(let v=lo;v<=hi+1e-9;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 4"/><text class="axis" x="${L-8}" y="${(y(v)+4).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`;
+  /* dates: every point when few, otherwise spaced at least ~62px apart */
+  const ds=[...new Set(pts.map(p=>p[0]))];let ticks=[];let lastX=-1e9;const cand=ds.length<=10?ds:(()=>{const n=Math.max(2,Math.floor((W-L-R)/62));const o=[];for(let i=0;i<n;i++)o.push(new Date(t0+(t1-t0)*i/(n-1)).toISOString().slice(0,10));return o})();
+  for(const d of cand){const xx=x(d);if(xx-lastX>=(ticks.length===1?72:58)&&xx<=W-R+1){ticks.push(d);lastX=xx}}
+  const xl=ticks.map(d=>{const dd=parse(d);return `<line x1="${x(d).toFixed(1)}" x2="${x(d).toFixed(1)}" y1="${H-B}" y2="${H-B+5}" stroke="var(--muted)"/><text class="axis" x="${x(d).toFixed(1)}" y="${H-B+18}" text-anchor="${x(d)>W-R-30?"end":x(d)<L+20?"start":"middle"}">${dd.toLocaleDateString("en-CA",{month:"short"})} ${dd.getDate()}</text>`}).join("")
+    +`<text class="axis" x="${W-R}" y="${H-6}" text-anchor="end" opacity=".7">${pts.length} reading${pts.length===1?"":"s"}</text>`;
+  const pp=pts.map(p=>[x(p[0]),y(p[1])]);const line=pp.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ");
+  const area=pts.length>1?`<polygon points="${pp[0][0].toFixed(1)},${H-B} ${line} ${pp[pp.length-1][0].toFixed(1)},${H-B}" fill="url(#${id}a)"/>`:"";
+  const showV=pts.length<=14;
+  const dots=pts.map((p,i)=>{const k=stageAt(spans,p[0]);const c=STG_COL[k]||"#64748B";const last=i===pts.length-1;
+    return `${last?`<circle cx="${pp[i][0].toFixed(1)}" cy="${pp[i][1].toFixed(1)}" r="12" fill="${c}" opacity=".25" class="tcpulse"/>`:""}<circle cx="${pp[i][0].toFixed(1)}" cy="${pp[i][1].toFixed(1)}" r="${last?7:5}" fill="${last?c:"var(--surface)"}" stroke="${c}" stroke-width="3"><title>${short(p[0])}${k?` · stage ${k} (${names[k]})`:" · before the plan"}: ${fmt(p[1])} ${unitLbl}</title></circle>`
+      +(showV?`<text x="${pp[i][0].toFixed(1)}" y="${(pp[i][1]-11).toFixed(1)}" text-anchor="middle" class="tcv">${fmt(p[1])}</text>`:"")}).join("");
+  const f=pts[0][1],l=pts[pts.length-1][1];const better=lowGood?l<f:l>f;const ch=pts.length>1?`<text x="${W-R}" y="${T-14}" text-anchor="end" class="tcch" fill="${l===f?"#64748B":better?"#16A34A":"#DC2626"}">${l===f?"No change":(l>f?"▲ ":"▼ ")+fmt(Math.abs(l-f))+" "+unitLbl+(better?" · improving":"")}</text>`:"";
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" class="tcsvg"><defs>
+    <linearGradient id="${id}l" x1="0" x2="1"><stop offset="0" stop-color="#F472B6"/><stop offset=".5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+    <linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8B5CF6" stop-opacity=".35"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></linearGradient>
+    <filter id="${id}g" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    ${bands}${g}${area}${pts.length>1?`<polyline points="${line}" fill="none" stroke="url(#${id}l)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" filter="url(#${id}g)"/>`:""}${dots}${xl}${ch}</svg>
+    ${spans.length?`<div class="tcleg">${[...new Set(spans.map(s=>s.k))].sort().map(k=>`<span><i style="background:${STG_COL[k]}"></i>Stage ${k} · ${esc(names[k])}</span>`).join("")}</div>`:""}`}
 function lineChart(el,pts,{color,fmt,unitLbl,label}){if(!pts.length){el.innerHTML=`<div class="empty">No entries yet. Add one on the <a href="#profile" data-go="profile">Profile</a> tab.</div>`;return}
   const W=640,H=230,L=52,R=16,T=14,B=30;let lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]));if(hi-lo<2){lo-=1;hi+=1}
   const step=niceStep((hi-lo)/4);lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
