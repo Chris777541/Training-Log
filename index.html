@@ -4441,7 +4441,8 @@ async function offSearch(){const q=$("fName").value.trim().toLowerCase();if(!q||
 /* Amount + unit. The form's numbers are for 1 serving (fServ, weighing fSg grams); each unit says how many servings one of it is.
    Picked foods offer grams, cups (250 mL), tablespoons (15 mL) and litres when their density is known, plus a countable serving (1 bagel, 3 slices). */
 const OZ=28.3495;
-const FRAC=t=>{t=t.trim();let m=t.match(/^(\d+)\s+(\d+)\/(\d+)/);if(m)return +m[1]+m[2]/m[3];m=t.match(/^(\d+)\/(\d+)/);if(m)return m[1]/m[2];m=t.match(/^(\d+(?:\.\d+)?)/);return m?+m[1]:1};
+const UFR={"½":"1/2","¼":"1/4","¾":"3/4","⅓":"1/3","⅔":"2/3","⅛":"1/8","⅜":"3/8","⅝":"5/8","⅞":"7/8","⅕":"1/5","⅙":"1/6"};
+const FRAC=t=>{t=String(t).trim().replace(/(\d)\s*([½¼¾⅓⅔⅛⅜⅝⅞⅕⅙])/g,"$1 $2").replace(/[½¼¾⅓⅔⅛⅜⅝⅞⅕⅙]/g,c=>UFR[c]);let m=t.match(/^(\d+)\s+(\d+)\/(\d+)/);if(m)return +m[1]+m[2]/m[3];m=t.match(/^(\d+)\/(\d+)/);if(m)return m[1]/m[2];m=t.match(/^(\d+(?:\.\d+)?)/);return m?+m[1]:1};
 function servMl(serv){const t=String(serv||"").toLowerCase();let m=t.match(/(\d+(?:\.\d+)?)\s*ml\b/);if(m)return +m[1];m=t.match(/(\d+(?:\.\d+)?)\s*l\b/);if(m&&!/ml/.test(t))return m[1]*1000;
   if(/\bcups?\b/.test(t))return FRAC(t)*250;if(/\btbsp\b|tablespoon/.test(t))return FRAC(t)*15;if(/\btsp\b|teaspoon/.test(t))return FRAC(t)*5;return 0}
 function gPerMl(){const r=st.fsel;if(r&&r.gml)return r.gml;const sg=nn($("fSg").value);const ml=servMl($("fServ").value);if(sg&&ml)return sg/ml;
