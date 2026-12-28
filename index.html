@@ -1829,9 +1829,13 @@ function jumpPaint(){const btns=[$("jumpBtn"),$("jumpBtn2")];if(!btns[0])return;
 let jumpRaf=0;addEventListener("scroll",()=>{if(jumpRaf)return;jumpRaf=requestAnimationFrame(()=>{jumpRaf=0;jumpPaint()})},{passive:true});addEventListener("resize",()=>jumpPaint());
 document.addEventListener("input",ev=>{const a=ev.target.closest&&ev.target.closest("#dayBox article.day[data-id]");if(a)st.jumpLast=a.dataset.id},true);
 document.addEventListener("click",ev=>{const a=ev.target.closest&&ev.target.closest("#dayBox article.day[data-id]");if(a&&!ev.target.closest("[data-done]"))st.jumpLast=a.dataset.id},true);
+/* Scroll a Log card so its open weight/reps entry sits just under the tab bar (falls back to the card's title when nothing is open). */
+function exAnchor(card){if(!card)return null;return card.querySelector(".setrow.editing")||card.querySelector(".nextrow")||card.querySelector(".wurow:not(.done) input, .wu input")||card.querySelector(".exbody input:not([data-note]), .exbody select")||card}
+function exScroll(card){const el=exAnchor(card);if(!el)return;const nav=document.querySelector("nav.tabs");const navB=nav?Math.max(0,nav.getBoundingClientRect().bottom):0;const tb=$("timerbar");const tbH=tb&&!tb.hidden&&getComputedStyle(tb).position==="fixed"&&tb.getBoundingClientRect().top<innerHeight/2?tb.offsetHeight:0;
+  const ctx=el===card?10:(el.closest(".setrow")?96:70);window.scrollTo({top:Math.max(0,scrollY+el.getBoundingClientRect().top-navB-tbH-ctx),behavior:"smooth"})}
 function jumpGo(b){const el=document.querySelector(`#dayBox article.day[data-id="${CSS.escape(b.dataset.jid||"")}"]`);if(!el)return;
   const navH=(document.querySelector("nav.tabs")||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;
-  scrollTo({top:scrollY+el.getBoundingClientRect().top-navH-10,behavior:"smooth"});el.classList.remove("jflash");void el.offsetWidth;el.classList.add("jflash");b.hidden=true;setTimeout(jumpPaint,700)}
+  exScroll(el);el.classList.remove("jflash");void el.offsetWidth;el.classList.add("jflash");b.hidden=true;setTimeout(jumpPaint,700)}
 $("jumpBtn").onclick=()=>jumpGo($("jumpBtn"));$("jumpBtn2").onclick=()=>jumpGo($("jumpBtn2"));
 /* ---------- DRAG TO REORDER (press and hold an exercise's title bar) ---------- */
 let drag=null,lp=null;
@@ -2394,13 +2398,13 @@ $("qAdd").onclick=async()=>{
   if(st.qSel&&st.qSel.size){const names=[...document.querySelectorAll("#qRecent [data-qrec]")].map(x=>x.dataset.qrec).filter(n=>st.qSel.has(n));let first=null;
     for(const n of names){if(st.log.some(e=>e.date===st.day&&e.exercise===n))continue;const pt=TDN[n]?TDN[n].g:part==="Tendon"?partOf(n):part;const e=await addExercise(pt,n);persist(e.id);first=first||e}
     st.qSel.clear();renderAll();refreshQuick(false);toast(names.length>1?`Added ${names.length} exercises: ${names.join(", ")}`:`Added ${names[0]}`);
-    if(first){const el=document.querySelector(`[data-id="${CSS.escape(first.id)}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}return}
+    if(first){const el=document.querySelector(`#dayBox article[data-id="${CSS.escape(first.id)}"]`);if(el)exScroll(el)}return}
   if(name==="__new"){name=$("qNew").value.trim();if(!name){toast("Type a name for the new exercise.",true);return}
     const c=st.settings.custom||(st.settings.custom={});c[part]=c[part]||[];if(!exercisesFor(part).includes(name)){c[part].push(name);await guard(saveSettings,null)}
     $("qNew").value="";}
   if(TDN[name])part=TDN[name].g;else if(part==="Tendon")return;const e=await addExercise(part,name);renderAll();persist(e.id);toast(`Added ${name}`);
   $("qEx").value=name;$("qNewWrap").hidden=true;
-  const el=document.querySelector(`[data-id="${CSS.escape(e.id)}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+  const el=document.querySelector(`#dayBox article[data-id="${CSS.escape(e.id)}"]`);if(el)exScroll(el);
 };
 
 /* ---------- LOG: history ---------- */
@@ -3434,7 +3438,7 @@ async function openDetail(name){
   h+=`<div class="shact"><button class="primary" id="shAdd">Add to ${st.day===today()?"today's":"this day's"} workout</button></div>${e?`<p class="credit muted">${DRAWN.has(e.id)?"Illustration drawn for this app.":"Photos: Free Exercise DB (public domain)."}${e.td?" Tendon instructions written for this app.":e.cat==="cardio"||OWNSTEPS.has(e.id)?"":" Instructions: Free Exercise DB."}</p>`:""}`;
   $("shBody").innerHTML=h;$("sheet").hidden=false;document.body.style.overflow="hidden";$("shBody").scrollTop=0;$("shClose").focus();
   $("shAdd").onclick=async()=>{if(!canEdit())return;closeDetail();const x=await addExercise(part,name);renderAll();persist(x.id);go("log");toast(`Added ${name}`);
-    setTimeout(()=>{const el=document.querySelector(`[data-id="${CSS.escape(x.id)}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},50)};
+    setTimeout(()=>{const el=document.querySelector(`#dayBox article[data-id="${CSS.escape(x.id)}"]`);if(el)exScroll(el)},50)};
   if(e&&e.nf){const m=await loadJSON(IMGS,e.c,`img/c${e.c}.json`);const ph=$("shPhoto");
     if(ph&&$("shTitle").textContent===name)ph.innerHTML=m[e.id]?`<img src="${m[e.id]}" alt="${esc(name)}: ${e.nf>1?"start and finish positions":"exercise position"}">`:`<span class="muted">The photo couldn't load. Check your connection.</span>`}
 }
@@ -5044,7 +5048,7 @@ function showBanner(t){$("banner").textContent=t;$("banner").hidden=false}
 function jumpToOpenEx(){if($("v-log").hidden)return false;const card=[...document.querySelectorAll("#dayBox article.day:not(.locked)")].find(a=>{const e=st.log.find(x=>x.id===a.dataset.id);
     return e&&(hasWork(e)||(e.setList||[]).length>0||(e.warmups||[]).some(w=>w.done)||Number(e.minutes)>0)});
   if(!card)return false;const hdr=document.querySelector("nav.tabs");const off=hdr?hdr.offsetHeight+8:12;
-  window.scrollTo({top:Math.max(0,card.getBoundingClientRect().top+window.scrollY-off),behavior:"smooth"});return true}
+  exScroll(card);return true}
 let balHour=new Date().getHours();
 setInterval(()=>{const h=new Date().getHours();if(h!==balHour){balHour=h;if(typeof renderBalance==="function"){renderBalance();renderInOut()}}},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){balHour=new Date().getHours();try{renderBalance();renderInOut()}catch(_){}}});
