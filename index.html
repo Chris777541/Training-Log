@@ -4211,6 +4211,17 @@ const recipeRef=r=>{const W=recipeW(r);return{name:r.name,recipe:r,W,gml:r.gml,p
 st.food={};st.foods={};st.fday=null;st.fmeal=null;
 const pendF={},chainF={},pendFd={},chainFd={};
 const clone=v=>JSON.parse(JSON.stringify(v));
+/* One-time fix: diary entries logged in cups/tbsp/tsp/L for foods whose serving used a ½-style symbol were scaled as if the serving were 1 whole unit.
+   Recompute from the amount that was typed (aq × unit), keeping the per-serving numbers. */
+const FRAC_OLD=t=>{t=t.trim();let m=t.match(/^(\d+)\s+(\d+)\/(\d+)/);if(m)return +m[1]+m[2]/m[3];m=t.match(/^(\d+)\/(\d+)/);if(m)return m[1]/m[2];m=t.match(/^(\d+(?:\.\d+)?)/);return m?+m[1]:1};
+function fracFix(){try{if(localStorage.getItem("tlog-frac-fix1")==="1")return}catch(_){}if(st.ro||!st.db)return;let n=0;const days=[];
+  for(const [d,day] of Object.entries(st.food||{})){let ch=false;for(const it of (day&&day.items)||[]){const sv=String(it.serv||"").toLowerCase();
+    if(!/[½¼¾⅓⅔⅛⅜⅝⅞⅕⅙]/.test(sv)||/\d\s*m?l\b/.test(sv)||!/\bcups?\b|\btbsp\b|tablespoon|\btsp\b|teaspoon/.test(sv))continue;
+    if(!["cup","tbsp","L"].includes(it.au)||!it.aq||!it.uf)continue;const o=FRAC_OLD(sv),nw=FRAC(sv);if(!o||!nw||Math.abs(o-nw)<1e-9)continue;
+    const uf=it.uf*o/nw;it.uf=uf;it.qty=Math.round(it.aq*uf*10000)/10000;ch=true;n++}
+    if(ch)days.push(d)}
+  try{localStorage.setItem("tlog-frac-fix1","1")}catch(_){}
+  if(n){days.forEach(d=>persistFoodDay(d));scheduleRender();setTimeout(()=>toast(`Corrected ${n} food entr${n===1?"y":"ies"} logged in cups or spoons`),800)}}
 function persistFoodDay(date){if(!st.db)return Promise.resolve();pendF[date]=(pendF[date]||0)+1;
   const job=async()=>{try{const d=st.food[date];const ref=st.db.collection("food").doc(date);if(d&&d.items&&d.items.length)await ref.set(clone(d));else await ref.delete()}catch(err){handleErr(err)}finally{pendF[date]--}};
   chainF[date]=(chainF[date]||Promise.resolve()).then(job);return chainF[date]}
@@ -5436,7 +5447,7 @@ async function connect(){
     db.doc("data/users/"+id+"/profile").onSnapshot(s=>{if(s.exists)st.profile=JSON.parse(JSON.stringify(s.data()));st.pfLoaded=true;if(st.bodyLoaded)syncProfileWeight();renderProfile();scheduleRender()},()=>{});
     db.doc("data/users/"+id+"/body").onSnapshot(s=>{if(bodyPend>0)return;const d=s.exists?s.data():null;st.body=d&&d.entries?JSON.parse(JSON.stringify(d.entries)):{};st.bodyLoaded=true;if(st.pfLoaded&&st.profile&&st.profile.wKg)syncProfileWeight();scheduleRender()},()=>{})}}catch(_){}
   db.collection("days").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.days))if(pendD[k]>0)m[k]=st.days[k];st.days=m;ready.days=true;scheduleRender()},()=>{});
-  db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender()},()=>{});
+  db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender();setTimeout(()=>{try{fracFix()}catch(err){console.error(err)}},1500)},()=>{});
   db.collection("foods").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.foods))if(pendFd[k]>0)m[k]=st.foods[k];for(const k of Object.keys(pendFd))if(pendFd[k]>0&&!st.foods[k])delete m[k];st.foods=m;scheduleRender()},()=>{});
   db.doc("settings/main").onSnapshot(s=>{if(s.exists){const d=s.data();st.settings={unit:d.unit||"lb",custom:JSON.parse(JSON.stringify(d.custom||{})),autoRepeat:d.autoRepeat!==false,autoFill:d.autoFill===true,foodGoal:d.foodGoal||"maintain",customKcal:Number(d.customKcal)||0,lowFilter:!!d.lowFilter,waistUnit:d.waistUnit==="cm"?"cm":"in",lowKcal:Number(d.lowKcal)||1500,recipeWt:(d.recipeWt&&typeof d.recipeWt==="object")?d.recipeWt:{},hiddenFoods:Array.isArray(d.hiddenFoods)?d.hiddenFoods:[],pushups:(d.pushups&&typeof d.pushups==="object")?JSON.parse(JSON.stringify(d.pushups)):null,plan:(d.plan&&typeof d.plan==="object")?JSON.parse(JSON.stringify(d.plan)):null,sched:(d.sched&&typeof d.sched==="object")?{mode:["combo","bp5","bp6","ul4","ul3"].includes(d.sched.mode)?d.sched.mode:"split",custom:(d.sched.custom&&typeof d.sched.custom==="object")?JSON.parse(JSON.stringify(d.sched.custom)):{}}:null}}ready.settings=true;lgSeed();lgSeed2();rhSeed();scheduleRender()},()=>{});
 }
