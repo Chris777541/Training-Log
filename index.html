@@ -1595,7 +1595,8 @@ function coach(e){if(rhStage()&&RH_DB_EX.has(e.exercise)&&!isTimed(e)){const b=c
     if(N.kind==="easy"&&c0.w){const w=c0.up?c0.w:stepUp(e.exercise,Number(c0.w));return Object.assign({},c0,{w,up:true,note:true,msg:`${q} ${c0.up?c0.msg:`Moving up to ${fmtW(w)} ${u}; aim for ${c0.reps[0]} reps per set.`}`})}}
   const pn=N&&N.kind==="ok"?null:painFor(e);const rk=rhStage();
   if(c0&&!pn&&!e.rh&&rk&&rk<3&&RH_PULL(e)){const W=c0.w;const lp=lastFor(e.exercise,e);const lw=lp?Math.max(0,...mainSets(lp).map(x=>conv(x.w,lp.unit))):0;const hold=c0.up&&lw?lw:W;
-    return Object.assign({},c0,{w:hold,up:false,msg:`Biceps tendon plan, stage ${rk}: keep this at ${fmtW(hold)} ${unit()} and stop 2–3 reps short of failure. No drop sets. Weights on pulling and biceps lifts go up again in stage 3.`})}
+    let reps=c0.reps;if(c0.up&&lp){const rr=repRange(e.target)||[8,12];const lr=Math.max(0,...mainSets(lp).filter(x=>conv(x.w,lp.unit)>=lw-0.01).map(x=>Number(x.r)||0));const r=Math.min(rr[1],lr||rr[1]);reps=(c0.reps||[]).map(()=>r)}
+    return Object.assign({},c0,{w:hold,reps,up:false,rhHold:true,msg:`Biceps tendon plan, stage ${rk}: keep this at ${fmtW(hold)} ${unit()} and stop 2–3 reps short of failure. No drop sets. Weights on pulling and biceps lifts go up again in stage 3.`})}
   if(!c0||!pn)return c0;
   const W=c0.w;const hold=c0.up&&c0.w?(stackOf(e.exercise)?snapStack(e.exercise,c0.w,-1):Math.max(0,c0.w-incFor(e.exercise))):W;
   return Object.assign({},c0,{w:hold,up:false,pain:true,msg:`You noted “${pn.text.slice(0,70)}” on ${short(pn.date)}. Don't add weight this time: keep it at ${fmtW(hold)} ${unit()} or lighter. If it hurts during the set, drop the weight 20–30% or swap to a pain-free variation. Pain up to about 3–5 out of 10 that settles by the next morning is usually OK; sharper pain, swelling, or pain that's worse each week means stop and see a physiotherapist or doctor.`})}
@@ -2021,7 +2022,7 @@ function lastBox(e,last){
   let rec="";
   if(isTimed(e)){const m=Math.max(...(last.setList||[]).map(s=>Number(s.r)||0));const rhd=rhStage()&&RH_DB_EX.has(e.exercise);const n=rhd?(parseInt(e.target,10)||45):SECS.find(x=>x>m)||m;const mw=rhd?0:Math.max(0,...(last.setList||[]).map(s=>Number(s.w)||0));const rw=rhd?rhDbW(e.exercise).w:0;rec=`<b>Hold ${n} sec${rhd?" with "+fmtW(rw)+" "+unit()+" dumbbell":mw?" with "+fmtW(conv(mw,last.unit))+" "+unit():""}</b>${n>m?` <span class="up">+${n-m} sec</span>`:""}`}
   else if(e.type!=="Cardio"){const c=coach(e);if(c&&!c.first){const ss=setsOf(last);const W=Math.max(...ss.map(s=>s.w));const d=c.w-W;const same=c.reps.every(r=>r===c.reps[0]);
-    rec=`<b>${c.w?fmtW(c.w)+" "+unit():"Body weight"} × ${same?c.reps[0]:c.reps.join(", ")} reps</b>${same&&c.reps.length>1?` · ${c.reps.length} sets`:""} ${d>0?`<span class="up">▲ +${fmtW(d)} ${unit()}</span>`:d<0?`<span class="down">▼ ${fmtW(d)} ${unit()}</span>`:`<span class="same">same weight, more reps</span>`}`}}
+    rec=`<b>${c.w?fmtW(c.w)+" "+unit():"Body weight"} × ${same?c.reps[0]:c.reps.join(", ")} reps</b>${same&&c.reps.length>1?` · ${c.reps.length} sets`:""} ${d>0?`<span class="up">▲ +${fmtW(d)} ${unit()}</span>`:d<0?`<span class="down">▼ ${fmtW(d)} ${unit()}</span>`:`<span class="same">${c.rhHold?"held for your tendon plan":"same weight, more reps"}</span>`}`}}
   return `<div class="lastbox"><span class="lbl">Last time · ${esc(when)}</span><span>${main}</span>${e.type!=="Cardio"?`<small>${esc(setsText(last))}</small>`:""}${rec?`<div class="recline"><span class="lbl">Recommended today</span><span>${rec}</span></div>`:""}${wkNote(e)}${rhNote(e)}</div>`;
 }
 function partWords(e){const p=e.part||partOf(e.exercise);return ({"Hamstrings & glutes":"hamstrings and glutes","Full body":"body","Core":"core"})[p]||p.toLowerCase()}
