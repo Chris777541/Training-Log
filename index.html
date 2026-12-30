@@ -1182,7 +1182,7 @@ header.top .brand .b2:not(.b3)::after{content:" "}
       <p class="muted" style="margin:0;font-size:.85rem">The PDF is a full report you can hand out at a meeting: a cover, a one-page summary, then your profile and goals, training charts for every muscle, tendon rehab, the road to 100 push-ups, body measurements, nutrition, daily activity and notes, and every set you logged. Tap Preview to see all the charts first. The spreadsheet has one row per set and opens in Excel, Numbers or Google Sheets.</p>
       <label>Period<select id="xRange"><option value="week">This week</option><option value="4w">Last 4 weeks</option><option value="12w">Last 12 weeks</option><option value="all" selected>All time</option></select></label>
       <div class="row"><button id="xPrev">Preview</button><button class="primary" id="xPdf">Download PDF report</button><button id="xCsv">Download spreadsheet (.csv)</button></div>
-      <div class="backup"><div><b>Backup</b><span class="muted">Everything in one file: workouts, food, profile and your own exercises. Your log lives only on this phone, so back up now and then and keep the file in iCloud Drive or Files.</span></div>
+      <div class="backup"><div><b>Backup</b><span class="muted">Everything in one file: workouts, food, profile, plans, tendon plans, schedule, settings and your own exercises. Your log lives only on this phone, so back up now and then and keep the file in iCloud Drive or Files.</span></div>
         <div class="row"><button id="xBackup">Back up everything</button><label class="filebtn">Restore from backup<input type="file" id="xFile" accept=".json,application/json"></label><button class="primary" id="xRestore" hidden>Restore now</button></div></div>
       <div class="status" id="xStatus"></div>
     </div>
@@ -3067,7 +3067,7 @@ function rhSectionHTML(){try{rhEnsure()}catch(err){console.error(err)}try{tpEnsu
   const planW=`${on&&d===today()&&!st.ro?`<div class="rhq"><b>Elbow-crease pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up.</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>`:""}
    ${on?rhGuideHTML(k):""}
    ${T&&T.why?`<div class="rhwhy">${esc(T.why)}${v==null&&d===today()?" Rate your pain and this updates.":""}</div>`:""}
-   ${autoNoteHTML("rh",rhPlan(),rhStage(),RH_STAGES[rhStage()].name)}${A&&v!=null&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="rh|${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}`;
+   ${(rhPlan()?autoNoteHTML("rh",rhPlan(),rhStage(),RH_STAGES[rhStage()].name):"")}${A&&v!=null&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="rh|${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}`;
   const R=items.filter(e=>RH_NAMES.has(e.exercise)&&!e.tp),X=items.filter(e=>!RH_NAMES.has(e.exercise)&&!(e.tp&&tpGet(e.tp)));
   const tpIds=[...new Set(TPS.map(p=>p.id).concat(items.filter(e=>e.tp&&tpGet(e.tp)).map(e=>e.tp)))];
   const grp=(on||R.length?`<div class="rhgrp rhrepair" role="group" aria-label="Tendon repair plan"><div class="rhglab"><span class="rhgtag">🩹 Repair plan</span><b>Biceps tendon repair</b><small>${k?`Stage ${k}: ${RH_STAGES[k].name} · `:""}set by your plan and your morning pain</small></div>${on?rhProgHTML(d):""}${on?planW:""}${R.length?R.map(card).join(""):`<small class="muted">Nothing from the repair plan today.</small>`}</div>`:"")
@@ -3122,7 +3122,7 @@ function rhNote(e){if(e.tp)return tpNote(e);const k=rhStage();if(!k||e.type==="C
   return ""}
 function renderRhCheck(){const box=$("rhCheck");if(!box)return;const r=rhPlan();if(!r||st.day!==today()||st.ro){box.hidden=true;return}
   const v=(r.pain||{})[today()];const A=rhAdvice();
-  box.innerHTML=`<div class="rhq"><b>Biceps tendons (elbow crease): pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up. Stage ${rhStage()}: ${RH_STAGES[rhStage()].name}</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>${autoNoteHTML("rh",rhPlan(),rhStage(),RH_STAGES[rhStage()].name)}${v!=null&&A&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="rh|${rhStage()+1}">Start stage ${rhStage()+1}</button>`:""}</div>`:""}`;
+  box.innerHTML=`<div class="rhq"><b>Biceps tendons (elbow crease): pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: bend your arm and turn the palm up. Stage ${rhStage()}: ${RH_STAGES[rhStage()].name}</span></div><div class="rhchips" role="group" aria-label="Pain from 0 to 10">${[...Array(11)].map((_,i)=>`<button type="button" class="chip${v===i?" on":""}" data-rhp="${i}" aria-pressed="${v===i}">${i}</button>`).join("")}</div>${(rhPlan()?autoNoteHTML("rh",rhPlan(),rhStage(),RH_STAGES[rhStage()].name):"")}${v!=null&&A&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="rh|${rhStage()+1}">Start stage ${rhStage()+1}</button>`:""}</div>`:""}`;
   box.hidden=false}
 function renderRhPanel(){const pn=$("rhPanel");if(!pn)return;const r=rhPlan();const P=st.settings&&st.settings.plan;pn.hidden=!r&&!(P&&P.rehab);if(pn.hidden)return;
   if(!r){$("rhBody").innerHTML=`<p class="muted" style="margin:0">The plan is finished or paused.</p><div class="row"><button class="primary" type="button" data-rhstart="1">Restart the plan</button></div>`;return}
@@ -3967,8 +3967,10 @@ $("xPrev").onclick=openPreview;
 $("xPdf").onclick=async()=>{$("xPdf").disabled=true;try{await makePDF()}finally{$("xPdf").disabled=false}};
 $("xCsv").onclick=async()=>{$("xCsv").disabled=true;try{await makeCSV()}finally{$("xCsv").disabled=false}};
 /* ---------- BACKUP and RESTORE ---------- */
+const BK_LOCAL=["tlog-rests","tlog-wlp"];
+function bkLocal(){const o={};for(const k of BK_LOCAL){try{const v=localStorage.getItem(k);if(v!=null)o[k]=v}catch(_){}}return o}
 async function makeBackup(){
-  const data={app:"chris-training-log",version:1,exported:new Date().toISOString(),log:st.log.concat(st.rh||[]),days:st.days,settings:st.settings,profile:st.profile||null,food:st.food,foods:st.foods,body:st.body};
+  const data={app:"chris-training-log",version:1,exported:new Date().toISOString(),log:st.log.concat(st.rh||[]),days:st.days,settings:st.settings,profile:st.profile||null,food:st.food,foods:st.foods,body:st.body,local:bkLocal()};
   const ok=await saveFile(`training-log-backup-${today()}.json`,JSON.stringify(data));
   if(ok){try{localStorage.setItem("tlog-last-backup",today())}catch(_){}bkCheck()}return ok;
 }
@@ -3983,6 +3985,11 @@ function bkCheck(){const box=$("bkRemind");if(!box)return;const due=bkDue();let 
 $("bkrNow").onclick=async()=>{$("bkrNow").disabled=true;try{const ok=await makeBackup();$("bkrStatus").textContent=ok?"Backup saved. Thank you!":"The backup wasn't saved. Try again."}finally{$("bkrNow").disabled=false}};
 $("bkrLater").onclick=()=>{try{localStorage.setItem("tlog-bk-snooze",today())}catch(_){}bkCheck()};
 bkCheck();document.addEventListener("visibilitychange",()=>{if(!document.hidden)bkCheck()});
+/* Training goal, biceps plan and other tendon plans: the backup's copy wins, but a plan that exists only on this phone is kept. */
+function restorePlan(bp){if(!bp||typeof bp!=="object")return;const cur=st.settings.plan||{};const np=JSON.parse(JSON.stringify(bp));
+  if(!np.rehab&&cur.rehab)np.rehab=cur.rehab;
+  const bt=Array.isArray(np.tplans)?np.tplans:[];const ids=new Set(bt.map(p=>p&&p.id));np.tplans=bt.concat((cur.tplans||[]).filter(p=>p&&!ids.has(p.id)));if(!np.tplans.length)delete np.tplans;
+  st.settings.plan=np}
 let pendingRestore=null;
 $("xFile").onchange=async()=>{
   const f=$("xFile").files[0];$("xRestore").hidden=true;pendingRestore=null;if(!f)return;
@@ -3990,22 +3997,29 @@ $("xFile").onchange=async()=>{
   if(!d||d.app!=="chris-training-log"||!Array.isArray(d.log)){setStatus("xStatus","That file isn't a training log backup. Choose a file made with Back up everything.",true);return}
   const log=d.log.filter(e=>e&&typeof e.id==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||"")&&typeof e.exercise==="string");
   pendingRestore={...d,log};const dates=[...new Set(log.map(e=>e.date))].length;
-  $("xStatus").textContent=`Ready: ${log.length} exercise${log.length===1?"":"s"} from ${dates} workout day${dates===1?"":"s"}${d.exported?`, backed up ${longD(d.exported.slice(0,10))}`:""}. Restoring adds them to this log and replaces any matching entries.`;$("xStatus").classList.remove("err");
+  $("xStatus").textContent=`Ready: ${log.length} exercise${log.length===1?"":"s"} from ${dates} workout day${dates===1?"":"s"}${d.exported?`, backed up ${longD(d.exported.slice(0,10))}`:""}. Restoring brings back your workouts, food diary, saved foods, profile, body measurements, training plan, tendon plans, schedule and settings. It adds to what is on this phone; where an entry is in both, the backup's copy is used.`;$("xStatus").classList.remove("err");
   $("xRestore").hidden=false;
 };
 $("xRestore").onclick=async()=>{
   if(!pendingRestore||!canEdit())return;const d=pendingRestore;pendingRestore=null;$("xRestore").hidden=true;
-  for(const e of d.log){const c=JSON.parse(JSON.stringify(e));const i=st.log.findIndex(x=>x.id===c.id);if(i>=0)st.log[i]=c;else st.log.push(c);persist(c.id)}
+  for(const e of d.log){const c=JSON.parse(JSON.stringify(e));st.log=st.log.filter(x=>x.id!==c.id);st.rh=(st.rh||[]).filter(x=>x.id!==c.id);if(c.rh)st.rh.push(c);else st.log.push(c);persist(c.id)}
   for(const[k,v] of Object.entries(d.days||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==="object"){st.days[k]=JSON.parse(JSON.stringify(v));persistDay(k)}
   if(d.settings&&typeof d.settings==="object"){const c=st.settings.custom||(st.settings.custom={});for(const[p,l] of Object.entries(d.settings.custom||{}))if(Array.isArray(l))c[p]=[...new Set([...(c[p]||[]),...l.filter(x=>typeof x==="string")])];
     if(d.settings.unit==="kg"||d.settings.unit==="lb")st.settings.unit=d.settings.unit;if(typeof d.settings.autoRepeat==="boolean")st.settings.autoRepeat=d.settings.autoRepeat;if(typeof d.settings.autoFill==="boolean")st.settings.autoFill=d.settings.autoFill;if(GOALS.some(g=>g[0]===d.settings.foodGoal)||d.settings.foodGoal==="custom")st.settings.foodGoal=d.settings.foodGoal;if(Number(d.settings.customKcal)>0)st.settings.customKcal=Number(d.settings.customKcal);
     if(d.settings.pushups&&typeof d.settings.pushups==="object"&&Array.isArray(d.settings.pushups.log)){const cur=st.settings.pushups;if(!cur||!Array.isArray(cur.log)||!cur.log.length)st.settings.pushups=JSON.parse(JSON.stringify(d.settings.pushups));else{const ids=new Set(cur.log.map(e=>e.id));for(const e of d.settings.pushups.log)if(e&&!ids.has(e.id))cur.log.push(JSON.parse(JSON.stringify(e)))}}
+    restorePlan(d.settings.plan);
+    if(d.settings.sched&&typeof d.settings.sched==="object")st.settings.sched=JSON.parse(JSON.stringify(d.settings.sched));
+    if(Array.isArray(d.settings.hiddenFoods))st.settings.hiddenFoods=[...new Set([...(st.settings.hiddenFoods||[]),...d.settings.hiddenFoods.filter(x=>typeof x==="string")])];
+    for(const k of ["waistUnit","lowFilter","lowKcal"])if(d.settings[k]!==undefined&&d.settings[k]!==null)st.settings[k]=d.settings[k];
+    const done=new Set(["custom","unit","autoRepeat","autoFill","foodGoal","customKcal","pushups","plan","sched","hiddenFoods","waistUnit","lowFilter","lowKcal"]);
+    for(const[k,v] of Object.entries(d.settings))if(!done.has(k)&&v!==undefined&&st.settings[k]===undefined)st.settings[k]=JSON.parse(JSON.stringify(v));
     guard(saveSettings,null)}
+  if(d.local&&typeof d.local==="object")for(const k of BK_LOCAL)if(typeof d.local[k]==="string"){try{localStorage.setItem(k,d.local[k])}catch(_){}}
   if(d.profile&&typeof d.profile==="object"&&d.profile.wKg){st.profile=JSON.parse(JSON.stringify(d.profile));try{if(st.db&&st.uid)await st.db.doc("data/users/"+st.uid+"/profile").set(st.profile)}catch(err){handleErr(err)}}
   for(const[k,v] of Object.entries(d.food||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&Array.isArray(v.items)){const cur=fdItems(k);const ids=new Set(cur.map(i=>i.id));st.food[k]={items:cur.concat(v.items.filter(i=>i&&typeof i.name==="string"&&!ids.has(i.id)))};persistFoodDay(k)}
   for(const[k,v] of Object.entries(d.foods||{}))if(v&&typeof v.name==="string"){st.foods[k]=JSON.parse(JSON.stringify(v));persistFood(k)}
   if(d.body&&typeof d.body==="object"){for(const[k,v] of Object.entries(d.body))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==="object")st.body[k]=Object.assign({},st.body[k],v);persistBody()}
-  $("xFile").value="";st.ui={};renderAll();setStatus("xStatus",`Restored ${d.log.length} exercise${d.log.length===1?"":"s"}.`);
+  $("xFile").value="";st.ui={};renderAll();setStatus("xStatus",`Restored ${d.log.length} exercise${d.log.length===1?"":"s"}, your food diary, profile, plans, tendon plans, schedule and settings.`);
 };
 $("xBackup").onclick=async()=>{$("xBackup").disabled=true;try{await makeBackup()}finally{$("xBackup").disabled=false}};
 /* ---------- PROFILE ---------- */
