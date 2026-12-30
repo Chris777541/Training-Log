@@ -1661,7 +1661,11 @@ function defaultNext(e,c){
   if(k){const ms=s.filter(x=>!x.drop);const l=ms[ms.length-1]||s[k-1];return{w:r2(conv(l.w,e.unit)),r:l.r}}
   return{w:"",r:rr[0]};
 }
-function uiOf(e,c){const u=st.ui[e.id]||(st.ui[e.id]={wuOpen:!(e.setList||[]).length});if(!u.next)u.next=defaultNext(e,c);return u}
+/* The next-set boxes follow the recommendation. If the recommendation changes after the card first drew (e.g. the tendon plan or
+   settings finished loading a moment later), refresh them, unless the person has already typed or picked a value themselves. */
+const nxKey=(e,c)=>JSON.stringify([c&&c.w,c&&c.reps,c&&c.first,(e.setList||[]).length]);
+function uiOf(e,c){const u=st.ui[e.id]||(st.ui[e.id]={wuOpen:!(e.setList||[]).length});const k=nxKey(e,c);
+  if(!u.next||(!u.nxUser&&u.nxKey!==k)){u.next=defaultNext(e,c);u.nxKey=k;u.nxUser=false}return u}
 function workW(e,ui){const s=e.setList||[];if(s.length)return r2(conv(s[0].w,e.unit));if(ui.next.w!==""&&ui.next.w!==undefined)return Number(ui.next.w);return null}
 function materialize(e){normalizeUnit(e);if((e.warmups||[]).length)return;const ui=uiOf(e,coach(e));const W=workW(e,ui);e.warmups=W?suggestWarmups(e.exercise,e.target,W).map(s=>({w:s.w,r:s.r,done:false})):[]}
 
@@ -2108,18 +2112,18 @@ $("dayBox").addEventListener("click",async ev=>{
   if(act==="cstop"){const now=Date.now();if(tm.kind==="cardio")tmReset();e.cend=now;e.ct=now;e.minutes=Math.max(1,Math.round((now-e.cst)/60000));renderAll();persist(id);toast(`${e.exercise}: ${e.minutes} min`);return}
   if(act==="rmex"){if(st.confirm!=="ex:"+id){st.confirm="ex:"+id;renderDay();return}st.confirm=null;st.log=st.log.filter(x=>x!==e);if(e.rh){st.rh=(st.rh||[]).filter(x=>x!==e);const D=st.days[e.date]||{};st.days[e.date]=Object.assign({},D,{rhSkip:[...new Set((D.rhSkip||[]).concat(e.tp?e.tp+":"+e.exercise:e.exercise))]});persistDay(e.date)}delete st.ui[id];renderAll();persist(id);toast(`Removed ${e.exercise}`);return}
   if(act==="droptoggle"){const u=uiOf(e,coach(e));u.drop=!u.drop;const s=e.setList||[];const l=s[s.length-1];
-    if(u.drop&&l)u.next={w:Number(l.w)?roundW(conv(l.w,e.unit)*0.8):0,r:l.r};else u.next=null;renderDay();return}
+    if(u.drop&&l){u.next={w:Number(l.w)?roundW(conv(l.w,e.unit)*0.8):0,r:l.r};u.nxUser=true}else{u.next=null;u.nxUser=false}renderDay();return}
   if(act==="logset"){clearTimeout(wuT);const u=uiOf(e,coach(e));const row=btn.closest(".nextrow");
     const wi=row.querySelector('input[data-nx="w"]');const w=isTimed(e)?(wi&&wi.value!==""?wi.value:0):(wi?wi.value:"");const r=Number(row.querySelector('select[data-nx="r"]').value)||0;
     if(isTimed(e)&&(isNaN(Number(w))||Number(w)<0)){toast("Enter a weight, or leave it blank for no weight.",true);return}
     if(!isTimed(e)&&(w===""||isNaN(Number(w))||Number(w)<0)){toast("Enter a weight first (0 for body weight).",true);return}
     const drop=!!u.drop&&(e.setList||[]).length>0;
     if(!drop){const J=wJump(e,w);const okd=st.wWarn&&st.wWarn.id===id&&st.wWarn.ok&&Number(st.wWarn.w)===Number(w);
-      if(J&&!okd){u.next={w:Number(w),r};st.wWarn={id,w:Number(w),ref:J.w,src:J.src};renderDay();return}}
+      if(J&&!okd){u.next={w:Number(w),r};u.nxUser=true;st.wWarn={id,w:Number(w),ref:J.w,src:J.src};renderDay();return}}
     st.wWarn=null;
     normalizeUnit(e);const set={w:Number(w),r,t:Date.now()};if(drop)set.drop=true;e.setList=(e.setList||[]).concat([set]);finalize(e);
-    u.next=null;u.wuOpen=false;u.edit=null;u.wuEdit=null;st.confirm=null;
-    if(drop){u.next={w:Number(w)?roundW(Number(w)*0.8):0,r}}
+    u.next=null;u.nxUser=false;u.wuOpen=false;u.edit=null;u.wuEdit=null;st.confirm=null;
+    if(drop){u.next={w:Number(w)?roundW(Number(w)*0.8):0,r};u.nxUser=true}
     renderAll();persist(id);const rr=restRec(e);if(rr)rr.part=e.part||partOf(e.exercise);timerStart(drop?`${e.exercise} drop set`:`${e.exercise} set ${mainSets(e).length}`,"",0,rr);toast((drop?`${e.exercise}: drop set logged`:`${e.exercise}: set ${mainSets(e).length} logged`)+(rr?` · rest ${restFmt(rr.s)}`:""));return}
   if(act==="wwok"){if(st.wWarn&&st.wWarn.id===id){st.wWarn.ok=true;const lb=cardEl.querySelector('[data-act="logset"]');if(lb)lb.click()}return}
   if(act==="wwfix"){st.wWarn=null;renderDay();const c=document.querySelector(`#dayBox [data-id="${CSS.escape(id)}"] input[data-nx="w"]`);if(c){c.focus();c.select&&c.select()}return}
@@ -2130,7 +2134,7 @@ $("dayBox").addEventListener("click",async ev=>{
 });
 function refreshWU(e,cardEl){const tmp=document.createElement("div");tmp.innerHTML=card(e);const nw=tmp.querySelector(".wu"),old=cardEl.querySelector(".wu");if(nw&&old)old.replaceWith(nw);const nc=tmp.querySelector(".coach"),oc=cardEl.querySelector(".coach");if(nc&&oc)oc.replaceWith(nc)}
 let wuT=null;
-$("dayBox").addEventListener("input",ev=>{const el=ev.target;if(el.dataset.nx&&el.tagName==="INPUT"){const cardEl=el.closest("[data-id]");const e=findE(cardEl.dataset.id);if(e){const u=uiOf(e,coach(e));u.next.w=el.value===""?"":Number(el.value);
+$("dayBox").addEventListener("input",ev=>{const el=ev.target;if(el.dataset.nx&&el.tagName==="INPUT"){const cardEl=el.closest("[data-id]");const e=findE(cardEl.dataset.id);if(e){const u=uiOf(e,coach(e));u.next.w=el.value===""?"":Number(el.value);u.nxUser=true;
   if(el.dataset.nx==="w"&&!(e.warmups||[]).length&&!(e.setList||[]).length){clearTimeout(wuT);wuT=setTimeout(()=>refreshWU(e,cardEl),350)}}}});
 $("dayBox").addEventListener("change",ev=>{
   const el=ev.target;const cardEl=el.closest("[data-id]");if(!cardEl)return;const id=cardEl.dataset.id;const e=findE(id);if(!e)return;
@@ -2142,7 +2146,7 @@ $("dayBox").addEventListener("change",ev=>{
       if(nx&&e.type!=="Cardio"){const rr=restRec(nx);if(rr){rr.why="before "+nx.exercise+": "+rr.why;rr.part=pt}timerStart(e.exercise,"",0,rr);toast(`${e.exercise} complete${k!==null?` · ≈ ${k} cal`:""} · rest ${rr?restFmt(rr.s):""} before ${nx.exercise}`)}
       else{restsDrop(pt);const o=Object.entries(rests).sort((a,b)=>b[1].start-a[1].start)[0];if(o){const[k2,r]=o;tm={start:r.start,acc:0,running:true,label:r.label,kind:"",aim:r.aim,why:r.why,part:k2};tmSave();tmPaint(true)}else tmReset();toast(`${e.exercise} complete${k!==null?` · ≈ ${k} calories`:""}`)}}return}
   if(e.done){renderDay();return}
-  if(el.dataset.nx){const u=uiOf(e,coach(e));u.next[el.dataset.nx]=el.value===""?"":Number(el.value);
+  if(el.dataset.nx){const u=uiOf(e,coach(e));u.next[el.dataset.nx]=el.value===""?"":Number(el.value);u.nxUser=true;
     if(el.dataset.nx==="w"&&el.classList.contains("wpick")&&!(e.warmups||[]).length&&!(e.setList||[]).length)refreshWU(e,cardEl);return}
   if(!canEdit()){renderDay();return}
   if(el.dataset.sg){e.setGoal=Number(el.value)||3;if(st.ui[id])st.ui[id].next=null;renderDay();persist(id);return}
