@@ -1666,7 +1666,7 @@ function defaultNext(e,c){
 }
 /* The next-set boxes follow the recommendation. If the recommendation changes after the card first drew (e.g. the tendon plan or
    settings finished loading a moment later), refresh them, unless the person has already typed or picked a value themselves. */
-const nxKey=(e,c)=>JSON.stringify([c&&c.w,c&&c.reps,c&&c.first,(e.setList||[]).length]);
+const nxKey=(e,c)=>{let t=null;if(isTimed(e)){try{t=recTimed(e)}catch(_){}}return JSON.stringify([c&&c.w,c&&c.reps,c&&c.first,(e.setList||[]).length,t])};
 function uiOf(e,c){const u=st.ui[e.id]||(st.ui[e.id]={wuOpen:!(e.setList||[]).length});const k=nxKey(e,c);
   if(!u.next||(!u.nxUser&&u.nxKey!==k)){u.next=defaultNext(e,c);u.nxKey=k;u.nxUser=false}return u}
 function workW(e,ui){const s=e.setList||[];if(s.length)return r2(conv(s[0].w,e.unit));if(ui.next.w!==""&&ui.next.w!==undefined)return Number(ui.next.w);return null}
