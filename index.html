@@ -1498,7 +1498,9 @@ STACKS["lateral raise machine"]=HIPSTACK; /* 20–200 lb stack in 10s plus the +
 STACKS["thigh adductor"]=HIPSTACK;STACKS["thigh abductor"]=HIPSTACK;STACKS["hip abduction isometric hold (machine)"]=HIPSTACK;STACKS["slow hip abduction (machine)"]=HIPSTACK;
 /* every cable row (seated, one-arm, kneeling, high pulley, rear-delt…) shares the same stack; upright rows are a shoulder move on a different station */
 const isCableRow=name=>{const n=String(name||"").toLowerCase();if(!/\brows?\b/.test(n)||/upright/.test(n))return false;const x=EXBY[name];return /cable|pulley/.test(n)||!!(x&&x.eq==="cable")};
-const stackOf=name=>{if(!name)return null;const S=STACKS[String(name).toLowerCase().replace(/pull-down/g,"pulldown").trim()]||(isCableRow(name)?LATSTACK:null);return S?S[unit()==="kg"?"kg":"lb"]:null};
+/* Cable row station: the same pin stack plus a +5 lb add-on weight, so every plate can also be used with 5 lb more. */
+const ROWSTACK=(()=>{const lb=[...new Set(LATSTACK.lb.flatMap(w=>[w,w+5]))].sort((a,b)=>a-b);const kg=[...new Set(LATSTACK.kg.flatMap(w=>[w,w+2.5]))].sort((a,b)=>a-b);return{lb,kg}})();
+const stackOf=name=>{if(!name)return null;const S=STACKS[String(name).toLowerCase().replace(/pull-down/g,"pulldown").trim()]||(isCableRow(name)?ROWSTACK:null);return S?S[unit()==="kg"?"kg":"lb"]:null};
 /* nearest pin (dir 0), next heavier (dir 1) or next lighter (dir -1) than w */
 function snapStack(name,w,dir){const L=stackOf(name);if(!L||w===""||w===null||w===undefined)return w;w=Number(w);
   if(dir>0)return L.find(x=>x>w+0.6)??L[L.length-1];if(dir<0){const b=L.filter(x=>x<w-0.6);return b.length?b[b.length-1]:L[0]}
