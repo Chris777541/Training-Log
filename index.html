@@ -280,7 +280,7 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .hin{display:flex;align-items:center;gap:6px}.hin input{width:100%;min-width:0}.hin span{font-size:.85rem;color:var(--muted)}
 .hin label.sr{display:block;flex:1;font-size:0}
 .hin[hidden]{display:none}
-#pfForm .grid2{align-items:end}
+#pfForm .grid2{align-items:start}#pfForm .grid2>label{align-self:start;align-content:start}
 .railmark{height:0;scroll-margin-top:0}
 .rhsec{display:grid;gap:10px;padding:14px;border-radius:18px;border:2px solid #0EA5E9;background:color-mix(in srgb,#0EA5E9 9%,var(--surface))}
 .rhsec .rhhead b{display:block;font-family:var(--display);font-size:1.25rem;color:#0369A1}.rhsec .rhhead small{color:var(--muted)}
@@ -1278,7 +1278,8 @@ header.top .brand .b2:not(.b3)::after{content:" "}
       <div><div class="eyebrow">About you</div><h2>Your profile</h2></div>
       <p class="muted" style="margin:0;font-size:.85rem">Used only to estimate calories. It's saved only on this phone.</p>
       <div class="grid2">
-        <label>Age<input id="pfAge" type="number" inputmode="numeric" min="18" max="110" placeholder="e.g. 42"></label>
+        <label>Birthdate<input id="pfDob" type="date" min="1915-01-01"></label>
+        <label>Age<input id="pfAge" type="number" inputmode="numeric" min="18" max="110" placeholder="e.g. 42"><small id="pfAgeNote" class="muted" style="font-size:.74rem;font-weight:500"></small></label>
         <label>Sex<select id="pfSex"><option value="">Choose…</option><option value="male">Male</option><option value="female">Female</option></select></label>
         <label><span id="pfWL">Body weight</span><input id="pfW" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 185"><small id="pfWNote" class="muted" style="font-size:.74rem;font-weight:500"></small></label>
         <div class="hfield"><span class="hlbl" id="pfHL">Height</span><div class="hin" id="pfHImp"><label class="sr">Feet<input id="pfFt" type="number" inputmode="numeric" min="3" max="8" placeholder="ft" aria-label="Height, feet"></label><span>ft</span><label class="sr">Inches<input id="pfIn" type="number" inputmode="decimal" min="0" max="11.9" step="any" placeholder="in" aria-label="Height, inches"></label><span>in</span></div><div class="hin" id="pfHMet" hidden><input id="pfCm" type="number" inputmode="decimal" min="90" max="250" step="any" placeholder="e.g. 178" aria-label="Height in centimetres"><span>cm</span></div></div>
@@ -3644,7 +3645,7 @@ function rpHasAny(R){return R.items.length||rpRh(R).length||rpFoodDays(R).length
 function rpProfileRows(){const p=st.profile||{};const u=unit();const b=bmr(p);const act=ACTS.find(x=>x[0]===p.act);
   const h=p.hCm?(u==="kg"?Math.round(p.hCm)+" cm":(()=>{const ti=p.hCm/2.54;let ft=Math.floor(ti/12),inch=Math.round(ti-ft*12);if(inch>=12){ft++;inch=0}return `${ft} ft ${inch} in`})()):"Not set";
   const W=bodyPts("wKg"),Wa=bodyPts("waistCm");const wa=Wa.length?Wa[Wa.length-1]:null;
-  return[["Age",p.age?p.age+" years":"Not set"],["Sex",p.sex?rpCap(p.sex):"Not set"],["Height",h],
+  return[...(p.dob?[["Birthdate",parse(p.dob).toLocaleDateString("en-CA",{year:"numeric",month:"long",day:"numeric"})]]:[]),["Age",p.age?p.age+" years":"Not set"],["Sex",p.sex?rpCap(p.sex):"Not set"],["Height",h],
     ["Body weight",p.wKg?`${Math.round(conv(p.wKg,"kg")*10)/10} ${u}${W.length?` (weigh-in ${rpY(W[W.length-1][0])})`:""}`:"Not set"],
     ["Waist",wa?`${waistU()==="cm"?Math.round(wa[1]*10)/10:Math.round(wa[1]/2.54*10)/10} ${waistU()} (${rpY(wa[0])})`:"Not measured yet"],
     ["Activity level",act?act[1]:"Not set"],["Calories a day at rest",b?Math.round(b).toLocaleString():"Needs age, sex and weight"],["Calories a day with activity",b&&act?Math.round(b*act[2]).toLocaleString():"—"]]}
@@ -4023,13 +4024,13 @@ $("xRestore").onclick=async()=>{
 };
 $("xBackup").onclick=async()=>{$("xBackup").disabled=true;try{await makeBackup()}finally{$("xBackup").disabled=false}};
 /* ---------- PROFILE ---------- */
-function renderProfile(){try{renderRhPanel()}catch(err){console.error(err)}try{renderTpPanel()}catch(err){console.error(err)}if(typeof renderGoals==="function")setTimeout(renderGoals,0);setTimeout(renderPlan,0);
+function renderProfile(){try{dobAgeCheck()}catch(err){console.error(err)}try{renderRhPanel()}catch(err){console.error(err)}try{renderTpPanel()}catch(err){console.error(err)}if(typeof renderGoals==="function")setTimeout(renderGoals,0);setTimeout(renderPlan,0);
   const p=st.profile||{};const u=unit();$("autoRep").checked=st.settings.autoFill===true;
   if(!$("pfAct").options.length)$("pfAct").innerHTML=`<option value="">Choose…</option>`+ACTS.map(a=>`<option value="${a[0]}">${esc(a[1])}</option>`).join("");
   const a=document.activeElement;const editing=a&&a.closest&&a.closest("#pfForm");
   $("pfHImp").hidden=u==="kg";$("pfHMet").hidden=u!=="kg";$("pfHL").textContent=u==="kg"?"Height (cm)":"Height (feet and inches)";
   {const w=bodyPts("wKg");const n=$("pfWNote");if(n)n.textContent=w.length&&Math.abs(w[w.length-1][1]-(p.wKg||0))<0.02?`From your weigh-in on ${longD(w[w.length-1][0])}`:""}
-  if(!editing){$("pfAge").value=p.age||"";$("pfSex").value=p.sex||"";$("pfW").value=p.wKg?Math.round((u==="kg"?p.wKg:p.wKg*KG)*10)/10:"";$("pfAct").value=p.act||"";
+  if(!editing){$("pfDob").value=p.dob||"";$("pfAge").value=p.age||"";pfAgeSync();$("pfSex").value=p.sex||"";$("pfW").value=p.wKg?Math.round((u==="kg"?p.wKg:p.wKg*KG)*10)/10:"";$("pfAct").value=p.act||"";
     const ti=p.hCm?p.hCm/2.54:0;let ft=Math.floor(ti/12),inch=Math.round((ti-ft*12)*10)/10;if(inch>=12){ft++;inch=0}
     $("pfFt").value=p.hCm?ft:"";$("pfIn").value=p.hCm?inch:"";$("pfCm").value=p.hCm?Math.round(p.hCm):""}
   $("pfWL").textContent=`Body weight (${u})`;
@@ -4044,13 +4045,20 @@ function renderProfile(){try{renderRhPanel()}catch(err){console.error(err)}try{r
       `}
   $("pfOut").innerHTML=h;{const q=$("pfEq");if(q)q.innerHTML=`${p.hCm?"Using the Mifflin-St Jeor equation (age, sex, weight and height).":"Using the Schofield equation (age, sex and weight). Add your height for a more precise estimate."}`}
 }
+/* Age from birthdate: stays current on every birthday. */
+function ageFrom(dob,on){if(!dob||!/^\d{4}-\d{2}-\d{2}$/.test(dob))return null;const t=on||today();let a=+t.slice(0,4)-+dob.slice(0,4);if(t.slice(5)<dob.slice(5))a--;return a>=0&&a<130?a:null}
+function pfAgeSync(){const d=$("pfDob").value,a=ageFrom(d);const inp=$("pfAge"),n=$("pfAgeNote");if(a!=null){inp.value=a;inp.readOnly=true;n.textContent="From your birthdate"}else{inp.readOnly=false;n.textContent=""}}
+$("pfDob").addEventListener("input",pfAgeSync);$("pfDob").addEventListener("change",pfAgeSync);
+/* Keep the saved age in step with the birthdate (e.g. after a birthday), so every calorie and step estimate uses the right age. */
+function dobAgeCheck(){const p=st.profile;if(!p||!p.dob||st.ro)return;const a=ageFrom(p.dob);if(a!=null&&a!==p.age){p.age=a;try{if(st.db&&st.uid)st.db.doc("data/users/"+st.uid+"/profile").set(JSON.parse(JSON.stringify(p)))}catch(err){handleErr(err)}}}
 $("pfSave").onclick=async()=>{
-  const age=Number($("pfAge").value),sex=$("pfSex").value,w=Number($("pfW").value),act=$("pfAct").value;
+  const dob=$("pfDob").value||"";if(dob&&(ageFrom(dob)==null||dob>today())){setStatus("pfStatus","Check your birthdate.",true);return}
+  const age=dob?ageFrom(dob):Number($("pfAge").value),sex=$("pfSex").value,w=Number($("pfW").value),act=$("pfAct").value;
   if(!w||w<=0){setStatus("pfStatus","Enter your body weight.",true);return}
-  if($("pfAge").value&&(age<10||age>110)){setStatus("pfStatus","Enter an age between 18 and 110.",true);return}
+  if(!dob&&$("pfAge").value&&(age<10||age>110)){setStatus("pfStatus","Enter an age between 18 and 110.",true);return}
   let hCm=null;if(unit()==="kg"){const cm=Number($("pfCm").value);if($("pfCm").value)hCm=cm}else{const ft=Number($("pfFt").value)||0,inch=Number($("pfIn").value)||0;if(ft||inch)hCm=(ft*12+inch)*2.54}
   if(hCm!==null&&(hCm<90||hCm>250)){setStatus("pfStatus","Check your height. It should be between 3 and 8 feet (90–250 cm).",true);return}
-  const wKg=unit()==="kg"?w:w/KG;st.profile={age:age||null,sex:sex||null,wKg:r2(wKg),hCm:hCm?Math.round(hCm*10)/10:null,act:act||null};
+  const wKg=unit()==="kg"?w:w/KG;st.profile={dob:dob||null,age:age||null,sex:sex||null,wKg:r2(wKg),hCm:hCm?Math.round(hCm*10)/10:null,act:act||null};
   try{if(st.db&&st.uid)await st.db.doc("data/users/"+st.uid+"/profile").set(st.profile);setStatus("pfStatus",st.db&&st.uid?"Saved":"Saved for this visit only");}catch(err){handleErr(err)}
   {const t=today();const lastW=bodyPts("wKg").pop();if(!lastW||Math.abs(lastW[1]-st.profile.wKg)>0.01){st.body[t]=Object.assign({},st.body[t],{wKg:st.profile.wKg});persistBody()}}
   $("pfSave").blur();renderAll();
@@ -5459,7 +5467,7 @@ async function connect(){
     st.log=all.filter(e=>!e.rh);st.rh=all.filter(e=>e.rh);
     ready.log=true;exRenameRun();scheduleRender();jumpOnOpen()},()=>showBanner("Lost connection to your saved workouts. Reload to try again."));
   try{const user=await window.claude.use("user");const id=user&&typeof user.id==="function"?await user.id():null;if(id){st.uid=id;
-    db.doc("data/users/"+id+"/profile").onSnapshot(s=>{if(s.exists)st.profile=JSON.parse(JSON.stringify(s.data()));st.pfLoaded=true;if(st.bodyLoaded)syncProfileWeight();renderProfile();scheduleRender()},()=>{});
+    db.doc("data/users/"+id+"/profile").onSnapshot(s=>{if(s.exists)st.profile=JSON.parse(JSON.stringify(s.data()));st.pfLoaded=true;dobAgeCheck();if(st.bodyLoaded)syncProfileWeight();renderProfile();scheduleRender()},()=>{});
     db.doc("data/users/"+id+"/body").onSnapshot(s=>{if(bodyPend>0)return;const d=s.exists?s.data():null;st.body=d&&d.entries?JSON.parse(JSON.stringify(d.entries)):{};st.bodyLoaded=true;if(st.pfLoaded&&st.profile&&st.profile.wKg)syncProfileWeight();scheduleRender()},()=>{})}}catch(_){}
   db.collection("days").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.days))if(pendD[k]>0)m[k]=st.days[k];st.days=m;ready.days=true;scheduleRender()},()=>{});
   db.collection("food").onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id]=JSON.parse(JSON.stringify(d.data()));for(const k of Object.keys(st.food))if(pendF[k]>0)m[k]=st.food[k];st.food=m;scheduleRender();setTimeout(()=>{try{fracFix()}catch(err){console.error(err)}},1500)},()=>{});
