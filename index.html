@@ -2112,7 +2112,7 @@ $("dayBox").addEventListener("click",async ev=>{
   if(!canEdit())return;
   if(act==="cmansave"){const inp=btn.closest(".cman").querySelector("[data-cman]");cmanSave(e,id,inp);return}
   if(act==="cstart"){e.cst=Date.now();delete e.cend;timerStart(e.exercise,"cardio",e.cst);renderAll();persist(id);toast(`${e.exercise} started at ${hm(e.cst)}`);return}
-  if(act==="cstop"){const now=Date.now();if(tm.kind==="cardio")tmReset();e.cend=now;e.ct=now;e.minutes=Math.max(1,Math.round((now-e.cst)/60000));renderAll();persist(id);toast(`${e.exercise}: ${e.minutes} min`);return}
+  if(act==="cstop"){const now=Date.now();if(tm.kind==="cardio")tmResetMain();e.cend=now;e.ct=now;e.minutes=Math.max(1,Math.round((now-e.cst)/60000));renderAll();persist(id);toast(`${e.exercise}: ${e.minutes} min`);return}
   if(act==="rmex"){if(st.confirm!=="ex:"+id){st.confirm="ex:"+id;renderDay();return}st.confirm=null;st.log=st.log.filter(x=>x!==e);if(e.rh){st.rh=(st.rh||[]).filter(x=>x!==e);const D=st.days[e.date]||{};st.days[e.date]=Object.assign({},D,{rhSkip:[...new Set((D.rhSkip||[]).concat(e.tp?e.tp+":"+e.exercise:e.exercise))]});persistDay(e.date)}delete st.ui[id];renderAll();persist(id);toast(`Removed ${e.exercise}`);return}
   if(act==="droptoggle"){const u=uiOf(e,coach(e));u.drop=!u.drop;const s=e.setList||[];const l=s[s.length-1];
     if(u.drop&&l){u.next={w:Number(l.w)?roundW(conv(l.w,e.unit)*0.8):0,r:l.r};u.nxUser=true}else{u.next=null;u.nxUser=false}renderDay();return}
@@ -5051,6 +5051,8 @@ const restFmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 function tmPause(){if(!tm.running)return;tm.acc=tmElapsed();tm.running=false;tm.start=null;tmSave();tmPaint(true)}
 function tmResume(){if(tm.running)return;tm.start=Date.now();tm.running=true;tmSave();tmPaint(true)}
 function tmReset(){tm={start:null,acc:0,running:false,label:""};rests={};restsSave();tmSave();tmPaint(true)}
+/* The Reset button: clears only the big main timer. Rest timers for other muscles ("Also resting") keep counting. */
+function tmResetMain(){if(tm.part)restsDrop(tm.part);tm={start:null,acc:0,running:false,label:""};tmSave();tmPaint(true);tmSplitPaint()}
 $("tmAim").onclick=()=>{if(tm.aim)toast(`Recommended rest ${restFmt(tm.aim)}: ${tm.why||""}. Based on ACSM guidance and recent research on rest between sets.`)};
 function tmPaint(full){
   const bar=$("timerbar");if(!bar)return;const ms=tmElapsed();const s=ms/1000;const idle=!tm.running&&!tm.acc;
@@ -5067,7 +5069,7 @@ function tmPaint(full){
   }
 }
 $("tmPause").onclick=()=>{if(tm.running)tmPause();else tmResume()};
-$("tmReset").onclick=tmReset;
+$("tmReset").onclick=tmResetMain;
 setInterval(()=>{tmPaint(false);tmSplitPaint()},250);
 /* Cardio stopwatch: every running cardio card counts up from its Start time. */
 setInterval(()=>{const now=Date.now();for(const el of document.querySelectorAll("[data-cel]"))el.textContent=tmFmt(now-Number(el.dataset.cel))},500);
