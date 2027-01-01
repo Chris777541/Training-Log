@@ -204,6 +204,9 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .inl select{width:auto;padding:7px 8px}
 .lastline{font-size:.8rem;color:var(--muted)}
 .coach{margin-top:0}
+.ceilbox{display:grid;gap:6px;padding:10px 12px;border-radius:12px;background:var(--sunk)}.ceilbox>summary{cursor:pointer}
+.ceilrow{display:grid;gap:6px;padding-top:4px}.ceilrow>div:first-child{display:grid;gap:2px}.ceilrow .muted{font-size:.8rem}
+.ceilctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ceilctl input{width:7.5em;min-width:0}
 .symbox{display:grid;gap:8px;padding:12px 14px;border-radius:14px;border:2px solid color-mix(in srgb,var(--accent) 40%,var(--line));background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
 .symhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.symhead .muted{font-size:.8rem}.symhow{margin:0;font-size:.86rem;line-height:1.45}
 .symgrid{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;font-size:.86rem}.symgrid input{min-width:0;width:100%;box-sizing:border-box}
@@ -3008,7 +3011,8 @@ function tpLoad(p,name,tgt){const H=tpHist(p,name);const ps=tpPains(p);const now
   if(now!=null&&now>=4)return{w:W,why:`Morning pain is ${now}/10: stay at ${fmtW(W)} ${unit()} until it's back to 3 or less.`};
   const rr=repRange(tgt)||[8,12];const full=e=>{const m=mainSets(e);const at=m.filter(x=>Math.abs(conv(Number(x.w)||0,e.unit)-W)<0.01);return at.length>=Math.max(3,e.setGoal||3)&&at.length===m.length&&m.every(x=>(Number(x.r)||0)>=rr[1])};
   const atW=H.filter(e=>Math.abs(topW(e)-W)<0.01).slice(-2);
-  const C=tpCeil(p,name,step);if(C&&W+step>Math.max(C.w,W)&&atW.length>=2&&atW.every(full)&&calm)return{w:W,why:`Stay at ${fmtW(W)} ${unit()}. That's your ceiling for now: about ${Math.round(C.f*100)}% of your pre-injury ${C.pm.from.toLowerCase()} (estimated max ${fmtW(C.pm.v)} ${unit()}).`};
+  const C=tpCeil(p,name,step);if(C&&C.manual&&W>C.w)return{w:C.w,down:true,why:`Use ${fmtW(C.w)} ${unit()}: that's the ceiling you set for this exercise.`};
+  if(C&&W+step>Math.max(C.w,W)&&atW.length>=2&&atW.every(full)&&calm)return{w:W,why:C.manual?`Stay at ${fmtW(W)} ${unit()}: that's the ceiling you set for this exercise.`:`Stay at ${fmtW(W)} ${unit()}. That's your ceiling for now: about ${Math.round(C.f*100)}% of your pre-injury ${C.pm.from.toLowerCase()} (estimated max ${fmtW(C.pm.v)} ${unit()}).`};
   if(atW.length>=2&&atW.every(full)&&calm){const w=W+step;return{w,up:true,why:`Two complete sessions at ${fmtW(W)} ${unit()} with pain at ${now}/10: move up to ${fmtW(w)} ${unit()}.`}}
   return{w:W,why:`Stay at ${fmtW(W)} ${unit()} until every set is at this weight and reaches ${rr[1]} reps for two sessions with morning pain at 3/10 or less${now==null?" (rate your pain above)":""}.`}}
 function tpHoldSec(p){const H=(st.rh||[]).filter(e=>e.tp===p.id&&TIMED.has(e.exercise)&&e.date<today()&&hasWork(e));
@@ -3075,6 +3079,7 @@ function tpCardHTML(p){const A=TP_AREAS[p.area]||{};const k=tpK(p);const Ad=tpAd
    <ol class="rhsteps">${[1,2,3].map(i=>`<li class="${i<k?"done":i===k?"on":""}"><b>Stage ${i}: ${TP_STAGE_NAMES[i]}</b> <span class="muted">about ${p.len[i]} days</span><br><span>${TP_STAGE_GOAL[i]} ${esc(scPick(p.area,i,i===k?tpCap(p):2).join(", "))}.</span></li>`).join("")}</ol><small class="muted">Stage ${k} uses ${SC_CAPN[tpCap(p)]}${(p.checks||[]).length?` from your check-in on ${short(p.checks.slice(-1)[0].date)}`:" (set from your answers)"}. Check in any time to adjust it.</small>
    <p style="margin:0"><b>Holds:</b> ${p.hold.sets} × ${p.hold.sec} s at about ${p.hold.eff}/10 effort to start${p.hold.sec<45?", growing 5 s at a time to 45 s as pain allows":""}. <b>Weights:</b> start light and go up one step after two complete sessions with pain at 3/10 or less. They appear on the Log page each day, adjusted to your morning pain.</p>
    <p style="margin:0" class="muted">${esc(A.avoid||"")} ${esc(A.s3x||"")}</p>
+   ${tpCeilHTML(p)}
    <div class="rhadv ${Ad.kind}">${esc(Ad.t)}</div>
    <small class="muted">Expected full recovery about ${longD(R.date)}${R.now!=null&&R.now>=4?`, including extra time because pain is ${R.now}/10`:""}.</small>
    ${ps.length?`<div class="rhpain">${ps.map(x=>`<span title="${short(x.d)}: ${x.v}/10"><i style="height:${Math.max(4,x.v*10)}%;background:${x.v<=3?"var(--good)":x.v<=5?"var(--warn)":"#DC2626"}"></i><small>${x.v}</small></span>`).join("")}</div>`:`<small class="muted">Rate the pain on the Log page each morning to track it here.</small>`}
@@ -3192,13 +3197,13 @@ async function rhSave(patch){const P=Object.assign({},plan(),(st.settings.plan||
 const RH_DB={from:"2026-12-23",w:15,step:5,max:35,min:10},RH_DB_EX=new Set([RH_ISO,RH_HAM,RH_ECC]);
 const rhLb=v=>unit()==="kg"?Math.round(v/2.20462*2)/2:v;
 function rhSore(){const r=rhPlan();return (r&&r.sore)||"left"}
-function rhDbW(name){const T=today();const step=rhLb(RH_DB.step),lo=rhLb(RH_DB.min),hi=rhLb(RH_DB.max),start=rhLb(RH_DB.w);
+function rhDbW(name){const T=today();const step=rhLb(RH_DB.step),lo=rhLb(RH_DB.min),start=rhLb(RH_DB.w);let hi=rhLb(RH_DB.max);
   const H=(st.rh||[]).concat(st.log).filter(e=>e.exercise===name&&e.date>=RH_DB.from&&e.date<T&&hasWork(e)).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));
   const topW=e=>Math.max(0,...mainSets(e).map(x=>conv(Number(x.w)||0,e.unit)));
   const ps=rhPains();const now=ps.length?ps[ps.length-1].v:null;const prev=ps.length>1?ps[ps.length-2].v:null;
   if(!H.length||!topW(H[H.length-1]))return{w:start,why:`Start with ${fmtW(start)} ${unit()} dumbbells. Your plan adds ${fmtW(step)} ${unit()} only after two complete sessions with morning pain at 3/10 or less.`};
   const W=topW(H[H.length-1]);
-  {const C=rhCeil();if(C)var hiC=Math.max(C.w,W),ceilTxt=` That's your ceiling for now: about ${Math.round(C.f*100)}% of your pre-injury ${C.pm.from.toLowerCase()} (estimated max ${fmtW(C.pm.v)} ${unit()} per arm).`}
+  let hiC,ceilTxt;{const C=rhCeil();if(C&&C.manual){hi=C.w;if(W>C.w)return{w:C.w,down:true,why:`Use ${fmtW(C.w)} ${unit()}: that's the ceiling you set for this plan.`};hiC=C.w;ceilTxt=" That's the ceiling you set for this plan."}else if(C){hiC=Math.max(C.w,W);ceilTxt=` That's your ceiling for now: about ${Math.round(C.f*100)}% of your pre-injury ${C.pm.from.toLowerCase()} (estimated max ${fmtW(C.pm.v)} ${unit()} per arm).`}}
   if(now!=null&&now>=6){const w=Math.max(lo,W-step);return{w,down:true,why:`Morning pain is ${now}/10, so drop to ${fmtW(w)} ${unit()} today and keep it easy.`}}
   if(now!=null&&now>=4)return{w:W,why:`Morning pain is ${now}/10: stay at ${fmtW(W)} ${unit()} until it's back to 3 or less.`};
   const rr=repRange(rhTgt(name))||[8,12];/* A session only counts as complete if every planned set was done AT the current weight and reached the target.
@@ -3209,7 +3214,7 @@ function rhDbW(name){const T=today();const step=rhLb(RH_DB.step),lo=rhLb(RH_DB.m
   if(typeof hiC!=="undefined"&&W>=Math.min(hi,hiC)&&W<hi&&atW.length>=2&&atW.every(full)&&now!=null&&now<=3)return{w:W,why:`Stay at ${fmtW(W)} ${unit()}.${ceilTxt}`};
   if(W<hi&&atW.length>=2&&atW.every(full)&&now!=null&&now<=3&&(prev==null||now<=prev)){const w=Math.min(hi,typeof hiC!=="undefined"?hiC:hi,W+step);return{w,up:true,why:`Two complete sessions at ${fmtW(W)} ${unit()} and pain at ${now}/10: move up to ${fmtW(w)} ${unit()}.`}}
   const need=name===RH_ISO?`all your holds are at ${fmtW(W)} ${unit()} and reach 45 s`:`every set is at ${fmtW(W)} ${unit()} and reaches ${rr[1]} reps`;
-  return{w:W,why:W>=hi?`Stay at ${fmtW(W)} ${unit()}: that's the top of the plan for this exercise.`:`Stay at ${fmtW(W)} ${unit()} until ${need} for two sessions with morning pain at 3/10 or less${now==null?" (rate your pain above)":""}.`}}
+  return{w:W,why:W>=hi?`Stay at ${fmtW(W)} ${unit()}: that's ${typeof ceilTxt!=="undefined"&&rhCeil()&&rhCeil().manual?"the ceiling you set":"the top of the plan"} for this exercise.`:`Stay at ${fmtW(W)} ${unit()} until ${need} for two sessions with morning pain at 3/10 or less${now==null?" (rate your pain above)":""}.`}}
 
 /* ===== Side-to-side check: the healthy side is the yardstick for healing =====
    Every ~2 weeks: heaviest weight each side can hold ~30 s at about 7/10 effort (sore side stops if pain goes past 3/10).
@@ -3245,8 +3250,11 @@ function symGate(o,kind,k,who){const x=symLast(o);const pc=symPct(x);if(pc==null
 function preMax(re,before,perArmRe){let best=0,from=null;const lo=isoMinus(before,182);for(const e of st.log){if(e.rh||TDN[e.exercise]||e.date>=before||e.date<lo)continue;const n=e.exercise.toLowerCase();if(!re.test(n))continue;
     const half=perArmRe&&!perArmRe.test(n);for(const x of mainSets(e)){const r=Number(x.r)||0;if(r<1||r>12)continue;let v=e1mg(conv(Number(x.w)||0,e.unit),r);if(half)v/=2;if(v>best){best=v;from=e.exercise}}}return best>0?{v:best,from}:null}
 function ceilOf(pm,k,step){if(!pm)return null;const f=k>=3?0.85:0.70;return {w:Math.max(step,Math.floor(pm.v*f/step)*step),f,pm}}
-function rhCeil(){const r=rhPlan();if(!r)return null;return ceilOf(preMax(/curl/,r.start||today(),/dumbbell|hammer|alternat|one.arm|single|concentration/),rhStage(),rhLb(RH_DB.step))}
-function tpCeil(p,name,step){const core=name.toLowerCase().replace(/\(.*?\)|slow|tempo|eccentric|isometric|hold|single.?leg|single.?arm|one.?leg|one.?arm|machine|dumbbell|cable|with|the/g," ").split(/\s+/).filter(w=>w.length>=3);if(!core.length)return null;
+function rhCeilAuto(){const r=rhPlan();if(!r)return null;return ceilOf(preMax(/curl/,r.start||today(),/dumbbell|hammer|alternat|one.arm|single|concentration/),rhStage(),rhLb(RH_DB.step))}
+/* A ceiling you set yourself replaces the automatic one (and the plan's usual 35 lb limit). */
+function rhCeil(){const r=rhPlan();if(!r)return null;if(Number(r.ceilW)>0)return{w:conv(Number(r.ceilW),r.ceilU||"lb"),manual:true};return rhCeilAuto()}
+function tpCeil(p,name,step){const m=p.ceil&&p.ceil[name];if(m&&Number(m.w)>0)return{w:conv(Number(m.w),m.u||"lb"),manual:true};return tpCeilAuto(p,name,step)}
+function tpCeilAuto(p,name,step){const core=name.toLowerCase().replace(/\(.*?\)|slow|tempo|eccentric|isometric|hold|single.?leg|single.?arm|one.?leg|one.?arm|machine|dumbbell|cable|with|the/g," ").split(/\s+/).filter(w=>w.length>=3);if(!core.length)return null;
   const uni=/single|one.?(leg|arm)/i.test(name);const re=new RegExp(core.map(w=>`(?=.*${w.replace(/[^a-z]/g,"")})`).join(""));return ceilOf(preMax(re,p.start||today(),uni?/single|one.?(leg|arm)|dumbbell/:null),tpK(p),step)}
 function rhTgt(name){return name===RH_ECC?"12–15":name===RH_ISO?"45 sec":"8–12"}
 function rhNote(e){if(e.tp)return tpNote(e);const k=rhStage();if(!k||e.type==="Cardio")return "";
@@ -3254,13 +3262,29 @@ function rhNote(e){if(e.tp)return tpNote(e);const k=rhStage();if(!k||e.type==="C
   if(e.rh||rhList().includes(e.exercise))return `<div class="rhnote"><span class="lbl">Biceps tendon plan · stage ${k} ${RH_STAGES[k].name}</span><span>${e.exercise===RH_ISO?"Hold at a right angle, about 7/10 effort. If palm-up hurts more than 3/10, hold with your thumb up instead.":e.exercise===RH_HAM?"Keep your thumbs up the whole way; don't twist. 3 s up, 3 s down.":"3 s up, 3 s down, no swinging. Turn the palm up before you lift, not during."} Pain should stay at 3/10 or less and settle by tomorrow.</span>${RH_DB_EX.has(e.exercise)?(()=>{const R=rhDbW(e.exercise);const S=rhSore();return `<span><b>Today: ${fmtW(R.w)} ${unit()} dumbbell${R.up?" ▲":R.down?" ▼":""}.</b> ${esc(R.why)}</span>${S!=="both"?`<span>Your ${S} arm is the sore one: do it first and let it set the weight and ${e.exercise===RH_ISO?"hold time":"reps"}; the ${S==="left"?"right":"left"} arm just matches it.</span>`:""}`})():""}</div>`;
   if(k<3&&(RH_CURL(e.exercise)||RH_CHIN(e.exercise)))return `<div class="rhnote warn"><span class="lbl">Biceps tendon plan</span><span>${RH_CHIN(e.exercise)?"Chin-ups":"Curls"} are paused until stage 3. ${k===1?"Do the biceps isometric hold instead.":"Use the slow hammer curl instead."}</span></div>`;
   return ""}
+
+/* View and change a plan's weight ceiling (Profile). */
+function ceilRowHTML(key,label,man,auto,planMax){const u=unit();const cur=man?man.w:auto?auto.w:planMax;
+  const src=man?"set by you":auto?`automatic: about ${Math.round(auto.f*100)}% of your pre-injury ${esc(auto.pm.from.toLowerCase())} (estimated max ${fmtW(auto.pm.v)} ${u})${auto.f<0.8?", rising to about 85% in stage 3":""}`:planMax?`the plan's usual limit; no matching lift in your history from before the plan`:"none: no matching lift in your history from before the plan";
+  return `<div class="ceilrow"><div><b>${esc(label)}</b><span class="muted">${cur?`${fmtW(cur)} ${u} · `:""}${src}</span></div><div class="ceilctl"><input type="number" inputmode="decimal" min="1" step="any" data-ceilin="${esc(key)}" value="${man?esc(String(fmtW(man.w))):""}" placeholder="${cur?esc(String(fmtW(cur))):u}" aria-label="Ceiling for ${esc(label)} in ${u}"><button type="button" class="ghost sm" data-ceilsave="${esc(key)}">Save</button>${man?`<button type="button" class="linkbtn" data-ceilauto="${esc(key)}">Use automatic</button>`:""}</div></div>`}
+function rhCeilHTML(){const r=rhPlan();if(!r)return"";const man=Number(r.ceilW)>0?{w:conv(Number(r.ceilW),r.ceilU||"lb")}:null;
+  return `<div class="ceilbox"><b>Weight ceiling</b><small class="muted">The heaviest dumbbell the plan will suggest for holds, slow hammer curls and slow-lowering curls. It never goes up past this, and setting it lower brings the weight down to it. Leave it on automatic unless your physiotherapist gives you a number.</small>${ceilRowHTML("rh","Biceps plan",man,rhCeilAuto(),rhLb(RH_DB.max))}</div>`}
+function tpCeilHTML(p){const names=[...new Set([1,2,3].flatMap(i=>scPick(p.area,i,3)))].filter(n=>!TIMED.has(n));if(!names.length)return"";const step=n=>tpStep(n);
+  return `<details class="ceilbox"><summary><b>Weight ceilings</b> <span class="muted">view or change</span></summary><small class="muted">The heaviest weight the plan will suggest for each exercise. Setting one lower brings the weight down to it.</small>${names.map(n=>{const m=p.ceil&&p.ceil[n];return ceilRowHTML(p.id+"|"+n,n,m&&Number(m.w)>0?{w:conv(Number(m.w),m.u||"lb")}:null,tpCeilAuto(p,n,step(n)),0)}).join("")}</details>`}
+document.addEventListener("click",async ev=>{const sv=ev.target.closest("[data-ceilsave]"),au=ev.target.closest("[data-ceilauto]");if(!sv&&!au)return;if(!canEdit())return;
+  const key=(sv||au).dataset.ceilsave||(sv||au).dataset.ceilauto;let w=null;
+  if(sv){const inp=document.querySelector(`[data-ceilin="${CSS.escape(key)}"]`);w=inp&&inp.value!==""?Number(inp.value):null;if(!(w>0)){toast("Enter a weight for the ceiling, or tap Use automatic.",true);return}}
+  if(key==="rh"){await rhSave(w?{ceilW:w,ceilU:unit()}:{ceilW:null,ceilU:null})}
+  else{const i=key.indexOf("|");const id=key.slice(0,i),n=key.slice(i+1);const p=tpGet(id);if(!p)return;const c=Object.assign({},p.ceil||{});if(w)c[n]={w,u:unit()};else delete c[n];await tpSave(id,{ceil:c})}
+  toast(w?`Ceiling set to ${fmtW(w)} ${unit()}`:"Ceiling back on automatic")});
 function renderRhPanel(){const pn=$("rhPanel");if(!pn)return;const r=rhPlan();const P=st.settings&&st.settings.plan;pn.hidden=!r&&!(P&&P.rehab);if(pn.hidden)return;
   if(!r){$("rhBody").innerHTML=`<p class="muted" style="margin:0">The plan is finished or paused.</p><div class="row"><button class="primary" type="button" data-rhstart="1">Restart the plan</button></div>`;return}
   const k=rhStage();const A=rhAdvice();const ps=rhPains().slice(-14);const mode=schCfg().mode;const H=(RH_HSR[mode]||RH_HSR.split).map(x=>SCH_KIND[x][1]);
   $("rhBody").innerHTML=`<ol class="rhsteps">${[1,2,3].map(i=>`<li class="${i<k?"done":i===k?"on":""}"><b>Stage ${i}: ${RH_STAGES[i].name}</b> <span class="muted">${RH_STAGES[i].weeks}</span><br><span>${RH_STAGES[i].goal}</span></li>`).join("")}</ol>
    <p style="margin:0"><b>This week:</b> ${(()=>{const sel=rhSel();const has=n=>sel.includes(n);return k===1?`${RH_ISO} (5 × 45 s) every day.`:k===2?`${RH_ISO} (3 × 45 s) daily, plus ${[RH_HAM].concat(has(RH_ECC)?[RH_ECC]:[]).join(" and ")} on ${H.join(" and ")} days.`:`${has(RH_BAR)?RH_BAR:RH_HAM} on ${H[0]} day; ${[RH_HAM].concat(has(RH_ECC)?[RH_ECC]:[]).join(" and ")} on ${H[1]} day${has(RH_ISO)?", each after 3 × 45 s holds":""}.`})()} <span class="muted">Using ${SC_CAPN[rhCap()]}${(rhPlan().checks||[]).length?` from your check-in on ${short(rhPlan().checks.slice(-1)[0].date)}`:""}.</span> They appear in the blue <b>Biceps tendon rehab</b> section on the Log page each day, adjusted to your morning pain. ${k<3?"Curls and chin-ups are swapped out of your workouts for now.":""}</p>
    ${rhGuideHTML(k)}
-   <p style="margin:0"><b>Dumbbells:</b> start at ${fmtW(rhLb(RH_DB.w))} ${unit()} for holds, slow hammer curls and slow-lowering curls. ${fmtW(rhLb(RH_DB.step))} ${unit()} is added only after two complete sessions with morning pain at 3/10 or less, up to ${fmtW(rhLb(RH_DB.max))} ${unit()}.</p>
+   <p style="margin:0"><b>Dumbbells:</b> start at ${fmtW(rhLb(RH_DB.w))} ${unit()} for holds, slow hammer curls and slow-lowering curls. ${fmtW(rhLb(RH_DB.step))} ${unit()} is added only after two complete sessions with morning pain at 3/10 or less, up to your weight ceiling below.</p>
+   ${rhCeilHTML()}
    <div class="row" role="group" aria-label="Sorer arm"><span class="muted">Sorer arm:</span>${["left","right","both"].map(x=>`<button type="button" class="chip${rhSore()===x?" on":""}" data-rhsore="${x}" aria-pressed="${rhSore()===x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>
    ${A?`<div class="rhadv ${A.kind}">${esc(A.t)}</div>`:""}
    ${ps.length?`<div class="rhpain" aria-label="Pain check-ins">${ps.map(x=>`<span title="${short(x.d)}: ${x.v}/10"><i style="height:${Math.max(4,x.v*10)}%;background:${x.v<=3?"var(--good)":x.v<=5?"var(--warn)":"#DC2626"}"></i><small>${x.v}</small></span>`).join("")}</div><small class="muted">Last ${ps.length} pain check-ins (from the Log page)</small>`:`<small class="muted">Rate your elbow pain on the Log page each morning to track it here.</small>`}
