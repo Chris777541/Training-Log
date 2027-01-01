@@ -3316,7 +3316,16 @@ function muscleLbs(part,W){const first=W[0],last=addDays(W[W.length-1],6);const 
     if(!m.size)continue;const ks=[...m.keys()].sort();const a=m.get(ks[0]),b=m.get(ks[ks.length-1]);
     out.push({name:l.name,from:a,to:b,d:b-a,n:l.entries.filter(e=>e.date>=first&&e.date<=last&&topWt(e)>0).length,pts:ks.map(k=>[k,m.get(k)])})}
   return out.sort((x,y)=>y.n-x.n||y.d-x.d)}
-const e1low=e=>Math.max(0,...(e.setList||[]).filter(s=>{const r=Number(s.r)||0;return r>=MG_MINR&&r<=MG_MAXR}).map(s=>e1one(conv(s.w,e.unit),Number(s.r)||0)));
+/* Estimated 1-rep max for the progress comparison. Epley and Brzycki agree closely up to about 8 reps, so their average is used there;
+   from 9 reps Epley starts to overestimate, so the more conservative Brzycki is used. Drop sets are left out. */
+const e1mg=(w,r)=>!(w>0&&r>0)?0:r<=8?(w*(1+r/30)+w*36/(37-r))/2:w*36/(37-Math.min(r,36));
+const e1low=e=>Math.max(0,...(e.setList||[]).filter(s=>{const r=Number(s.r)||0;return !s.drop&&r>=MG_MINR&&r<=MG_MAXR}).map(s=>e1mg(conv(s.w,e.unit),Number(s.r)||0)));
+/* Trend over the period: the best estimate each week, fitted with a robust straight line, so one great or poor day doesn't swing the result. */
+function mgTrend(pts,S){const wk=new Map();for(const x of pts){const k=Math.floor((parse(x.d)-parse(S))/(7*864e5));wk.set(k,Math.max(wk.get(k)||0,x.v))}
+  const P=[...wk].sort((a,b)=>a[0]-b[0]);if(P.length<3)return null;const n=P.length;const med=v=>{const q=v.slice().sort((a,b)=>a-b),m=q.length>>1;return q.length%2?q[m]:(q[m-1]+q[m])/2};
+  /* Theil–Sen line: the median of all point-to-point slopes, so a single unusually good or bad week barely moves it. */
+  const sls=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)sls.push((P[j][1]-P[i][1])/(P[j][0]-P[i][0]));const sl=med(sls);const b0=med(P.map(p=>p[1]-sl*p[0]));
+  const f0=b0+sl*P[0][0],f1=b0+sl*P[n-1][0];return f0>0?{pct:(f1-f0)/f0*100,weeks:n}:null}
 const top2=a=>{const v=a.map(x=>x.v).sort((x,y)=>y-x).slice(0,2);return v.length?v.reduce((x,y)=>x+y,0)/v.length:0};
 function muscleGains(W){const T=today(),S=isoMinus(T,W),R=isoMinus(T,Math.min(30,Math.max(10,Math.round(W/4)))),mid=isoMinus(T,Math.round(W/2)),pre=isoMinus(S,30);
   const parts=new Map();
@@ -3328,10 +3337,13 @@ function muscleGains(W){const T=today(),S=isoMinus(T,W),R=isoMinus(T,Math.min(30
     const beforeAll=en.filter(x=>x.d<=S&&x.d>=pre);const early=en.filter(x=>x.d>S&&x.d<=mid&&x.d<=R);
     const base=beforeAll.length?beforeAll.slice(-2):early.slice(0,2);if(!base.length)continue;
     const b=top2(base),now=top2(cur);if(!(b>0))continue;
-    const freq=en.filter(x=>x.d>S).length;const low=base.length<2||cur.length<2;
-    const pct=(now-b)/b*100;const p=l.part||"Other";const g=parts.get(p)||{part:p,lifts:[]};
-    const bw=Math.max(0,...base.map(x=>byW.get(x.d)||0)),nw=Math.max(0,...cur.map(x=>byW.get(x.d)||0));
-    g.lifts.push({name:l.name,pct,from:base[0].d,nb:base.length,nc:cur.length,freq,low,w:Math.max(1,freq),bw,nw,dw:bw&&nw?nw-bw:0});parts.set(p,g)}
+    const freq=en.filter(x=>x.d>S).length;
+    /* Use the weekly trend when there are 3+ weeks of data from the baseline on; otherwise compare the best sessions at each end. */
+    const tr=mgTrend(base.concat(en.filter(x=>x.d>S)),base[0].d);const low=!tr&&(base.length<2||cur.length<2);
+    const pct=tr?tr.pct:(now-b)/b*100;const p=l.part||"Other";const g=parts.get(p)||{part:p,lifts:[]};
+    /* typical (median) top-set weight at each end, so one unusual session doesn't skew the pounds shown */
+    const mdn=v=>{const q=v.filter(x=>x>0).sort((a,b)=>a-b);if(!q.length)return 0;const m=q.length>>1;return q.length%2?q[m]:(q[m-1]+q[m])/2};const bw=mdn(base.map(x=>byW.get(x.d)||0)),nw=mdn(cur.map(x=>byW.get(x.d)||0));
+    g.lifts.push({name:l.name,pct,trend:!!tr,from:base[0].d,nb:base.length,nc:cur.length,freq,low,w:Math.max(1,freq),bw,nw,dw:bw&&nw?nw-bw:0});parts.set(p,g)}
   return [...parts.values()].map(g=>{const sw=g.lifts.reduce((a,x)=>a+x.w,0);g.pct=g.lifts.reduce((a,x)=>a+x.pct*x.w,0)/sw;g.dw=g.lifts.reduce((a,x)=>a+x.dw*x.w,0)/sw;g.sessions=g.lifts.reduce((a,x)=>a+x.freq,0);g.low=g.lifts.every(x=>x.low);g.lifts.sort((a,b)=>b.pct-a.pct);return g}).sort((a,b)=>b.pct-a.pct)}
 function lgSeries(name){const by=new Map();for(const e of st.log){if(e.exercise!==name)continue;for(const s of e.setList||[]){const r=Number(s.r)||0;if(r<1||r>10||s.drop)continue;const v=e1one(conv(s.w,e.unit),r);if(v>0)by.set(e.date,Math.max(by.get(e.date)||0,v))}}
   return [...by].map(([d,v])=>({d,v})).sort((a,b)=>a.d.localeCompare(b.d))}
@@ -3463,7 +3475,7 @@ function renderMuscleGains(){if(!$("miList"))return;const W=Number(st.miW||30);d
   $("miTop").innerHTML=top.pct>0?`<div class="mitop">${dotHTML(top.part)}<div><b>${esc(top.part)}</b><span>${fp(top.pct)} stronger over the past ${lbl}</span></div></div>`:`<div class="mitop"><div><b>No gains yet this ${lbl==="6 months"?"period":lbl}</b><span>Strength has held steady or dipped. That's normal during a calorie deficit or a lighter stretch.</span></div></div>`;
   $("miList").innerHTML=G.map((g,i)=>`<details class="mirow"><summary><span class="mirank">${i+1}</span><span class="miname">${dotHTML(g.part)}${esc(g.part)}${g.part==="Biceps"&&rhStage()?` <span class="milow rhtag">rehab</span>`:g.low?` <span class="milow">low data</span>`:""}</span><span class="mibar"><i style="width:${Math.max(3,Math.abs(g.pct)/mx*100)}%;background:${g.pct>=0?`var(${PARTCOLOR[g.part]||"--p-full"})`:"var(--warn)"}"></i></span><b class="mipct" style="color:${g.pct>0?"var(--good)":g.pct<0?"var(--warn)":"inherit"}">${fp(g.pct)}<small class="milb">${g.dw?lbFmt(Math.round(g.dw*2)/2)+" avg":""}</small></b></summary>
     <ul>${g.lifts.map(x=>`<li><span class="mil"><span>${esc(x.name)}${x.low?` <span class="milow" title="Few sessions to compare">${x.nb<2&&x.nc<2?"1 session each end":x.nb<2?"1 session at start":"1 recent session"}</span>`:""}</span><span class="muted">${x.freq} session${x.freq===1?"":"s"} · since ${short(x.from)}${x.bw&&x.nw?` · ${fmtW(x.bw)} → ${fmtW(x.nw)} ${unit()}`:""}</span></span><b>${fp(x.pct)}${x.bw&&x.nw?`<small class="milb">${lbFmt(x.dw)}</small>`:""}</b></li>`).join("")}</ul></details>`).join("");
-  $("miNote").innerHTML=`Growth is measured by strength: the change in each lift's estimated 1-rep max, using only sets of 12 reps or fewer (higher-rep sets overstate it). Sessions without a set of 12 reps or fewer are left out. It compares your best two sessions around the start of the period with your best two in the last ${W===30?"10":"30"} days. Each muscle group's figure weights its lifts by how often you did them, so a lift you train every week counts more than one you did once. Lifts marked "1 session" have only one session to compare at one end, so treat them as rough. Tap a group to see its lifts. Strength is the best everyday sign of muscle growth, though early gains also come from getting better at the lift. Bodyweight-only lifts aren't counted.`}
+  $("miNote").innerHTML=`Growth is measured by strength: the change in each lift's estimated 1-rep max. The estimate averages the Epley and Brzycki formulas up to 8 reps and uses the more conservative Brzycki from 9 to 12 reps; sets over 12 reps and drop sets are left out, because estimates from them aren't reliable. For each lift, the app takes your best estimate each week and fits a trend line from the start of the period to now. The line uses the middle of all the week-to-week changes (a robust method), so one unusually good or bad day barely moves it. Lifts with fewer than 3 weeks of data compare your best two sessions around the start with your best two in the last ${W===30?"10":"30"} days instead. Each muscle group's figure weights its lifts by how often you did them, so a lift you train every week counts more than one you did once. Lifts marked "1 session" have only one session to compare at one end, so treat them as rough. Tap a group to see its lifts. Strength is the best everyday sign of muscle growth, though early gains also come from getting better at the lift. Bodyweight-only lifts aren't counted.`}
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-mi]");if(!b)return;st.miW=Number(b.dataset.mi);renderMuscleGains()});
 /* ---------- PROGRESS: tap a lift to show its picture ---------- */
 function lxRowFor(btn){return btn.closest("tr")}
