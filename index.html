@@ -204,6 +204,11 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .inl select{width:auto;padding:7px 8px}
 .lastline{font-size:.8rem;color:var(--muted)}
 .coach{margin-top:0}
+.symbox{display:grid;gap:8px;padding:12px 14px;border-radius:14px;border:2px solid color-mix(in srgb,var(--accent) 40%,var(--line));background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.symhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.symhead .muted{font-size:.8rem}.symhow{margin:0;font-size:.86rem;line-height:1.45}
+.symgrid{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;font-size:.86rem}.symgrid input{min-width:0;width:100%;box-sizing:border-box}
+.symbtns{display:flex;gap:8px;flex-wrap:wrap}.symline{font-size:.86rem;padding:6px 2px}
+.rhadv.gate{background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
 .covnote{display:grid;gap:10px;padding:12px 14px;border-radius:14px;border:2px dashed color-mix(in srgb,var(--warn) 55%,var(--line));background:color-mix(in srgb,var(--warn) 7%,var(--surface));font-size:.9rem}
 .covhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.covhead .muted{font-size:.78rem}
 .covrow{display:grid;gap:6px}.covbtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.covbtns .chip{font-size:.8rem}
@@ -2172,6 +2177,8 @@ async function addExercise(part,name,target,ts){
 }
 const LOCKED_ACTS=new Set(["logset","rmset","addwu","rmwu","rmex","droptoggle"]);
 $("dayBox").addEventListener("click",async ev=>{
+  {const o=ev.target.closest("[data-symopen]");if(o){st.symOpen=o.dataset.symopen;renderAll();return}const c=ev.target.closest("[data-symclose]");if(c){st.symOpen=null;renderAll();return}
+   const sv=ev.target.closest("[data-symsave]");if(sv){if(!canEdit())return;await symSave(sv.dataset.symsave,sv.closest(".symbox"));return}}
   {const x=ev.target.closest("[data-covx]");if(x){let d=[];try{d=JSON.parse(localStorage.getItem("tlog-cov-"+st.day)||"[]")}catch(_){}d.push(x.dataset.covx);try{localStorage.setItem("tlog-cov-"+st.day,JSON.stringify(d))}catch(_){}renderAll();return}
    const a=ev.target.closest("[data-covadd]");if(a){if(!canEdit())return;const n=a.dataset.covadd,pt=a.dataset.covpart;const e=await addExercise(pt,n);renderAll();persist(e.id);toast(`Added ${n}`);const el=document.querySelector(`#dayBox article[data-id="${CSS.escape(e.id)}"]`);if(el)exScroll(el);return}}
   const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go);window.scrollTo({top:0});return}
@@ -2884,6 +2891,7 @@ function renderRhProgress(){const pn=$("rhProg");if(!pn)return;const r=rhPlan();
     <div class="stats"><div class="stat"><b>${k}/3</b><span>Stage · day ${R.inStage+1}</span></div><div class="stat"><b>${R.now!=null?R.now+"/10":"—"}</b><span>Latest pain</span></div><div class="stat"><b>${sess}</b><span>Tendon days, last 7</span></div></div>`:"")+
     `<small class="mccap">Elbow-crease pain (0–10) at each morning check-in</small><div class="chart" id="rhPainChart" data-title="Biceps tendon pain"></div>
     ${lines.length?`<ul class="mclbs rhlist">${lines.join("")}</ul>`:`<small class="muted">Your hold times and curl weights will show here once you log tendon sessions.</small>`}
+    ${symList(r).length?`<small class="mccap">${esc(rhSore().charAt(0).toUpperCase()+rhSore().slice(1))} arm strength as a % of the other arm (side checks)</small><div class="chart" id="rhSymChart" data-title="Side check"></div>`:""}
     <small class="mccap">Longest hold each session (seconds)</small><div class="chart" id="rhHoldChart" data-title="Biceps tendon hold time"></div>
     ${[RH_HAM,RH_BAR,RH_ECC].filter(n=>byEx(n).length).map((n,i)=>`<small class="mccap">${esc(n)}: top weight each session (${unit()})</small><div class="chart" id="rhCurlChart${i}" data-rhn="${esc(n)}" data-title="${esc(n)} weight"></div>`).join("")}
     <small class="muted">Most tendon problems like this take about 3 months of steady loading to settle fully, and some take longer. If pain isn't improving after 3–4 weeks, see a physiotherapist.</small>`;
@@ -2891,6 +2899,7 @@ function renderRhProgress(){const pn=$("rhProg");if(!pn)return;const r=rhPlan();
   const dl=el=>{if(!el.nextElementSibling||!el.nextElementSibling.classList.contains("chartdl"))el.insertAdjacentHTML("afterend",`<button class="ghost sm chartdl" type="button" data-chartdl="${el.id}">⬇ Save chart</button>`)};dl(pc);
   const perDay=(L,f)=>{const m=new Map();for(const e of L){const v=f(e);if(v>0)m.set(e.date,Math.max(m.get(e.date)||0,v))}return [...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]))};
   const one=v=>Math.abs(v-Math.round(v))<0.05?String(Math.round(v)):v.toFixed(1);
+  {const sc=$("rhSymChart");if(sc){const sp=symList(r).map(x=>[x.d,symPct(x)]).filter(x=>x[1]!=null);if(sp.length>1)tendonChart(sc,sp,{fmt:v=>String(Math.round(v)),unitLbl:"%",label:"Side check",spans:SP,names:RHN,lo0:0,hi0:100});else sc.innerHTML=`<div class="empty">First side check: ${Math.round(sp[0][1])}%. The line appears after your next one, in about 2 weeks.</div>`;dl(sc)}}
   const hc=$("rhHoldChart"),hp=perDay(iso,isoTop);
   if(hp.length>1)tendonChart(hc,hp,{fmt:one,unitLbl:"s",label:"Longest hold each session",spans:SP,names:RHN,lo0:0});else hc.innerHTML=`<div class="empty">${hp.length?"One hold session so far. The line appears after your second.":"Log your biceps holds in the tendon section on the Log page to see them here."}</div>`;dl(hc);
   for(const cc of B.querySelectorAll("[data-rhn]")){const L=byEx(cc.dataset.rhn);const cp=perDay(L,e=>topWt(e)||Math.max(0,...(e.setList||[]).map(x=>conv(x.w,e.unit))));
@@ -2900,7 +2909,8 @@ function renderRhProgress(){const pn=$("rhProg");if(!pn)return;const r=rhPlan();
     const rows=names.map(n=>{const E=L.filter(e=>e.exercise===n).sort((a,b)=>a.date.localeCompare(b.date));const tm=TIMED.has(n);const f=e=>tm?Math.max(0,...(e.setList||[]).map(x=>Number(x.r)||0)):Math.max(0,...(e.setList||[]).map(x=>Number(x.w)?conv(x.w,e.unit):0));
       return `<li><span>${esc(n)}</span><span class="muted">${E.length} session${E.length===1?"":"s"}</span><b>${fmtW(f(E[0]))} → ${fmtW(f(E[E.length-1]))} ${tm?"s":unit()}</b></li>`});
     const id="tpPain_"+p.id;B.insertAdjacentHTML("beforeend",`<div class="tpprog"><h3 style="margin:14px 0 4px">${esc(tpName(p))}</h3><div class="stats"><div class="stat"><b>${p.on?k+"/3":"—"}</b><span>${p.on?`Stage · day ${tpDays(p)+1}`:"Stopped"}</span></div><div class="stat"><b>${ps.length?ps[ps.length-1].v+"/10":"—"}</b><span>Latest pain</span></div><div class="stat"><b>${p.on?short(R.date):"—"}</b><span>Expected recovery</span></div></div>
-      <small class="mccap">Pain (0–10) at each morning check-in</small><div class="chart" id="${id}" data-title="${esc(tpName(p))} pain"></div>${rows.length?`<ul class="mclbs rhlist">${rows.join("")}</ul>`:`<small class="muted">Hold times and weights show here once you log this plan's exercises.</small>`}</div>`);
+      <small class="mccap">Pain (0–10) at each morning check-in</small><div class="chart" id="${id}" data-title="${esc(tpName(p))} pain"></div>${symList(p).length?`<small class="mccap">${esc(p.side)} side as a % of the other side (side checks)</small><div class="chart" id="${id}_sym" data-title="${esc(tpName(p))} side check"></div>`:""}${rows.length?`<ul class="mclbs rhlist">${rows.join("")}</ul>`:`<small class="muted">Hold times and weights show here once you log this plan's exercises.</small>`}</div>`);
+    {const sc=$(id+"_sym");if(sc){const sp=symList(p).map(x=>[x.d,symPct(x)]).filter(x=>x[1]!=null);if(sp.length>1)tendonChart(sc,sp,{fmt:v=>String(Math.round(v)),unitLbl:"%",label:"Side check",spans:stageSpans(p,TP_STAGE_NAMES),names:TP_STAGE_NAMES,lo0:0,hi0:100});else sc.innerHTML=`<div class="empty">First side check: ${Math.round(sp[0][1])}%. The line appears after your next one.</div>`;dl(sc)}}
     const c=$(id);if(ps.length>1)tendonChart(c,ps.map(x=>[x.d,x.v]),{fmt:one,unitLbl:"/10",label:"Pain",spans:stageSpans(p,TP_STAGE_NAMES),names:TP_STAGE_NAMES,lo0:0,hi0:10,lowGood:true});else c.innerHTML=`<div class="empty">${ps.length?"One check-in so far. The line appears after your second.":"Rate the pain on the Log page each morning to see it here."}</div>`;dl(c)}}
 /* ---------- MORE TENDON PLANS: any number of extra plans, each set up from a short questionnaire ----------
    Same shape as the biceps plan (Settle → Build → Strengthen, morning pain check-ins, loads that follow your pain),
@@ -2970,8 +2980,8 @@ function tpAdvice(p){const k=tpK(p);const ps=tpPains(p);const last=ps.slice(-3);
   if(now&&now.v>=6)return{kind:"flare",t:`Pain is ${now.v}/10. Ease off: lighter and shorter, holds only, and if it isn't settling within a week, see a physiotherapist.`};
   if(ps.length>=2&&now.v-ps[ps.length-2].v>=2)return{kind:"flare",t:`Pain went up from ${ps[ps.length-2].v} to ${now.v}. Stay in this stage and go a little lighter until it settles.`};
   const calm=last.length>=3&&last.every(x=>x.v<=3);
-  if(k<3&&days>=tpMin(p,k)&&calm)return{kind:"ready",t:`Pain has stayed at 3/10 or less. You're ready for stage ${k+1}: ${TP_STAGE_NAMES[k+1]}.`};
-  if(k===3&&days>=tpMin(p,3)&&last.length>=3&&last.every(x=>x.v<=2))return{kind:"done",t:"Pain has stayed low through the whole plan. You can finish it and keep one session a week to look after the tendon."};
+  if(k<3&&days>=tpMin(p,k)&&calm)return (symSides(p.id)&&symGate(p,"ready",k,p.side+" "+((TP_AREAS[p.area]||{}).limb||"side")))||{kind:"ready",t:`Pain has stayed at 3/10 or less. You're ready for stage ${k+1}: ${TP_STAGE_NAMES[k+1]}.`};
+  if(k===3&&days>=tpMin(p,3)&&last.length>=3&&last.every(x=>x.v<=2))return (symSides(p.id)&&symGate(p,"done",k,p.side+" "+((TP_AREAS[p.area]||{}).limb||"side")))||{kind:"done",t:"Pain has stayed low through the whole plan. You can finish it and keep one session a week to look after the tendon."};
   return{kind:"wait",t:`Day ${days+1} of stage ${k}. The plan moves you to stage ${k+1} on its own after at least ${tpMin(p,k)} days, once pain stays at 3/10 or less for 3 check-ins in a row.`}}
 function tpRecovery(p){const k=tpK(p);let left=Math.max(0,tpMin(p,k)-tpDays(p));for(let i=k+1;i<=3;i++)left+=tpMin(p,i);
   const ps=tpPains(p);const now=ps.length?ps[ps.length-1].v:null;if(now!=null&&now>=6)left+=14;else if(now!=null&&now>=4)left+=7;return{date:addDays(today(),left),left,now}}
@@ -2990,6 +3000,7 @@ function tpLoad(p,name,tgt){const H=tpHist(p,name);const ps=tpPains(p);const now
   if(now!=null&&now>=4)return{w:W,why:`Morning pain is ${now}/10: stay at ${fmtW(W)} ${unit()} until it's back to 3 or less.`};
   const rr=repRange(tgt)||[8,12];const full=e=>{const m=mainSets(e);const at=m.filter(x=>Math.abs(conv(Number(x.w)||0,e.unit)-W)<0.01);return at.length>=Math.max(3,e.setGoal||3)&&at.length===m.length&&m.every(x=>(Number(x.r)||0)>=rr[1])};
   const atW=H.filter(e=>Math.abs(topW(e)-W)<0.01).slice(-2);
+  const C=tpCeil(p,name,step);if(C&&W+step>Math.max(C.w,W)&&atW.length>=2&&atW.every(full)&&calm)return{w:W,why:`Stay at ${fmtW(W)} ${unit()}. That's your ceiling for now: about ${Math.round(C.f*100)}% of your pre-injury ${C.pm.from.toLowerCase()} (estimated max ${fmtW(C.pm.v)} ${unit()}).`};
   if(atW.length>=2&&atW.every(full)&&calm){const w=W+step;return{w,up:true,why:`Two complete sessions at ${fmtW(W)} ${unit()} with pain at ${now}/10: move up to ${fmtW(w)} ${unit()}.`}}
   return{w:W,why:`Stay at ${fmtW(W)} ${unit()} until every set is at this weight and reaches ${rr[1]} reps for two sessions with morning pain at 3/10 or less${now==null?" (rate your pain above)":""}.`}}
 function tpHoldSec(p){const H=(st.rh||[]).filter(e=>e.tp===p.id&&TIMED.has(e.exercise)&&e.date<today()&&hasWork(e));
@@ -3028,7 +3039,7 @@ function tpGroupHTML(p,items,d){const A=TP_AREAS[p.area]||{};const k=tpK(p);cons
     ${tpProgHTML(p,d)}
     ${d===today()&&!st.ro?`<div class="rhq"><b>${esc(A.n||"Tendon")} pain this morning?</b><span class="muted">0 = none, 10 = worst. Test: ${esc((A.test||"").replace(/\.$/,"").replace(/^./,c=>c.toLowerCase()))}.</span></div>${tpChips(p,v)}`:""}
     ${T.why?`<div class="rhwhy">${esc(T.why)}${v==null&&d===today()?" Rate your pain and this updates.":""}</div>`:""}
-    ${autoNoteHTML(p.id,p,k,TP_STAGE_NAMES[k])}${Ad&&v!=null&&Ad.kind!=="wait"?`<div class="rhadv ${Ad.kind}">${esc(Ad.t)}${Ad.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="${p.id}|${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}
+    ${symHTML(p.id,d)}${autoNoteHTML(p.id,p,k,TP_STAGE_NAMES[k])}${Ad&&v!=null&&Ad.kind!=="wait"?`<div class="rhadv ${Ad.kind}">${esc(Ad.t)}${Ad.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="${p.id}|${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}
     ${items.length?items.map(card).join(""):`<small class="muted">Nothing from this plan today.</small>`}</div>`}
 function tpNote(e){const p=tpGet(e.tp);if(!p)return "";const k=tpK(p);const A=TP_AREAS[p.area]||{};const sec=parseInt(e.target)||45;const L=tpLoad(p,e.exercise,TIMED.has(e.exercise)?sec:e.target);
   const side=p.side&&p.side!=="both"?`<span>Do the ${p.side} ${A.limb||"side"} first and let it set the ${TIMED.has(e.exercise)?"hold time":"weight and reps"}; the other side just matches it.</span>`:"";
@@ -3153,7 +3164,7 @@ function rhSectionHTML(){try{rhEnsure()}catch(err){console.error(err)}try{tpEnsu
    ${(rhPlan()?autoNoteHTML("rh",rhPlan(),rhStage(),RH_STAGES[rhStage()].name):"")}${A&&v!=null&&A.kind!=="wait"?`<div class="rhadv ${A.kind}">${esc(A.t)}${A.kind==="ready"?` <button type="button" class="ghost sm" data-scopen="rh|${k+1}">Start stage ${k+1}</button>`:""}</div>`:""}`;
   const R=items.filter(e=>RH_NAMES.has(e.exercise)&&!e.tp),X=items.filter(e=>!RH_NAMES.has(e.exercise)&&!(e.tp&&tpGet(e.tp)));
   const tpIds=[...new Set(TPS.map(p=>p.id).concat(items.filter(e=>e.tp&&tpGet(e.tp)).map(e=>e.tp)))];
-  const grp=(on||R.length?`<div class="rhgrp rhrepair" role="group" aria-label="Tendon repair plan"><div class="rhglab"><span class="rhgtag">🩹 Repair plan</span><b>Biceps tendon repair</b><small>${k?`Stage ${k}: ${RH_STAGES[k].name} · `:""}set by your plan and your morning pain</small></div>${on?rhProgHTML(d):""}${on?planW:""}${R.length?R.map(card).join(""):`<small class="muted">Nothing from the repair plan today.</small>`}</div>`:"")
+  const grp=(on||R.length?`<div class="rhgrp rhrepair" role="group" aria-label="Tendon repair plan"><div class="rhglab"><span class="rhgtag">🩹 Repair plan</span><b>Biceps tendon repair</b><small>${k?`Stage ${k}: ${RH_STAGES[k].name} · `:""}set by your plan and your morning pain</small></div>${on?rhProgHTML(d):""}${on?planW:""}${on?symHTML("rh",d):""}${R.length?R.map(card).join(""):`<small class="muted">Nothing from the repair plan today.</small>`}</div>`:"")
     +tpIds.map(id=>tpGroupHTML(tpGet(id),items.filter(e=>e.tp===id),d)).join("")
     +(X.length?`<div class="rhgrp rhextra" role="group" aria-label="Tendon exercises"><div class="rhglab"><span class="rhgtag">💪 Tendon exercises</span><b>Extra tendon work</b><small>Added by you · not part of the repair plan</small></div>${X.map(card).join("")}</div>`:"");
   return `<section class="rhsec" aria-label="Biceps tendon rehab" data-rail="Tendon" data-rail-full="Biceps tendon rehab"><div class="rhhead"><div><span class="eyebrow">Separate from your workout</span><b>${items.some(e=>!RH_NAMES.has(e.exercise))||tpIds.length?"Tendon rehab":"Biceps tendon rehab"}</b>${k?`<small>Stage ${k}: ${RH_STAGES[k].name}${items.length?` · ${done} of ${items.length} done`:""}</small>`:""}</div></div>
@@ -3164,8 +3175,8 @@ function rhAdvice(){const r=rhPlan();if(!r)return null;const k=rhStage();const p
   if(now&&now.v>=6)return{kind:"flare",t:`Pain is ${now.v}/10. Ease off: go lighter or shorter on the tendon exercises, skip curls and chin-ups, and if it isn't settling within a week, see a physiotherapist.`};
   if(ps.length>=2&&now.v-ps[ps.length-2].v>=2)return{kind:"flare",t:`Pain went up from ${ps[ps.length-2].v} to ${now.v}. Keep this stage and go a little lighter until it settles back down.`};
   const calm=last.length>=3&&last.every(x=>x.v<=3);
-  if(k<3&&days>=RH_STAGES[k].min&&calm)return{kind:"ready",t:`Pain has stayed at 3/10 or less. You're ready for stage ${k+1}: ${RH_STAGES[k+1].name}.`};
-  if(k===3&&days>=RH_STAGES[3].min&&last.length>=3&&last.every(x=>x.v<=2))return{kind:"done",t:"Pain has stayed low through the whole plan. You can finish it and keep one hold or slow curl session a week."};
+  if(k<3&&days>=RH_STAGES[k].min&&calm)return symGate(r,"ready",k,rhSore()+" arm")||{kind:"ready",t:`Pain has stayed at 3/10 or less. You're ready for stage ${k+1}: ${RH_STAGES[k+1].name}.`};
+  if(k===3&&days>=RH_STAGES[3].min&&last.length>=3&&last.every(x=>x.v<=2))return symGate(r,"done",k,rhSore()+" arm")||{kind:"done",t:"Pain has stayed low through the whole plan. You can finish it and keep one hold or slow curl session a week."};
   return{kind:"wait",t:k<3?`Day ${days+1} of stage ${k}. The plan moves you to stage ${k+1} on its own after at least ${RH_STAGES[k].min} days, once pain stays at 3/10 or less for 3 check-ins in a row.`:`Day ${days+1} of the last stage.`}}
 async function rhSave(patch){const P=Object.assign({},plan(),(st.settings.plan||{}));P.rehab=Object.assign({},P.rehab||{},patch);st.settings.plan=P;try{await saveSettings()}catch(_){toast("Couldn't save. Check your connection.",true)}reapplyPlan();renderAll()}
 /* Dumbbell loads for the tendon exercises: start light at 15 lb (from Dec 23, 2026) and add 5 lb only after two
@@ -3179,6 +3190,7 @@ function rhDbW(name){const T=today();const step=rhLb(RH_DB.step),lo=rhLb(RH_DB.m
   const ps=rhPains();const now=ps.length?ps[ps.length-1].v:null;const prev=ps.length>1?ps[ps.length-2].v:null;
   if(!H.length||!topW(H[H.length-1]))return{w:start,why:`Start with ${fmtW(start)} ${unit()} dumbbells. Your plan adds ${fmtW(step)} ${unit()} only after two complete sessions with morning pain at 3/10 or less.`};
   const W=topW(H[H.length-1]);
+  {const C=rhCeil();if(C)var hiC=Math.max(C.w,W),ceilTxt=` That's your ceiling for now: about ${Math.round(C.f*100)}% of your pre-injury ${C.pm.from.toLowerCase()} (estimated max ${fmtW(C.pm.v)} ${unit()} per arm).`}
   if(now!=null&&now>=6){const w=Math.max(lo,W-step);return{w,down:true,why:`Morning pain is ${now}/10, so drop to ${fmtW(w)} ${unit()} today and keep it easy.`}}
   if(now!=null&&now>=4)return{w:W,why:`Morning pain is ${now}/10: stay at ${fmtW(W)} ${unit()} until it's back to 3 or less.`};
   const rr=repRange(rhTgt(name))||[8,12];/* A session only counts as complete if every planned set was done AT the current weight and reached the target.
@@ -3186,9 +3198,48 @@ function rhDbW(name){const T=today();const step=rhLb(RH_DB.step),lo=rhLb(RH_DB.m
   const full=e=>{const m=mainSets(e);if(!m.length)return false;const at=m.filter(x=>Math.abs(conv(Number(x.w)||0,e.unit)-W)<0.01);const goal=e.setGoal||3;
     return at.length>=goal&&at.length===m.length&&m.every(x=>(Number(x.r)||0)>=(name===RH_ISO?45:rr[1]))};
   const atW=H.filter(e=>Math.abs(topW(e)-W)<0.01).slice(-2);
-  if(W<hi&&atW.length>=2&&atW.every(full)&&now!=null&&now<=3&&(prev==null||now<=prev)){const w=Math.min(hi,W+step);return{w,up:true,why:`Two complete sessions at ${fmtW(W)} ${unit()} and pain at ${now}/10: move up to ${fmtW(w)} ${unit()}.`}}
+  if(typeof hiC!=="undefined"&&W>=Math.min(hi,hiC)&&W<hi&&atW.length>=2&&atW.every(full)&&now!=null&&now<=3)return{w:W,why:`Stay at ${fmtW(W)} ${unit()}.${ceilTxt}`};
+  if(W<hi&&atW.length>=2&&atW.every(full)&&now!=null&&now<=3&&(prev==null||now<=prev)){const w=Math.min(hi,typeof hiC!=="undefined"?hiC:hi,W+step);return{w,up:true,why:`Two complete sessions at ${fmtW(W)} ${unit()} and pain at ${now}/10: move up to ${fmtW(w)} ${unit()}.`}}
   const need=name===RH_ISO?`all your holds are at ${fmtW(W)} ${unit()} and reach 45 s`:`every set is at ${fmtW(W)} ${unit()} and reaches ${rr[1]} reps`;
   return{w:W,why:W>=hi?`Stay at ${fmtW(W)} ${unit()}: that's the top of the plan for this exercise.`:`Stay at ${fmtW(W)} ${unit()} until ${need} for two sessions with morning pain at 3/10 or less${now==null?" (rate your pain above)":""}.`}}
+
+/* ===== Side-to-side check: the healthy side is the yardstick for healing =====
+   Every ~2 weeks: heaviest weight each side can hold ~30 s at about 7/10 effort (sore side stops if pain goes past 3/10).
+   Stored as a new list (sym) on the plan; nothing existing is changed. Sore side as % of the good side guides stage 3 (70%) and finishing (90%). */
+const SYM_EVERY=14,SYM_S3=70,SYM_DONE=90;
+function symList(o){return Array.isArray(o&&o.sym)?o.sym.filter(x=>x&&x.d):[]}
+function symPct(x){if(!x)return null;const gw=Number(x.gw)||0,sw=Number(x.sw)||0,gs=Math.min(30,Number(x.gs)||30),ss=Math.min(30,Number(x.ss)||30);
+  const g=gw>0?gw*gs/30:gs,so=gw>0?sw*ss/30:ss;if(!(g>0))return null;return Math.max(0,Math.min(100,so/g*100))}
+function symLast(o){const L=symList(o);return L.length?L[L.length-1]:null}
+function symDue(o){const x=symLast(o);if(!x)return true;return Math.round((parse(today())-parse(x.d))/864e5)>=SYM_EVERY}
+function symSides(scope){if(scope==="rh"){const sore=rhSore();return{sore,good:sore==="left"?"right":"left",limb:"arm",hold:"curl hold at a right angle (like your hold exercise)"}}
+  const p=tpGet(scope);if(!p||!p.side||p.side==="both")return null;const A=TP_AREAS[p.area]||{};return{sore:p.side,good:p.side==="left"?"right":"left",limb:A.limb||"side",hold:"plan's hold exercise"}}
+function symObj(scope){return scope==="rh"?rhPlan():tpGet(scope)}
+function symHTML(scope,d){try{const o=symObj(scope);const S=symSides(scope);if(!o||!S||st.ro||d!==today())return"";const x=symLast(o);const pc=symPct(x);const open=symDue(o)||st.symOpen===scope;const u=unit();
+  const sum=x?`<b>${S.sore.charAt(0).toUpperCase()+S.sore.slice(1)} ${S.limb} at ${Math.round(pc)}% of ${S.good}</b> <span class="muted">(${short(x.d)})</span>`:`<b>No side check yet</b>`;
+  if(!open)return `<div class="symline">${sum} · <span class="muted">next check ${short(isoMinus(x.d,-SYM_EVERY))}</span> <button type="button" class="linkbtn" data-symopen="${esc(scope)}">Check now</button></div>`;
+  const last=x||{};return `<div class="symbox" data-symscope="${esc(scope)}"><div class="symhead"><b>Side check</b><span class="muted">every 2 weeks · ${x?sum:"shows how close your "+S.sore+" "+S.limb+" is to your "+S.good}</span></div>
+    <p class="symhow">Using your ${esc(S.hold)}, find the heaviest weight each side can hold for 30 seconds at about 7/10 effort. Do your <b>${S.good}</b> ${S.limb} first. Then your <b>${S.sore}</b> ${S.limb}: stop if pain goes above 3/10 and log what you managed. This isn't a max test; don't push to failure. For a hold with no weight, enter 0 and the seconds each side managed.</p>
+    <div class="symgrid"><span></span><span class="muted">Weight (${u})</span><span class="muted">Seconds</span>
+      <b>${S.good.charAt(0).toUpperCase()+S.good.slice(1)} (good)</b><input data-sym="gw" type="number" inputmode="decimal" min="0" step="any" value="${last.gw!=null?esc(String(fmtW(conv(last.gw,last.u||u)))):""}" placeholder="e.g. 25"><input data-sym="gs" type="number" inputmode="numeric" min="1" max="120" value="30">
+      <b>${S.sore.charAt(0).toUpperCase()+S.sore.slice(1)} (sore)</b><input data-sym="sw" type="number" inputmode="decimal" min="0" step="any" value="${last.sw!=null?esc(String(fmtW(conv(last.sw,last.u||u)))):""}" placeholder="e.g. 25"><input data-sym="ss" type="number" inputmode="numeric" min="1" max="120" value="30"></div>
+    <div class="symbtns"><button type="button" class="primary sm" data-symsave="${esc(scope)}">Save side check</button>${x?`<button type="button" class="ghost sm" data-symclose="${esc(scope)}">Not now</button>`:""}</div></div>`}catch(err){console.error(err);return""}}
+async function symSave(scope,box){const v=k=>{const el=box.querySelector(`[data-sym="${k}"]`);return el&&el.value!==""?Number(el.value):null};const gw=v("gw")||0,sw=v("sw")||0,gs=v("gs")||30,ss=v("ss")||30;
+  if(gw>0&&!(sw>=0)){toast("Enter the weight for both sides.",true);return}if(!(gw>0)&&!(gs>0&&ss>0)){toast("Enter a weight, or the seconds held, for both sides.",true);return}
+  const o=symObj(scope);const x={d:today(),gw,sw,gs,ss,u:unit()};const L=symList(o).filter(y=>y.d!==x.d).concat(x).slice(-30);st.symOpen=null;
+  if(scope==="rh")await rhSave({sym:L});else await tpSave(scope,{sym:L});const S=symSides(scope);toast(`Side check saved: ${S.sore} ${S.limb} at ${Math.round(symPct(x))}% of ${S.good}.`)}
+/* Stage guidance from the side check (only once a check exists, so plans without one work exactly as before). */
+function symGate(o,kind,k,who){const x=symLast(o);const pc=symPct(x);if(pc==null)return null;
+  if(kind==="ready"&&k===2&&pc<SYM_S3)return{kind:"gate",t:`Pain is calm, but your ${who} is at ${Math.round(pc)}% of the other side. Stage 3 (heavier loading) starts once it reaches ${SYM_S3}%. Do a side check when it's due.`};
+  if(kind==="done"&&pc<SYM_DONE)return{kind:"gate",t:`Pain has stayed low, and your ${who} is at ${Math.round(pc)}% of the other side. The plan finishes once it reaches about ${SYM_DONE}%, a common sign you're ready for full training.`};return null}
+/* Personal weight ceiling: about 70% of your best estimated max for the matching lift in the 6 months before the plan started (85% in the last stage).
+   It never lowers the weight you're already using; it only stops further increases. */
+function preMax(re,before,perArmRe){let best=0,from=null;const lo=isoMinus(before,182);for(const e of st.log){if(e.rh||TDN[e.exercise]||e.date>=before||e.date<lo)continue;const n=e.exercise.toLowerCase();if(!re.test(n))continue;
+    const half=perArmRe&&!perArmRe.test(n);for(const x of mainSets(e)){const r=Number(x.r)||0;if(r<1||r>12)continue;let v=e1mg(conv(Number(x.w)||0,e.unit),r);if(half)v/=2;if(v>best){best=v;from=e.exercise}}}return best>0?{v:best,from}:null}
+function ceilOf(pm,k,step){if(!pm)return null;const f=k>=3?0.85:0.70;return {w:Math.max(step,Math.floor(pm.v*f/step)*step),f,pm}}
+function rhCeil(){const r=rhPlan();if(!r)return null;return ceilOf(preMax(/curl/,r.start||today(),/dumbbell|hammer|alternat|one.arm|single|concentration/),rhStage(),rhLb(RH_DB.step))}
+function tpCeil(p,name,step){const core=name.toLowerCase().replace(/\(.*?\)|slow|tempo|eccentric|isometric|hold|single.?leg|single.?arm|one.?leg|one.?arm|machine|dumbbell|cable|with|the/g," ").split(/\s+/).filter(w=>w.length>=3);if(!core.length)return null;
+  const uni=/single|one.?(leg|arm)/i.test(name);const re=new RegExp(core.map(w=>`(?=.*${w.replace(/[^a-z]/g,"")})`).join(""));return ceilOf(preMax(re,p.start||today(),uni?/single|one.?(leg|arm)|dumbbell/:null),tpK(p),step)}
 function rhTgt(name){return name===RH_ECC?"12–15":name===RH_ISO?"45 sec":"8–12"}
 function rhNote(e){if(e.tp)return tpNote(e);const k=rhStage();if(!k||e.type==="Cardio")return "";
   if(e.rh&&!RH_NAMES.has(e.exercise))return `<div class="rhnote"><span class="lbl">Extra tendon exercise · not part of the repair plan</span><span>${isTimed(e)?"Hold steady at about 7/10 effort; no bouncing or shifting.":"Slow and controlled, no swinging."} Pain should stay at 3/10 or less and settle by tomorrow.</span></div>`;
