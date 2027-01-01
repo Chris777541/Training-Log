@@ -204,6 +204,13 @@ nav.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .inl select{width:auto;padding:7px 8px}
 .lastline{font-size:.8rem;color:var(--muted)}
 .coach{margin-top:0}
+.covnote{display:grid;gap:10px;padding:12px 14px;border-radius:14px;border:2px dashed color-mix(in srgb,var(--warn) 55%,var(--line));background:color-mix(in srgb,var(--warn) 7%,var(--surface));font-size:.9rem}
+.covhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.covhead .muted{font-size:.78rem}
+.covrow{display:grid;gap:6px}.covbtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.covbtns .chip{font-size:.8rem}
+.ovk{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:16px}.ovkback{position:absolute;inset:0;background:rgba(10,12,20,.5)}
+.ovkcard{position:relative;box-sizing:border-box;width:min(420px,100%);max-height:85vh;overflow:auto;background:var(--surface);color:var(--fg);border-radius:18px;padding:18px;display:grid;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.ovkcard h3{margin:0;font-size:1.15rem}.ovkicon{font-size:1.6rem}.ovkbody{display:grid;gap:8px;font-size:.92rem;line-height:1.45}.ovkbody p{margin:0}
+.ovkbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.ovkbtns button{min-height:44px}
 .wunote{font-size:.84rem;padding:8px 12px;border-radius:10px;background:var(--sunk);color:var(--muted)}.wunote b{font-family:var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--p-core);margin-right:6px}
 .wu{border:1px solid color-mix(in srgb,var(--p-core) 35%,var(--line));border-radius:10px;overflow:hidden}
 .wutoggle{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-radius:0;background:color-mix(in srgb,var(--p-core) 12%,var(--surface));padding:9px 12px;font-weight:500}
@@ -1813,7 +1820,7 @@ function renderDay(){
    const schSub=x?(x.k==="R"?"Rest day":esc(SCH_KIND[x.k][1])+(sNew?` · ${sNew} to add`:" · already on today")):"Nothing scheduled";
    const lastSub=last?esc(longD(last))+(lNew?` · ${lNew} to add`:" · already on today"):"No workout in the last 4 weeks";
    $("fillBar").innerHTML=`<span class="fbl">Fill this day <em>pick one, or none</em></span>${btn("sched","sch","From Schedule",schSub,!!(x&&x.k!=="R"))}${btn("last","wk","From last week",lastSub,!!last)}<div class="fbstate${act?" on":""}" role="status">${act?`Using <b>${act==="sched"?"From Schedule":"From last week"}</b>. Tap it again to clear the planned exercises.`:`<b>None selected</b> · only exercises you added yourself are shown.`}</div>`}
-  {const _html=(()=>{try{return focusHTML()}catch(err){console.error(err);return ""}})()+(items.length?'<div class="railmark" data-rail="Workout" data-rail-full="Workout exercises"></div>':"")+(items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`)+rhSectionHTML();
+  {const _html=(()=>{try{return focusHTML()}catch(err){console.error(err);return ""}})()+(items.length?'<div class="railmark" data-rail="Workout" data-rail-full="Workout exercises"></div>':"")+(items.length?covHTML(items):"")+(items.length?(items.length>1?(st.moveMode?`<div class="movebar" role="status"><span><b>Moving exercises.</b> Drag any exercise up or down. Press and hold one again, or tap Done, to finish.</span><button class="primary" data-movedone="1">Done</button></div>`:`<div class="ordnote">${isManual(items)?`Your own order · <button class="linkbtn" data-autoorder="1">Use automatic order</button> · `:""}Press and hold an exercise's title bar to move exercises around.</div>`):"")+groupedCards(items):`<div class="panel empty">No exercises for this day yet. Use the Fill this day buttons above, or add exercises below as you go.</div>`)+rhSectionHTML();
   const box=$("dayBox");if(!(st.quietRender&&box._h===_html&&!st.moveMode)){box.innerHTML=_html;box._h=_html}}
   renderFinish();jumpPaint();try{if(!$("v-log").hidden)buildRail()}catch(_){}
 }
@@ -2083,6 +2090,53 @@ function card(e){
   body+=`<label>Notes<input data-note="1" value="${esc(e.notes||"")}" maxlength="200" enterkeyhint="done" placeholder="How it felt, form cues"></label>`;
   return `<article class="day ${isC?"cardio":"lifting"}" data-id="${esc(e.id)}">${head}<div class="exbody">${body}</div></article>`;
 }
+
+/* ===== Workout balance: "overkill" warning when adding, and a note for muscle parts missing today =====
+   Counts planned hard sets per muscle for the day (each exercise's set goal; main muscle = 1 per set, helper muscle = ½). */
+const OVK_CAP={chest:12,back:12,shoulders:12,quadriceps:12,hamstrings:12,glutes:12,triceps:9,biceps:9,calves:9,abdominals:9,forearms:6,traps:6,"lower back":6};
+const OVK_NAME={chest:"chest",back:"back",shoulders:"shoulders",quadriceps:"quads",hamstrings:"hamstrings",glutes:"glutes",triceps:"triceps",biceps:"biceps",calves:"calves",abdominals:"abs",forearms:"forearms",traps:"traps","lower back":"lower back"};
+const OVK_PART={Chest:"chest",Back:"back",Shoulders:"shoulders",Quads:"quadriceps","Hamstrings & glutes":"hamstrings",Triceps:"triceps",Biceps:"biceps",Calves:"calves",Core:"abdominals",Forearms:"forearms"};
+const ovkReg=m=>m==="lats"||m==="middle back"?"back":m;
+function ovkMus(name,part){const x=EXBY[name];if(x&&(x.pm||[]).length)return{pm:[...new Set(x.pm.map(ovkReg))],sm:[...new Set((x.sm||[]).map(ovkReg))]};const r=OVK_PART[part];return{pm:r?[r]:[],sm:[]}}
+function ovkSets(e){return Math.max(mainSets(e).length,Number(e.setGoal)||0)||planSets(e.exercise)||3}
+function ovkToday(extra){const L=st.log.filter(e=>e.date===st.day&&e.type!=="Cardio"&&!e.rh).concat(extra||[]);const load={},who={},direct={};
+  for(const e of L){const n=ovkSets(e),M=ovkMus(e.exercise,e.part);for(const m of M.pm){load[m]=(load[m]||0)+n;direct[m]=(direct[m]||0)+n;(who[m]=who[m]||[]).push([e.exercise,n])}for(const m of M.sm){if(M.pm.includes(m))continue;load[m]=(load[m]||0)+n/2}}return{load,who,direct}}
+/* Which muscles would be pushed past a useful amount by adding this exercise (with `pending` ones being added in the same go). */
+function ovkCheck(name,part,pending){const T=ovkToday((pending||[]).map(n=>({exercise:n.name,part:n.part,type:"Lifting",setGoal:planSets(n.name)})));const add=planSets(name)||3;const out=[];
+  for(const m of ovkMus(name,part).pm){const cap=OVK_CAP[m];if(!cap)continue;const before=T.load[m]||0;if(before+add>cap&&(T.direct[m]||0)>=3)out.push({m,before:Math.round(before),after:Math.round(before+add),cap,who:T.who[m]||[],help:Math.round(before-(T.direct[m]||0))})}return out}
+function ovkText(name,o){const fr=o.who.map(([n,k])=>`${esc(n)} (${k})`);const list=fr.length>1?fr.slice(0,-1).join(", ")+" and "+fr[fr.length-1]:fr[0]||"other exercises";
+  const nm=OVK_NAME[o.m]||o.m;return `<b>${esc(nm.charAt(0).toUpperCase()+nm.slice(1))}</b> already has about ${o.before} hard sets today: ${list}${o.help>=2?`, plus about ${o.help} sets' worth of help from other lifts that also work it`:""}. Adding ${esc(name)} makes about ${o.after}. Past about ${o.cap} sets in one session, extra sets mostly add fatigue rather than muscle.`}
+function ovkAsk(title,html,yes,no){return new Promise(res=>{const el=document.createElement("div");el.className="ovk";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-labelledby","ovkT");
+  el.innerHTML=`<div class="ovkback"></div><div class="ovkcard"><div class="ovkicon" aria-hidden="true">⚖️</div><h3 id="ovkT">${title}</h3><div class="ovkbody">${html}</div><div class="ovkbtns"><button type="button" class="primary" data-ovk="0">${no}</button><button type="button" data-ovk="1">${yes}</button></div></div>`;
+  const done=v=>{el.remove();res(v)};el.addEventListener("click",ev=>{const b=ev.target.closest("[data-ovk]");if(b)done(b.dataset.ovk==="1");else if(ev.target.classList.contains("ovkback"))done(false)});
+  document.body.appendChild(el);setTimeout(()=>{const b=el.querySelector('[data-ovk="0"]');if(b)b.focus()},30)})}
+/* Single add: returns true to go ahead. */
+async function ovkGate(name,part){if(part==="Cardio"||TDN[name])return true;const o=ovkCheck(name,part);if(!o.length)return true;
+  return ovkAsk("This may be overkill",o.map(x=>`<p>${ovkText(name,x)}</p>`).join("")+`<p class="muted">Consider saving it for your next ${esc(OVK_NAME[o[0].m]||"")} day, or swapping it for one that's already planned.</p>`,"Add anyway","Don't add")}
+/* Several at once: returns the names to add. */
+async function ovkGateMany(items){const keep=[],flag=[];for(const it of items){if(it.part==="Cardio"||TDN[it.name]){keep.push(it);continue}const o=ovkCheck(it.name,it.part,keep);if(o.length)flag.push([it,o]);else keep.push(it)}
+  if(!flag.length)return items;
+  const ok=await ovkAsk(flag.length>1?"Some of these may be overkill":"This may be overkill",flag.map(([it,o])=>`<p>${ovkText(it.name,o[0])}</p>`).join(""),"Add them all",flag.length>1?`Skip those ${flag.length}`:"Skip that one");
+  return ok?items:keep}
+/* Missing parts for muscles being trained today. */
+const COV_RULES=[
+ {k:"rear",when:T=>T.m.shoulders,miss:T=>!T.has(/\brear\b|reverse (pec|fly|flye)|face ?pull|rear delt|bent.?over.*(raise|fly|flye)/,"shoulders"),what:"rear delts",why:"Presses and raises barely reach the back of the shoulder; one rear-delt exercise balances your shoulders and helps posture.",re:/\brear\b|reverse (pec|fly|flye)|face ?pull|rear delt/,part:"Shoulders"},
+ {k:"side",when:T=>T.m.shoulders,miss:T=>!T.has(/lateral raise|side (lateral )?raise|upright row|lateral$|side delt|y.?raise/,"shoulders"),what:"side delts",why:"Presses work the front of the shoulder most; side raises build the width.",re:/lateral raise|side lateral|upright row/,part:"Shoulders"},
+ {k:"upper",when:T=>T.m.chest>=3,miss:T=>!T.has(/incline|low.?to.?high|reverse.?grip bench/,"chest"),what:"upper chest",why:"Flat and decline work mostly hit the middle and lower chest; an incline press or fly covers the upper part.",re:/incline/,part:"Chest"},
+ {k:"vpull",when:T=>T.m.back>=3,miss:T=>!T.has(/pull.?down|pull.?up|chin|pullover/,"back"),what:"a vertical pull",why:"Rows build thickness; a pulldown or pull-up works the lats from above for width.",re:/pulldown|pull-down|pullover/,part:"Back"},
+ {k:"row",when:T=>T.m.back>=3,miss:T=>!T.has(/\brow/,"back"),what:"a row",why:"Pulldowns work the lats from above; a row covers the mid-back.",re:/\brow/,part:"Back"},
+ {k:"hams",when:T=>T.m.quadriceps>=3,miss:T=>!T.m.hamstrings,what:"hamstrings",why:"Squats and presses mostly load the quads; a leg curl or Romanian deadlift keeps the back of the thigh in balance.",re:/leg curl|hamstring curl|romanian|stiff.leg/,part:"Hamstrings & glutes"},
+ {k:"quads",when:T=>T.m.hamstrings>=3,miss:T=>!T.m.quadriceps,what:"quads",why:"Curls and hinges work the back of the thigh; a squat, leg press or extension covers the front.",re:/leg press|leg extension|squat/,part:"Quads"}];
+function covPick(rule){const have=new Set(st.log.filter(e=>e.date===st.day).map(e=>e.exercise));const used={};for(const e of st.log)if(rule.re.test(e.exercise.toLowerCase())&&!have.has(e.exercise))used[e.exercise]=(used[e.exercise]||0)+1;
+  let L=Object.entries(used).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  if(L.length<2)for(const n of Object.keys(EXBY)){const x=EXBY[n];if(x&&x.p===rule.part&&rule.re.test(n.toLowerCase())&&!have.has(n)&&!L.includes(n)&&x.eq!=="bands")L.push(n);if(L.length>=2)break}
+  return L.slice(0,2)}
+function covHTML(items){try{const L=items.filter(e=>e.type!=="Cardio"&&!e.rh);if(L.length<2||st.ro)return"";const D=st.days[st.day];if(D&&D.closed)return"";
+  const T=ovkToday();const names=L.map(e=>e.exercise.toLowerCase());T.m=T.load;T.has=(re,m)=>L.some((e,i)=>(!m||ovkMus(e.exercise,e.part).pm.includes(m))&&re.test(names[i]));
+  let dis=[];try{dis=JSON.parse(localStorage.getItem("tlog-cov-"+st.day)||"[]")}catch(_){}
+  const hits=COV_RULES.filter(r=>!dis.includes(r.k)&&r.when(T)&&r.miss(T));if(!hits.length)return"";
+  return `<div class="covnote" role="note"><div class="covhead"><b>Balance check</b><span class="muted">Based on what's planned for today</span></div>${hits.map(r=>{const pk=covPick(r);
+    return `<div class="covrow"><div><b>Missing ${esc(r.what)}.</b> ${esc(r.why)}</div><div class="covbtns">${pk.map(n=>`<button type="button" class="chip" data-covadd="${esc(n)}" data-covpart="${esc(r.part)}">+ ${esc(n)}</button>`).join("")}<button type="button" class="linkbtn" data-covx="${r.k}">Not today</button></div></div>`}).join("")}</div>`}catch(err){console.error(err);return""}}
 async function addExercise(part,name,target,ts){
   const e={id:uid(),date:st.day,type:part==="Cardio"?"Cardio":"Lifting",part,exercise:name,ts:ts||Date.now(),notes:""};
   if(e.type==="Cardio"){const lf=lastFor(name,null)||{};e.minutes=Number(target)||lf.minutes||30;e.distance=0;if(lf.intensity)e.intensity=lf.intensity}
@@ -2098,6 +2152,8 @@ async function addExercise(part,name,target,ts){
 }
 const LOCKED_ACTS=new Set(["logset","rmset","addwu","rmwu","rmex","droptoggle"]);
 $("dayBox").addEventListener("click",async ev=>{
+  {const x=ev.target.closest("[data-covx]");if(x){let d=[];try{d=JSON.parse(localStorage.getItem("tlog-cov-"+st.day)||"[]")}catch(_){}d.push(x.dataset.covx);try{localStorage.setItem("tlog-cov-"+st.day,JSON.stringify(d))}catch(_){}renderAll();return}
+   const a=ev.target.closest("[data-covadd]");if(a){if(!canEdit())return;const n=a.dataset.covadd,pt=a.dataset.covpart;const e=await addExercise(pt,n);renderAll();persist(e.id);toast(`Added ${n}`);const el=document.querySelector(`#dayBox article[data-id="${CSS.escape(e.id)}"]`);if(el)exScroll(el);return}}
   const g=ev.target.closest("[data-go]");if(g){ev.preventDefault();go(g.dataset.go);window.scrollTo({top:0});return}
   const btn=ev.target.closest("button");if(!btn)return;const cardEl=btn.closest("[data-id]");if(!cardEl)return;const id=cardEl.dataset.id;const e=findE(id);if(!e)return;const act=btn.dataset.act;
   const ui=st.ui[id];
@@ -2403,14 +2459,15 @@ $("qInfo").onclick=()=>openDetail($("qEx").value);
 $("qEx").onchange=()=>{$("qInfo").hidden=$("qEx").value==="__new"||!EXBY[$("qEx").value];$("qNewWrap").hidden=$("qEx").value!=="__new";if(!$("qNewWrap").hidden)$("qNew").focus()};
 $("qAdd").onclick=async()=>{
   if(!canEdit())return;let part=$("qPart").value;let name=$("qEx").value;
-  if(st.qSel&&st.qSel.size){const names=[...document.querySelectorAll("#qRecent [data-qrec]")].map(x=>x.dataset.qrec).filter(n=>st.qSel.has(n));let first=null;
+  if(st.qSel&&st.qSel.size){let names=[...document.querySelectorAll("#qRecent [data-qrec]")].map(x=>x.dataset.qrec).filter(n=>st.qSel.has(n));let first=null;
+    {const its=names.filter(n=>!st.log.some(e=>e.date===st.day&&e.exercise===n)).map(n=>({name:n,part:TDN[n]?TDN[n].g:part==="Tendon"?partOf(n):part}));const ok=new Set((await ovkGateMany(its)).map(x=>x.name));names=names.filter(n=>ok.has(n)||st.log.some(e=>e.date===st.day&&e.exercise===n));if(!names.length){toast("Nothing added.");return}}
     for(const n of names){if(st.log.some(e=>e.date===st.day&&e.exercise===n))continue;const pt=TDN[n]?TDN[n].g:part==="Tendon"?partOf(n):part;const e=await addExercise(pt,n);persist(e.id);first=first||e}
     st.qSel.clear();renderAll();refreshQuick(false);toast(names.length>1?`Added ${names.length} exercises: ${names.join(", ")}`:`Added ${names[0]}`);
     if(first){const el=document.querySelector(`#dayBox article[data-id="${CSS.escape(first.id)}"]`);if(el)exScroll(el)}return}
   if(name==="__new"){name=$("qNew").value.trim();if(!name){toast("Type a name for the new exercise.",true);return}
     const c=st.settings.custom||(st.settings.custom={});c[part]=c[part]||[];if(!exercisesFor(part).includes(name)){c[part].push(name);await guard(saveSettings,null)}
     $("qNew").value="";}
-  if(TDN[name])part=TDN[name].g;else if(part==="Tendon")return;const e=await addExercise(part,name);renderAll();persist(e.id);toast(`Added ${name}`);
+  if(TDN[name])part=TDN[name].g;else if(part==="Tendon")return;if(!(await ovkGate(name,part))){toast(`Didn't add ${name}`);return}const e=await addExercise(part,name);renderAll();persist(e.id);toast(`Added ${name}`);
   $("qEx").value=name;$("qNewWrap").hidden=true;
   const el=document.querySelector(`#dayBox article[data-id="${CSS.escape(e.id)}"]`);if(el)exScroll(el);
 };
@@ -3445,7 +3502,7 @@ async function openDetail(name){
   }else h+=`<p class="muted">There's no photo or step-by-step guide for this exercise in the library yet.</p>`;
   h+=`<div class="shact"><button class="primary" id="shAdd">Add to ${st.day===today()?"today's":"this day's"} workout</button></div>${e?`<p class="credit muted">${DRAWN.has(e.id)?"Illustration drawn for this app.":"Photos: Free Exercise DB (public domain)."}${e.td?" Tendon instructions written for this app.":e.cat==="cardio"||OWNSTEPS.has(e.id)?"":" Instructions: Free Exercise DB."}</p>`:""}`;
   $("shBody").innerHTML=h;$("sheet").hidden=false;document.body.style.overflow="hidden";$("shBody").scrollTop=0;$("shClose").focus();
-  $("shAdd").onclick=async()=>{if(!canEdit())return;closeDetail();const x=await addExercise(part,name);renderAll();persist(x.id);go("log");toast(`Added ${name}`);
+  $("shAdd").onclick=async()=>{if(!canEdit())return;if(!(await ovkGate(name,part))){toast(`Didn't add ${name}`);return}closeDetail();const x=await addExercise(part,name);renderAll();persist(x.id);go("log");toast(`Added ${name}`);
     setTimeout(()=>{const el=document.querySelector(`#dayBox article[data-id="${CSS.escape(x.id)}"]`);if(el)exScroll(el)},50)};
   if(e&&e.nf){const m=await loadJSON(IMGS,e.c,`img/c${e.c}.json`);const ph=$("shPhoto");
     if(ph&&$("shTitle").textContent===name)ph.innerHTML=m[e.id]?`<img src="${m[e.id]}" alt="${esc(name)}: ${e.nf>1?"start and finish positions":"exercise position"}">`:`<span class="muted">The photo couldn't load. Check your connection.</span>`}
