@@ -2988,10 +2988,10 @@ function tpLoad(p,name,tgt){const H=tpHist(p,name);const ps=tpPains(p);const now
   const W=topW(H[H.length-1]);
   if(now!=null&&now>=6){const w=Math.max(step,W-step);return{w,down:true,why:`Morning pain is ${now}/10: drop to ${fmtW(w)} ${unit()} today and keep it easy.`}}
   if(now!=null&&now>=4)return{w:W,why:`Morning pain is ${now}/10: stay at ${fmtW(W)} ${unit()} until it's back to 3 or less.`};
-  const rr=repRange(tgt)||[8,12];const full=e=>{const m=mainSets(e);return m.length>=3&&m.every(x=>(Number(x.r)||0)>=rr[1])};
+  const rr=repRange(tgt)||[8,12];const full=e=>{const m=mainSets(e);const at=m.filter(x=>Math.abs(conv(Number(x.w)||0,e.unit)-W)<0.01);return at.length>=Math.max(3,e.setGoal||3)&&at.length===m.length&&m.every(x=>(Number(x.r)||0)>=rr[1])};
   const atW=H.filter(e=>Math.abs(topW(e)-W)<0.01).slice(-2);
   if(atW.length>=2&&atW.every(full)&&calm){const w=W+step;return{w,up:true,why:`Two complete sessions at ${fmtW(W)} ${unit()} with pain at ${now}/10: move up to ${fmtW(w)} ${unit()}.`}}
-  return{w:W,why:`Stay at ${fmtW(W)} ${unit()} until every set reaches ${rr[1]} reps for two sessions with morning pain at 3/10 or less${now==null?" (rate your pain above)":""}.`}}
+  return{w:W,why:`Stay at ${fmtW(W)} ${unit()} until every set is at this weight and reaches ${rr[1]} reps for two sessions with morning pain at 3/10 or less${now==null?" (rate your pain above)":""}.`}}
 function tpHoldSec(p){const H=(st.rh||[]).filter(e=>e.tp===p.id&&TIMED.has(e.exercise)&&e.date<today()&&hasWork(e));
   let sec=p.hold.sec;const ps=tpPains(p);const now=ps.length?ps[ps.length-1].v:null;
   const byDay=[...new Set(H.map(e=>e.date))].sort();const full=d=>H.filter(e=>e.date===d).every(e=>mainSets(e).length>=Math.min(3,p.hold.sets)&&mainSets(e).every(x=>(Number(x.r)||0)>=sec));
@@ -3181,10 +3181,13 @@ function rhDbW(name){const T=today();const step=rhLb(RH_DB.step),lo=rhLb(RH_DB.m
   const W=topW(H[H.length-1]);
   if(now!=null&&now>=6){const w=Math.max(lo,W-step);return{w,down:true,why:`Morning pain is ${now}/10, so drop to ${fmtW(w)} ${unit()} today and keep it easy.`}}
   if(now!=null&&now>=4)return{w:W,why:`Morning pain is ${now}/10: stay at ${fmtW(W)} ${unit()} until it's back to 3 or less.`};
-  const rr=repRange(rhTgt(name))||[8,12];const full=e=>{const m=mainSets(e);if(!m.length)return false;return name===RH_ISO?m.length>=3&&m.every(x=>(Number(x.r)||0)>=45):m.length>=(e.setGoal||3)&&m.every(x=>(Number(x.r)||0)>=rr[1])};
+  const rr=repRange(rhTgt(name))||[8,12];/* A session only counts as complete if every planned set was done AT the current weight and reached the target.
+     Dropping to a lighter weight for some sets means the current weight isn't mastered yet. */
+  const full=e=>{const m=mainSets(e);if(!m.length)return false;const at=m.filter(x=>Math.abs(conv(Number(x.w)||0,e.unit)-W)<0.01);const goal=e.setGoal||3;
+    return at.length>=goal&&at.length===m.length&&m.every(x=>(Number(x.r)||0)>=(name===RH_ISO?45:rr[1]))};
   const atW=H.filter(e=>Math.abs(topW(e)-W)<0.01).slice(-2);
   if(W<hi&&atW.length>=2&&atW.every(full)&&now!=null&&now<=3&&(prev==null||now<=prev)){const w=Math.min(hi,W+step);return{w,up:true,why:`Two complete sessions at ${fmtW(W)} ${unit()} and pain at ${now}/10: move up to ${fmtW(w)} ${unit()}.`}}
-  const need=name===RH_ISO?"every hold reaches 45 s":`every set reaches ${rr[1]} reps`;
+  const need=name===RH_ISO?`all your holds are at ${fmtW(W)} ${unit()} and reach 45 s`:`every set is at ${fmtW(W)} ${unit()} and reaches ${rr[1]} reps`;
   return{w:W,why:W>=hi?`Stay at ${fmtW(W)} ${unit()}: that's the top of the plan for this exercise.`:`Stay at ${fmtW(W)} ${unit()} until ${need} for two sessions with morning pain at 3/10 or less${now==null?" (rate your pain above)":""}.`}}
 function rhTgt(name){return name===RH_ECC?"12–15":name===RH_ISO?"45 sec":"8–12"}
 function rhNote(e){if(e.tp)return tpNote(e);const k=rhStage();if(!k||e.type==="Cardio")return "";
