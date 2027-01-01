@@ -698,6 +698,8 @@ html.pu-open #toast{z-index:80}
 #puWin .puwto svg{width:100%;height:auto;background:#14051F;border-radius:10px}#puWin .puwtw{color:#FFD60A;font-size:.8rem;font-weight:700}#puWin .puwto small{color:#E9D5F5;line-height:1.35}#puWin .puwt p{margin:6px 0;font-size:.85rem}
 #puWin .puset{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:#2E0F4A;border:1px solid #4A2266}
 #puWin .puset.puwset{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"lab lab lab" "w r ok"}.puset.puwset>div{grid-area:lab}.puset.puwset>.puwlab:nth-of-type(1){grid-area:w}.puset.puwset>.puwlab:nth-of-type(2){grid-area:r}.puset.puwset>.puok{grid-area:ok}
+.pubtnp.pusaved{background:linear-gradient(90deg,#16A34A,#22C55E)!important;color:#fff!important}.pusavedmsg{color:#A3E635;font-weight:800;align-self:center}
+#toast.ok{background:#16A34A;color:#fff}
 .pumode{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pumodeb{font:inherit;font-weight:800;font-size:.86rem;padding:10px 8px;border-radius:12px;border:1px solid #6B3A8C;background:#14051F;color:#D9B8E8;min-height:44px}.pumodeb.on{background:linear-gradient(135deg,#FF2E93,#8B5CF6);color:#fff;border-color:transparent;box-shadow:0 0 14px rgba(255,46,147,.35)}
 .puwlab{display:grid;gap:2px;font-size:.7rem;font-weight:700;color:#D9B8E8;text-align:center}.puwlab input{width:78px}
 .puset.next{border:2px solid #FFD60A;box-shadow:0 0 16px rgba(255,214,10,.3)}
@@ -1494,7 +1496,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const isTimed=e=>TIMED.has(e.exercise);
 const hasWork=e=>e.type==="Cardio"?(Number(e.minutes)||0)>0:(e.setList||[]).length>0;
 let toastT=null;
-function toast(msg,err){const t=$("toast");t.textContent=msg;t.classList.toggle("err",!!err);t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},err?4000:2200)}
+function toast(msg,err){const t=$("toast");t.textContent=msg;t.classList.toggle("err",!!err);t.classList.toggle("ok",!err&&/^✓/.test(String(msg)));t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},err?4000:2200)}
 function setStatus(id,msg,err){const el=$(id);if(!el)return;el.textContent=msg;el.classList.toggle("err",!!err);if(msg&&!err)setTimeout(()=>{if(el.textContent===msg)el.textContent=""},3500)}
 function wStep(){return unit()==="kg"?1.25:5}
 /* Selectorized machines whose pin stack doesn't follow even steps: the weight picker and the coach use these exact plates. */
@@ -5338,6 +5340,7 @@ function puLadSync(){const P=pu();if(P.lad.autoV)return false;const s=puLadS(P.m
 const PU_MODES={feet:"Feet raised on a bench",weight:"Weight added to back"};
 function puStrMode(){const P=pu();if(P.str.mode==="feet"||P.str.mode==="weight")return P.str.mode;return /weight|plate|vest|back|pack|chain|band|lb|kg/i.test(P.str.kind||"")?"weight":"feet"}
 function puModeHTML(m,live){return `<div class="pumode" role="group" aria-label="Strength day type">${Object.entries(PU_MODES).map(([k,n])=>`<button type="button" class="pumodeb${m===k?" on":""}" data-pumode="${k}" aria-pressed="${m===k}">${k==="feet"?"🪑":"🎒"} ${n}</button>`).join("")}</div>`}
+let puSavedAt=0;
 function puWDef(A,i){const s=A.sets||[];if(s[i]&&s[i].w>0)return fmtW(s[i].w);for(let j=i-1;j>=0;j--)if(s[j]&&s[j].d!=null)return s[j].w>0?fmtW(s[j].w):"";
   const P=pu();const last=(P.log||[]).filter(e=>e.type==="str"&&Array.isArray(e.wts)).sort((a,b)=>(b.date+String(b.ts)).localeCompare(a.date+String(a.ts)))[0];if(!last)return "";const w=last.wts[Math.min(i,last.wts.length-1)];return w>0?fmtW(conv(w,last.wu||"lb")):""}
 const puStepRest=n=>n<=5?30:n<=10?45:n<=15?60:n<=20?75:90;
@@ -5468,7 +5471,7 @@ function puRender(){const B=$("puBody");if(!B)return;const P=pu();if(canEdit()&&
     <span class="pusub">🔥 Volume</span>${f("puVs","Sets",P.vol.sets)}${f("puVr","Reps per set",P.vol.reps)}${f("puVrest","Rest between sets (seconds)",P.vol.rest)}${f("puVpct","% of max for new reps",P.vol.pct)}
     <span class="pusub">🪜 Ladder</span><label class="pufull">Steps (reps, separated by commas)<input id="puLs" value="${esc(P.lad.steps.join(", "))}" inputmode="numeric"></label>${f("puLr","Rounds",P.lad.rounds)}${f("puLrest","Rest between rounds (seconds)",P.lad.roundRest)}
     <span class="pusub">🏋️ Strength</span><label class="pufull">Variation<input id="puSk" value="${esc(P.str.kind)}" maxlength="60"></label>${f("puSs","Sets",P.str.sets)}${f("puSrest","Rest between sets (seconds)",P.str.rest)}${f("puSlo","Reps, low end",P.str.lo)}${f("puShi","Reps, high end",P.str.hi)}
-    <div class="purow pufull"><button type="button" class="pubtnp" data-pusaveadj>Save changes</button><button type="button" class="pubtng" data-pureset>Set volume reps from max</button></div>
+    <div class="purow pufull"><button type="button" class="pubtnp${Date.now()-puSavedAt<2600?" pusaved":""}" data-pusaveadj>${Date.now()-puSavedAt<2600?"✓ Saved":"Save changes"}</button>${Date.now()-puSavedAt<2600?`<span class="pusavedmsg" role="status">✓ Your plan changes are saved.</span>`:""}<button type="button" class="pubtng" data-pureset>Set volume reps from max</button></div>
     <small class="m pufull">The ladder now adjusts itself: it's sized from your max (top step about half of it), adds a round after a full ladder, then a rep per step, and resizes after each max test. Rests between steps are set by step size: 30 s after 5, 45 s after 10, 60 s after 15, 75 s after 20, 90 s after 25 or more.</small></div></details></div>`;
   h+=`<div class="pucard"><div><span class="pueye">How it works</span><h3>💡 Tips</h3></div><div class="putip">
     <p>Three sessions a week (volume, ladder, strength) with a day off between them, and a max test every ${P.testEvery} days in place of one of them. The app suggests which one is next.</p>
@@ -5526,7 +5529,7 @@ $("puBody").addEventListener("click",ev=>{const t=ev.target.closest("button");if
   if(d.puedit){puEdit=d.puedit;puDel=null;puRender();const i=$("puEditIn");if(i)i.focus();return}
   if(d.pueditcancel!=null){puEdit=null;puRender();return}
   if(d.pueditsave){if(!canEdit())return;const e=P.log.find(x=>x.id===d.pueditsave);const L=String($("puEditIn").value).split(/[^0-9]+/).filter(Boolean).map(Number).filter(v=>v>=0&&v<=500);if(!e||!L.length){toast("Enter reps like 27, 27, 25.",true);return}
-    e.sets=e.type==="test"?[L[0]]:L;const en=$("puEditNote")?$("puEditNote").value.trim().slice(0,300):"";if(en)e.note=en;else delete e.note;puEdit=null;puSyncMax();puSave();puRender();toast("Session updated");return}
+    e.sets=e.type==="test"?[L[0]]:L;const en=$("puEditNote")?$("puEditNote").value.trim().slice(0,300):"";if(en)e.note=en;else delete e.note;puEdit=null;puSyncMax();puSave();puRender();toast("✓ Session updated");return}
   if(d.pudel){if(puDel!==d.pudel){puDel=d.pudel;puRender();return}if(!canEdit())return;P.log=P.log.filter(x=>x.id!==d.pudel);puDel=null;puSyncMax();puSave();puRender();puBtnPaint();toast("Session deleted");return}
   if(d.pusaveadj!=null){if(!canEdit())return;const N=(id,lo,hi,def)=>{const v=Math.round(Number($(id).value));return v>=lo&&v<=hi?v:def};
     const oldMax=P.max;P.goal=N("puGoal",1,1000,P.goal);P.max=N("puMax",0,1000,P.max);const md=$("puMaxAt").value;if(/^\d{4}-\d{2}-\d{2}$/.test(md))P.maxAt=md;P.testEvery=N("puEvery",3,60,P.testEvery);
@@ -5534,7 +5537,7 @@ $("puBody").addEventListener("click",ev=>{const t=ev.target.closest("button");if
     P.vol.sets=N("puVs",1,20,P.vol.sets);P.vol.reps=N("puVr",1,300,P.vol.reps);P.vol.rest=N("puVrest",10,600,P.vol.rest);P.vol.pct=N("puVpct",20,95,P.vol.pct);
     const st2=String($("puLs").value).split(/[^0-9]+/).filter(Boolean).map(Number).filter(v=>v>0&&v<=200);if(st2.length)P.lad.steps=st2;P.lad.rounds=N("puLr",1,10,P.lad.rounds);P.lad.roundRest=N("puLrest",10,900,P.lad.roundRest);
     P.str.kind=String($("puSk").value).trim().slice(0,60)||P.str.kind;P.str.sets=N("puSs",1,20,P.str.sets);P.str.rest=N("puSrest",10,600,P.str.rest);const lo=N("puSlo",1,100,P.str.lo),hi=N("puShi",1,100,P.str.hi);P.str.lo=Math.min(lo,hi);P.str.hi=Math.max(lo,hi);
-    puMsg={t:"Plan updated."};puSave();puRender();puBtnPaint();return}
+    puMsg={t:"Plan updated."};puSave();puSavedAt=Date.now();puRender();toast("✓ Plan saved");puBtnPaint();setTimeout(()=>{if(!$("puWin").hidden)puRender()},2700);return}
   if(d.pureset!=null){if(!canEdit())return;P.vol.reps=Math.max(1,Math.round(P.max*P.vol.pct/100));puMsg={t:`Volume sets reset to ${P.vol.sets} × ${P.vol.reps} (${P.vol.pct}% of ${P.max}).`};puSave();puRender();return}
 });
 function puSyncMax(){const P=pu();const T=P.log.filter(e=>e.type==="test").sort((a,b)=>(a.date+String(a.ts)).localeCompare(b.date+String(b.ts)));const last=T[T.length-1];
