@@ -1542,10 +1542,16 @@ const LG_RX={heavy:["3–5",5],vol:["6–8",4],taper:["2–3",3]};
 const lgValid=L=>L&&L.name&&Number(L.target)>0&&L.by;
 function liftGoals(){const P=plan();const A=Array.isArray(P.lifts)?P.lifts:(P.lift?[P.lift]:[]);return A.filter(lgValid)}
 function lgGoalFor(name){return liftGoals().find(L=>L.name===name)||null}
+/* Close variants that stand in for a goal lift on the days you do them instead: they follow the same heavy/volume turn
+   (and count toward it), but the goal's estimated max still comes only from the goal lift itself. */
+const LG_SUB={"Bench press":/^(dumbbell bench press( with neutral grip)?|dumbbell press|flat dumbbell press|smith machine bench press|barbell bench press - medium grip)$/i,
+  "Smith Machine Overhead Shoulder Press":/^(dumbbell shoulder press|seated dumbbell press|dumbbell seated shoulder press|barbell shoulder press|overhead press|machine shoulder press|standing military press)$/i};
+function lgSubFor(name){if(!name||lgGoalFor(name))return null;for(const L of liftGoals()){const re=LG_SUB[L.name];if(re&&re.test(name))return L}return null}
+function lgGroup(L){const re=LG_SUB[L.name];return n=>n===L.name||(!!re&&re.test(n)&&!lgGoalFor(n))}
 const LG_OHP=n=>/overhead|shoulder press|military/i.test(n);
-function lgPhase(name,date){const L=lgGoalFor(name);if(!L)return null;date=date||st.day||today();
+function lgPhase(name,date){const L=lgGoalFor(name)||lgSubFor(name);if(!L)return null;date=date||st.day||today();const inG=lgGroup(L);
   const left=(parse(L.by)-parse(date))/864e5;if(left>=0&&left<=14)return "taper";
-  const prev=st.log.filter(e=>e.exercise===name&&e.date<date&&e.target).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const prev=st.log.filter(e=>inG(e.exercise)&&e.date<date&&e.target).sort((a,b)=>b.date.localeCompare(a.date))[0];
   return prev&&prev.target===LG_RX.heavy[0]?"vol":"heavy"}
 function defTarget(name){{const ph=lgPhase(name);if(ph)return LG_RX[ph][0]}if(TDN[name])return TDN[name].t;if(TIMED.has(name))return "45 sec";return tierRx(exTier(name))[0]}
 function planSets(name){{const r=rhSets(name);if(r)return r}{const ph=lgPhase(name);if(ph)return LG_RX[ph][1]}if(TDN[name])return TDN[name].s;if(TIMED.has(name))return 3;const s=tierRx(exTier(name))[1];return DEADLIKE.has(name)?Math.min(s,3):s}
@@ -2040,9 +2046,9 @@ function intensityPicker(e){
 function card(e){
   const isC=e.type==="Cardio",timed=isTimed(e);const last=lastFor(e.exercise,e);const locked=!!e.done;
   const chk=`<label class="donechk"><input type="checkbox" data-done="1"${locked?" checked":""}> Complete</label>`;
-  const head=`<div class="day-head ex-head" title="Press and hold to drag"><div style="min-width:0"><div class="row" style="gap:6px;margin-bottom:2px"><span class="grip" aria-hidden="true">⠿</span><span class="pill">${esc(e.part||partOf(e.exercise))}</span>${locked?'<span class="pill done">✓ Complete</span>':hasWork(e)?'<span class="pill">In progress</span>':""}${(()=>{const G=lgGoalFor(e.exercise);if(!G||isC)return "";const rr=repRange(e.target);const ph0=e.target===LG_RX.heavy[0]?"heavy":e.target===LG_RX.vol[0]?"vol":e.target===LG_RX.taper[0]?"taper":rr?(rr[1]<=3?"taper":rr[1]<=5?"heavy":"vol"):lgPhase(e.exercise,e.date);
+  const head=`<div class="day-head ex-head" title="Press and hold to drag"><div style="min-width:0"><div class="row" style="gap:6px;margin-bottom:2px"><span class="grip" aria-hidden="true">⠿</span><span class="pill">${esc(e.part||partOf(e.exercise))}</span>${locked?'<span class="pill done">✓ Complete</span>':hasWork(e)?'<span class="pill">In progress</span>':""}${(()=>{const G=lgGoalFor(e.exercise)||lgSubFor(e.exercise);if(!G||isC)return "";const sub=!lgGoalFor(e.exercise);const rr=repRange(e.target);const ph0=e.target===LG_RX.heavy[0]?"heavy":e.target===LG_RX.vol[0]?"vol":e.target===LG_RX.taper[0]?"taper":rr?(rr[1]<=3?"taper":rr[1]<=5?"heavy":"vol"):lgPhase(e.exercise,e.date);
     /* Label from the rep goal on the card; if that isn't one of the plan's ranges, fall back to the plan's own heavy/volume turn for the day. */
-    const ph={heavy:"Heavy day",vol:"Volume day",taper:"Taper"}[ph0]||"";return ph?`<span class="pill lgpill lg-${ph0}">${ph0==="vol"?"📈":ph0==="taper"?"🪶":"🏋️"} ${ph}</span>`:""})()}</div><h3>${esc(e.exercise)}</h3></div><div class="hbtns">${EXBY[e.exercise]?`<button class="ghost" data-act="info">How to</button>`:""}${locked?"":`<button class="ghost" data-act="rmex">${st.confirm==="ex:"+e.id?"Tap again to remove":"Remove"}</button>`}${chk}</div></div>`;
+    const ph={heavy:"Heavy day",vol:"Volume day",taper:"Taper"}[ph0]||"";return ph?`<span class="pill lgpill lg-${ph0}" title="${sub?esc("Standing in for your "+G.name.toLowerCase()+" goal"):""}">${ph0==="vol"?"📈":ph0==="taper"?"🪶":"🏋️"} ${ph}${sub?" · for "+esc(G.name==="Bench press"?"bench goal":"press goal"):""}</span>`:""})()}</div><h3>${esc(e.exercise)}</h3></div><div class="hbtns">${EXBY[e.exercise]?`<button class="ghost" data-act="info">How to</button>`:""}${locked?"":`<button class="ghost" data-act="rmex">${st.confirm==="ex:"+e.id?"Tap again to remove":"Remove"}</button>`}${chk}</div></div>`;
   let body;
   if(locked){
     const k=exKcal(e);const mins=Math.round(minutesFor(e));
@@ -5108,6 +5114,8 @@ function renderPlan(){const g=$("plGoal");if(!g)return;const P=plan();const u=un
     h+=`<p class="muted" style="margin:0;font-size:.76rem;line-height:1.5">A rough guide based on Alan Aragon's model of muscle gain: about 1–1.5% of body weight a month in the first year of steady lifting, 0.5–1% in years 1–3, and 0.25–0.5% after that. Gains usually come more slowly after about age 40.</p>`}
   $("plOut").innerHTML=h}
 /* Today's and future exercises with no sets logged yet pick up the new preset. */
+function lgSubSync(){if(!canEdit()||!ready.log||!ready.settings)return;const t=today();for(const e of st.log){if(e.type==="Cardio"||e.done||(e.setList||[]).length||e.date<t||e.lgSub)continue;if(!lgSubFor(e.exercise))continue;
+  const tg=defTarget(e.exercise),s=planSets(e.exercise);e.lgSub=1;if(e.target!==tg||e.setGoal!==s){e.target=tg;e.setGoal=s;if(st.ui[e.id])st.ui[e.id].next=null;e.warmups=(e.warmups||[]).filter(w=>w.done)}persist(e.id)}}
 function reapplyPlan(){let n=0;const t=today();for(const e of st.log){if(e.type==="Cardio"||e.done||(e.setList||[]).length||e.date<t)continue;const tg=defTarget(e.exercise),s=planSets(e.exercise);
   if(e.target!==tg||e.setGoal!==s){e.target=tg;e.setGoal=s;if(st.ui[e.id])st.ui[e.id].next=null;e.warmups=(e.warmups||[]).filter(w=>w.done);persist(e.id);n++}}return n}
 document.addEventListener("click",async ev=>{const ed=ev.target.closest("[data-lgedit]"),rm=ev.target.closest("[data-lgrm]");if(!ed&&!rm)return;
@@ -5558,6 +5566,7 @@ function autoAdvance(){if(autoBusy||!canEdit()||!st.settings||!ready.settings)re
 function autoNoteHTML(scope,obj,k,name){if(obj&&obj.autoBackAt===today())return `<div class="rhadv flare">Moved back to stage ${k}: ${esc(name)} today, because morning pain has been high (5/10 or more for 3 check-ins, or 6/10 or more twice). The plan keeps to fewer exercises and moves forward again once pain stays at 3/10 or less. If it stays high for a week, see a physiotherapist.</div>`;if(!obj||obj.autoAt!==today())return "";
   return `<div class="rhadv ready">Moved to stage ${k}: ${esc(name)} automatically today, because your morning pain stayed at 3/10 or less for 3 check-ins. <button type="button" class="ghost sm" data-scopen="${scope}|${k}">Check in</button> to fine-tune how many exercises you do.</div>`}
 function renderAll(){
+  try{lgSubSync()}catch(err){console.error(err)}
   try{autoAdvance()}catch(err){console.error(err)}
   try{isoRoute()}catch(err){console.error(err)}
   maybeSeed();migrateBuiltins();buildRail();
