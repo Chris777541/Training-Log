@@ -2103,8 +2103,32 @@ function ovkToday(extra){const L=st.log.filter(e=>e.date===st.day&&e.type!=="Car
   for(const e of L){const n=ovkSets(e),M=ovkMus(e.exercise,e.part);for(const m of M.pm){load[m]=(load[m]||0)+n;direct[m]=(direct[m]||0)+n;(who[m]=who[m]||[]).push([e.exercise,n])}for(const m of M.sm){if(M.pm.includes(m))continue;load[m]=(load[m]||0)+n/2}}return{load,who,direct}}
 /* Which muscles would be pushed past a useful amount by adding this exercise (with `pending` ones being added in the same go). */
 function ovkCheck(name,part,pending){const T=ovkToday((pending||[]).map(n=>({exercise:n.name,part:n.part,type:"Lifting",setGoal:planSets(n.name)})));const add=planSets(name)||3;const out=[];
-  for(const m of ovkMus(name,part).pm){const cap=OVK_CAP[m];if(!cap)continue;const before=T.load[m]||0;if(before+add>cap&&(T.direct[m]||0)>=3)out.push({m,before:Math.round(before),after:Math.round(before+add),cap,who:T.who[m]||[],help:Math.round(before-(T.direct[m]||0))})}return out}
-function ovkText(name,o){const fr=o.who.map(([n,k])=>`${esc(n)} (${k})`);const list=fr.length>1?fr.slice(0,-1).join(", ")+" and "+fr[fr.length-1]:fr[0]||"other exercises";
+  for(const m of ovkMus(name,part).pm){const cap=OVK_CAP[m];if(!cap)continue;const before=T.load[m]||0;if(before+add>cap&&(T.direct[m]||0)>=3)out.push({m,before:Math.round(before),after:Math.round(before+add),cap,who:T.who[m]||[],help:Math.round(before-(T.direct[m]||0))})}
+  if(!out.length){const q=ovkPatCheck(name,part,pending);if(q)out.push(q)}return out}
+/* Same-part check: two exercises (about 6 sets) already on one part of a muscle, e.g. side delts or overhead triceps, and a third one mostly repeats the work. */
+const OVK_PAT=[
+ {k:"rear",n:"rear delts",m:"shoulders",re:/\brear\b|reverse (pec|fly|flye)|face ?pull|rear delt|bent.?over.*(raise|fly|flye)/},
+ {k:"side",n:"side delts",m:"shoulders",re:/lateral raise|side (lateral )?raise|upright row|side delt|y.?raise/},
+ {k:"front",n:"front delts",m:"shoulders",re:/front raise|front (dumbbell|plate|cable)|incline .*shoulder raise/},
+ {k:"ohp",n:"overhead pressing",m:"shoulders",re:/shoulder press|overhead press|military press|arnold|push press/},
+ {k:"incl",n:"the upper chest (incline work)",m:"chest",re:/incline|low.?to.?high/},
+ {k:"fly",n:"chest flyes",m:"chest",re:/fl(y|ye|yes)\b|pec deck|crossover|butterfly/},
+ {k:"tri-oh",n:"overhead triceps work",m:"triceps",re:/overhead|behind the head|french|seated triceps press|standing (one-arm )?dumbbell triceps extension|incline (barbell )?triceps extension|skull|lying/},
+ {k:"tri-pd",n:"triceps pushdowns",m:"triceps",re:/pushdown|push-down|pressdown|kickback/},
+ {k:"bi-ham",n:"hammer-style curls",m:"biceps",re:/hammer|reverse curl|zottman|cross.?body/},
+ {k:"bi-pre",n:"preacher and machine curls",m:"biceps",re:/preacher|spider|machine|concentration|scott/},
+ {k:"bi-cur",n:"palm-up curls",m:"biceps",re:/curl/},
+ {k:"vpull",n:"vertical pulls",m:"back",re:/pull.?down|pull.?up|chin|pullover/},
+ {k:"row",n:"rows",m:"back",re:/\brow/},
+ {k:"lcurl",n:"leg curls",m:"hamstrings",re:/curl/},
+ {k:"lext",n:"leg extensions",m:"quadriceps",re:/extension/},
+ {k:"calf",n:"calf raises",m:"calves",re:/calf|calves/}];
+function ovkPat(name,part){const M=ovkMus(name,part).pm,n=name.toLowerCase();return OVK_PAT.find(P=>M.includes(P.m)&&P.re.test(n))||null}
+function ovkPatCheck(name,part,pending){const P=ovkPat(name,part);if(!P)return null;const L=st.log.filter(e=>e.date===st.day&&e.type!=="Cardio"&&!e.rh).concat((pending||[]).map(x=>({exercise:x.name,part:x.part,setGoal:planSets(x.name)})));
+  const who=L.filter(e=>{const Q=ovkPat(e.exercise,e.part);return Q&&Q.k===P.k}).map(e=>[e.exercise,ovkSets(e)]);const before=who.reduce((a,x)=>a+x[1],0);
+  return who.length>=2&&before>=6?{pat:P,who,before,add:planSets(name)||3}:null}
+function ovkText(name,o){if(o.pat){const fr=o.who.map(([n,k])=>`${esc(n)} (${k})`);const list=fr.length>1?fr.slice(0,-1).join(", ")+" and "+fr[fr.length-1]:fr[0];const nm=o.pat.n;
+    return `<b>${esc(nm.charAt(0).toUpperCase()+nm.slice(1))}</b> already ${o.who.length>1?"have":"has"} ${list} today, about ${o.before} sets. Adding ${esc(name)} would be exercise number ${o.who.length+1} for the same part: it mostly repeats that work and adds fatigue.`}const fr=o.who.map(([n,k])=>`${esc(n)} (${k})`);const list=fr.length>1?fr.slice(0,-1).join(", ")+" and "+fr[fr.length-1]:fr[0]||"other exercises";
   const nm=OVK_NAME[o.m]||o.m;return `<b>${esc(nm.charAt(0).toUpperCase()+nm.slice(1))}</b> already has about ${o.before} hard sets today: ${list}${o.help>=2?`, plus about ${o.help} sets' worth of help from other lifts that also work it`:""}. Adding ${esc(name)} makes about ${o.after}. Past about ${o.cap} sets in one session, extra sets mostly add fatigue rather than muscle.`}
 function ovkAsk(title,html,yes,no){return new Promise(res=>{const el=document.createElement("div");el.className="ovk";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-labelledby","ovkT");
   el.innerHTML=`<div class="ovkback"></div><div class="ovkcard"><div class="ovkicon" aria-hidden="true">⚖️</div><h3 id="ovkT">${title}</h3><div class="ovkbody">${html}</div><div class="ovkbtns"><button type="button" class="primary" data-ovk="0">${no}</button><button type="button" data-ovk="1">${yes}</button></div></div>`;
@@ -2112,7 +2136,7 @@ function ovkAsk(title,html,yes,no){return new Promise(res=>{const el=document.cr
   document.body.appendChild(el);setTimeout(()=>{const b=el.querySelector('[data-ovk="0"]');if(b)b.focus()},30)})}
 /* Single add: returns true to go ahead. */
 async function ovkGate(name,part){if(part==="Cardio"||TDN[name])return true;const o=ovkCheck(name,part);if(!o.length)return true;
-  return ovkAsk("This may be overkill",o.map(x=>`<p>${ovkText(name,x)}</p>`).join("")+`<p class="muted">Consider saving it for your next ${esc(OVK_NAME[o[0].m]||"")} day, or swapping it for one that's already planned.</p>`,"Add anyway","Don't add")}
+  return ovkAsk("This may be overkill",o.map(x=>`<p>${ovkText(name,x)}</p>`).join("")+`<p class="muted">Consider saving it for your next ${esc(o[0].pat?(OVK_NAME[o[0].pat.m]||""):(OVK_NAME[o[0].m]||""))} day, or swapping it for one that's already planned.</p>`,"Add anyway","Don't add")}
 /* Several at once: returns the names to add. */
 async function ovkGateMany(items){const keep=[],flag=[];for(const it of items){if(it.part==="Cardio"||TDN[it.name]){keep.push(it);continue}const o=ovkCheck(it.name,it.part,keep);if(o.length)flag.push([it,o]);else keep.push(it)}
   if(!flag.length)return items;
