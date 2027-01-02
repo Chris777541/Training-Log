@@ -996,8 +996,8 @@ button.ghost{font-weight:800}
 .ftgrid div:first-child{background:linear-gradient(150deg,#047857,#064E3B)}
 .ftgrid b,.ftgrid span{color:#fff!important}
 
-/* compact header: dark purple and black, music shortcuts on the right */
-header.top{grid-template-columns:auto minmax(0,1fr) auto!important;gap:10px!important;padding-block:10px 13px!important;margin-top:10px!important;border-radius:16px!important;
+/* compact header: dark purple and black */
+header.top{grid-template-columns:auto minmax(0,1fr)!important;gap:10px!important;padding-block:10px 13px!important;margin-top:10px!important;border-radius:16px!important;
   background:radial-gradient(90% 160% at 0% 0%,rgba(110,30,170,.55) 0%,transparent 60%),linear-gradient(120deg,#000000 0%,#0D0118 35%,#22073A 70%,#3B0B5C 100%)!important;box-shadow:0 8px 22px rgba(20,0,40,.5)!important}
 header.top::after{height:3px!important}
 header.top .cross{width:34px!important}
@@ -1007,10 +1007,13 @@ header.top .brand .b2{display:inline!important;white-space:normal!important;font
 header.top .brand{font-size:clamp(1.05rem,4.6vw,1.45rem)!important;line-height:1.12!important}
 header.top .brand .b1{display:block!important;line-height:1.2!important}
 header.top .brand .b2:not(.b3)::after{content:" "}
-.musbar{display:flex;flex-direction:column;gap:6px}
-.musbtn{display:flex;align-items:center;gap:5px;padding:5px 9px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#F3E8FF;text-decoration:none;font-size:.72rem;font-weight:700;min-height:30px}
-.musbtn svg{width:15px;height:15px;flex:none}
-.musbtn:active{background:rgba(255,255,255,.22)}
+/* Music button: floats in the bottom-right corner on every tab and while scrolling; steps aside for pop-up sheets and dialogs. */
+.musfab{position:fixed;z-index:65;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;text-decoration:none;background:linear-gradient(145deg,#FF4E6A,#FA233B 55%,#C2185B);box-shadow:0 8px 22px rgba(250,35,59,.35),0 2px 6px rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.7)}
+.musfab svg{width:24px;height:24px}
+.musfab:active{transform:scale(.94)}
+body:has(#sheet:not([hidden])) .musfab,body:has(.calsheet) .musfab,body:has(.savesheet) .musfab,body:has(.ovk) .musfab,body:has(#celeb:not([hidden])) .musfab{display:none}
+@media print{.musfab{display:none}}
+
 </style>
 </head>
 <body>
@@ -1044,8 +1047,9 @@ header.top .brand .b2:not(.b3)::after{content:" "}
 <path d="M26 4 v88" stroke="#E6B985" stroke-opacity=".45" stroke-width=".9"/><path d="M6 24 h52" stroke="#E6B985" stroke-opacity=".4" stroke-width=".9"/>
 </g></svg>
     <h1 class="brand" aria-label="Chris Wood’s Training and Food Log"><span class="b1">Chris Wood’s</span><span class="b2">Training and</span><span class="b2 b3">Food Log</span></h1>
-    <div class="musbar" role="group" aria-label="Music"><a class="musbtn" href="music://" aria-label="Open Apple Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 3v12.2a3.3 3.3 0 1 1-2-3V7.1l-8 1.8v8.3A3.3 3.3 0 1 1 7 14.2V6l12-3z"/></svg><span>Music</span></a></div>
+
   </header>
+  <a class="musfab" id="musFab" href="music://" aria-label="Open Apple Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 3v12.2a3.3 3.3 0 1 1-2-3V7.1l-8 1.8v8.3A3.3 3.3 0 1 1 7 14.2V6l12-3z"/></svg></a>
 
   <nav class="tabs" aria-label="Sections">
     <a href="#log" data-v="log">Log</a>
